@@ -4,7 +4,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 ## Now
 
-- [ ] Commit this starter kit to the `mesh-finder-android` repo and push.
+- [x] Commit this starter kit to the `mesh-finder-android` repo and push.
+- [ ] Clone the repo on the Steam Deck and open it in Android Studio.
 - [ ] Install the Claude Code plugin in Android Studio and test it (select lines, ask about them).
 - [ ] Phone: turn on USB debugging; get a USB-C hub for the Steam Deck.
 - [ ] Confirm the approach: hybrid Capacitor (recommended), full native, or a quick wrapper first.

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pinch range + stretch gate · prototype</title>
+<style>
+:root{--bg:#f4f2ec;--ink:#1d1d1b;--mute:#6b6a65;--line:#cfcabd;--accent:#d2691e;--north:#c0392b;--bezel:#ddd8ca;--radar:#eeebe2;--topo:#c9bb9c;--paper:#fffdf7;--tab:#e4dece;--edge:#d6cfbd;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#121311;--ink:#ecebe6;--mute:#9a988f;--line:#3a3b35;--accent:#ff8c3a;--north:#ff5a4a;--bezel:#2d2e2a;--radar:#171815;--topo:#4a4538;--paper:#22231f;--tab:#191a17;--edge:#2c2d28;--card:#1d1e1b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;padding:14px 10px 32px}
+h1{font-size:19px;margin:0 0 4px}
+.intro{margin:0 0 12px;color:var(--mute);max-width:400px;text-align:center}
+.phone{position:relative;width:min(92vw,380px);aspect-ratio:9/16;border:1px solid var(--edge);border-radius:26px;overflow:hidden;background:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{width:100%;height:100%;display:block}
+#hint{min-height:44px;font-size:14px;color:var(--mute);margin:10px 0 2px;text-align:center;max-width:380px}
+.note{max-width:400px;color:var(--mute);font-size:13px;text-align:center;margin-top:8px}
+</style>
+</head><body>
+<h1>Pinch the compass · stretch the gate</h1>
+<p class="intro">Pinch anywhere on the compass, its ring or the corners around it, with two fingers to change the range: it glides while you pinch and clicks to the nearest stop when you let go. Grab either edge of the orange gate with one finger and drag it along the ring to widen or narrow it.</p>
+<div class="phone" id="ph"><canvas id="cv" role="img" aria-label="Compass prototype: pinch the radar to change range, drag a gate edge to change the gate."></canvas></div>
+<div id="hint">Try it: pinch the radar, or grab a gate edge.</div>
+<p class="note">On a computer: scroll anywhere on the compass square to zoom, and drag a gate edge with the mouse.<br>Safeguards to try: a second finger that lands late, or outside the compass square, is ignored; a late second finger during a gate stretch puts the gate back.</p>
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ph = $('ph'), ctx = cv.getContext('2d');
+const D = Math.PI / 180, wrap = d => ((d % 360) + 540) % 360 - 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
+const col = {};
+function colors() { const s = getComputedStyle(document.documentElement); for (const k of ['--bg', '--ink', '--mute', '--line', '--accent', '--north', '--bezel', '--radar', '--topo', '--paper', '--tab', '--edge', '--card']) col[k] = s.getPropertyValue(k).trim(); }
+colors(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colors);
+let W = 0, H = 0, dpr = 1;
+function size() { const r = ph.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(devicePixelRatio || 1, 3); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+size(); addEventListener('resize', size);
+
+const GATES = [4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40];
+const STOPS = [0.1, 0.25, 0.5, 1, 2, 5];
+const nodes = [{ b: 40, d: 0.23, c: '#e8590c', n: 'DOG', t: true }, { b: 160, d: 0.42, c: '#1c7ed6', n: 'F1' }, { b: 330, d: 0.55, c: '#2f9e44', n: 'F2' }, { b: 250, d: 1.6, c: '#ae3ec9', n: 'F3' }];
+const autoOuter = () => { const far = Math.max(...nodes.map(n => n.d)) * 1.15; return STOPS.find(s => s >= far) || 5; };
+const fmt = m => m < 0.995 ? (m < 0.1 ? m.toFixed(2) : m.toFixed(2).replace(/0$/, '')) + ' mi' : (Math.round(m * 10) / 10) + ' mi';
+const st = { gate: 10, range: null /* null = auto */, outerDisp: autoOuter(), heading: 0, gateFlash: 0, rangeLabel: 0 };
+let pinch = null, stretch = null, ptrs = new Map(), wheelT = null, wheelOuter = null;
+
+function geo() { const R = W / 2 - 12, C = { x: W / 2, y: R + 16 }; const Ri = R * 0.8; return { R, Ri, Rr: Ri - 2, C }; }
+const at = (g, deg, r) => { const a = (deg - st.heading) * D; return [g.C.x + Math.sin(a) * r, g.C.y - Math.cos(a) * r]; };
+const nearestStop = m => STOPS.reduce((b, s) => Math.abs(Math.log(s / m)) < Math.abs(Math.log(b / m)) ? s : b, STOPS[0]);
+
+function draw(now) {
+  const g = geo(), { R, Ri, Rr, C } = g;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = col['--bg']; ctx.fillRect(0, 0, W, H);
+  /* target outer: what the pinch says, else the chosen stop, else auto */
+  const target = pinch ? pinch.live : wheelOuter != null ? wheelOuter : (st.range || autoOuter());
+  st.outerDisp = pinch || wheelOuter != null ? target : st.outerDisp * Math.pow(target / st.outerDisp, 0.2);
+  const outer = st.outerDisp, scale = Rr * 0.92 / outer;
+  /* radar */
+  ctx.save(); ctx.beginPath(); ctx.arc(C.x, C.y, Rr, 0, 7); ctx.fillStyle = col['--radar']; ctx.fill(); ctx.clip();
+  ctx.strokeStyle = col['--topo']; ctx.lineWidth = 1;
+  for (let i = 1; i <= 7; i++) { ctx.beginPath(); for (let a = 0; a <= 360; a += 6) { const rr = (0.12 + i * 0.16) * 1609 * scale * (1 + 0.12 * Math.sin(a * D * 3 + i)), x = C.x + 30 + rr * Math.cos(a * D), y = C.y - 10 + rr * 0.8 * Math.sin(a * D); a ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.globalAlpha = 0.6; ctx.stroke(); }
+  ctx.globalAlpha = 1; ctx.strokeStyle = col['--line']; ctx.setLineDash([3, 5]);
+  for (let k = 1; k <= 4; k++) { ctx.beginPath(); ctx.arc(C.x, C.y, Rr * 0.92 * k / 4, 0, 7); ctx.stroke(); }
+  ctx.setLineDash([]); ctx.font = '11px system-ui'; ctx.fillStyle = col['--mute'];
+  for (const k of [2, 4]) ctx.fillText(fmt(outer * k / 4), C.x + 4, C.y + Rr * 0.92 * k / 4 - 5);
+  for (const n of nodes) {
+    let r = n.d / outer * Rr * 0.92, out = false; if (r > Rr - 12) { r = Rr - 12; out = true; }
+    const [x, y] = at(g, n.b, r);
+    ctx.beginPath(); ctx.arc(x, y, n.t ? 8 : 6, 0, 7);
+    if (out) { ctx.fillStyle = col['--radar']; ctx.fill(); ctx.strokeStyle = n.c; ctx.lineWidth = 2.5; ctx.stroke(); }
+    else { ctx.fillStyle = n.c; ctx.fill(); }
+    ctx.fillStyle = col['--ink']; ctx.font = '600 11px system-ui'; ctx.fillText(n.n + (out ? ' →' : ''), x + 11, y + 4);
+  }
+  ctx.fillStyle = col['--ink']; ctx.beginPath(); ctx.moveTo(C.x, C.y - 11); ctx.lineTo(C.x + 8, C.y + 9); ctx.lineTo(C.x, C.y + 4); ctx.lineTo(C.x - 8, C.y + 9); ctx.closePath(); ctx.fill();
+  /* big range label while pinching or just after */
+  const showLbl = pinch || wheelOuter != null || now - st.rangeLabel < 900;
+  if (showLbl) {
+    const a = pinch || wheelOuter != null ? 1 : 1 - (now - st.rangeLabel) / 900, s = pinch ? nearestStop(pinch.live) : wheelOuter != null ? nearestStop(wheelOuter) : (st.range || autoOuter());
+    ctx.globalAlpha = a; ctx.fillStyle = col['--card']; ctx.beginPath(); ctx.roundRect(C.x - 58, C.y - 66, 116, 44, 12); ctx.fill();
+    ctx.fillStyle = col['--ink']; ctx.font = '800 22px system-ui'; ctx.textAlign = 'center'; ctx.fillText(st.range || pinch || wheelOuter != null ? fmt(s) : 'Auto', C.x, C.y - 37);
+    ctx.textAlign = 'start'; ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  /* while pinching, show the zone the pinch counts in */
+  if (pinch) { ctx.save(); ctx.setLineDash([4, 6]); ctx.strokeStyle = col['--accent']; ctx.globalAlpha = 0.5; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(C.x - R - 8, C.y - R - 8, 2 * R + 16, 2 * R + 16, 18); ctx.stroke(); ctx.restore(); }
+  /* bezel */
+  ctx.beginPath(); ctx.arc(C.x, C.y, R, 0, Math.PI * 2); ctx.moveTo(C.x + Ri, C.y); ctx.arc(C.x, C.y, Ri, 0, Math.PI * 2, true); ctx.fillStyle = col['--bezel']; ctx.fill('evenodd');
+  /* gate */
+  const tn = nodes[0], half = (stretch ? stretch.live : st.gate) / 2, gc = tn.b, on = !!stretch;
+  const a0 = (gc - half - st.heading - 90) * D, a1 = (gc + half - st.heading - 90) * D;
+  ctx.beginPath(); ctx.arc(C.x, C.y, R - 1, a0, a1); ctx.arc(C.x, C.y, Ri + 1, a1, a0, true); ctx.closePath();
+  ctx.fillStyle = tn.c; ctx.globalAlpha = on ? 0.4 : 0.26; ctx.fill(); ctx.globalAlpha = 1;
+  for (const [ang, side] of [[a0, -1], [a1, 1]]) {   /* edges: thicker and with a grip when grabbable/grabbed */
+    const grabbed = stretch && stretch.side === side, w = grabbed ? 5 : on ? 3 : 2;
+    ctx.strokeStyle = tn.c; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(C.x + Math.cos(ang) * (Ri + 2), C.y + Math.sin(ang) * (Ri + 2)); ctx.lineTo(C.x + Math.cos(ang) * (R - 2), C.y + Math.sin(ang) * (R - 2)); ctx.stroke();
+    const mx = C.x + Math.cos(ang) * (R + Ri) / 2, my = C.y + Math.sin(ang) * (R + Ri) / 2;
+    ctx.beginPath(); ctx.arc(mx, my, grabbed ? 7 : 4.5, 0, 7); ctx.fillStyle = col['--paper']; ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+  }
+  /* detent flash */
+  if (now - st.gateFlash < 160) { ctx.globalAlpha = 1 - (now - st.gateFlash) / 160; ctx.strokeStyle = tn.c; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(C.x, C.y, R + 4, a0, a1); ctx.stroke(); ctx.globalAlpha = 1; }
+  /* ticks + letters */
+  for (let d = 0; d < 360; d += 5) {
+    const big = d % 30 === 0, [x0, y0] = at(g, d, R - 2), [x1, y1] = at(g, d, R - 2 - (d % 90 === 0 ? 12 : big ? 8 : 4));
+    ctx.strokeStyle = d === 0 ? col['--north'] : col['--mute']; ctx.lineWidth = d % 90 === 0 ? 2.5 : big ? 1.5 : 1;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  }
+  ctx.font = '800 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const [t, d] of [['N', 0], ['E', 90], ['S', 180], ['W', 270]]) { const [x, y] = at(g, d, (R + Ri) / 2 - 3); ctx.fillStyle = t === 'N' ? col['--north'] : col['--ink']; ctx.fillText(t, x, y); }
+  ctx.textBaseline = 'alphabetic';
+  const [bx, by] = at(g, tn.b, Ri); ctx.beginPath(); ctx.arc(bx, by, 7, 0, 7); ctx.fillStyle = tn.c; ctx.fill(); ctx.strokeStyle = col['--card']; ctx.lineWidth = 2; ctx.stroke();
+  /* gate readout while stretching */
+  if (stretch) { const [lx, ly] = at(g, gc, Ri - 30); ctx.fillStyle = col['--card']; ctx.beginPath(); ctx.roundRect(lx - 30, ly - 15, 60, 28, 9); ctx.fill(); ctx.fillStyle = col['--ink']; ctx.font = '800 15px system-ui'; ctx.fillText(stretch.live + '°', lx, ly + 5); }
+  ctx.textAlign = 'start';
+  ctx.fillStyle = col['--ink']; ctx.beginPath(); ctx.moveTo(C.x - 7, C.y - R - 8); ctx.lineTo(C.x + 7, C.y - R - 8); ctx.lineTo(C.x, C.y - R + 4); ctx.closePath(); ctx.fill();
+  /* Auto chip: only when a fixed range is set */
+  st.chip = null;
+  if (st.range && !pinch) {
+    const cx2 = C.x + Rr * 0.62, cy2 = C.y + Rr * 0.72; st.chip = { x: cx2 - 34, y: cy2 - 15, w: 68, h: 30 };
+    ctx.fillStyle = col['--card']; ctx.strokeStyle = col['--line']; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(st.chip.x, st.chip.y, 68, 30, 15); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = col['--ink']; ctx.font = '600 13px system-ui'; ctx.textAlign = 'center'; ctx.fillText('↺ Auto', cx2, cy2 + 5); ctx.textAlign = 'start';
+  }
+  /* follow line + notebook mock, for thumb reach */
+  const fy = C.y + R + 22; ctx.strokeStyle = col['--line']; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(16, fy, W - 32, 44, 22); ctx.stroke();
+  ctx.fillStyle = '#e8590c'; ctx.beginPath(); ctx.arc(38, fy + 22, 9, 0, 7); ctx.fill();
+  ctx.fillStyle = col['--ink']; ctx.font = '600 15px system-ui'; ctx.fillText('Dog collar', 56, fy + 27); ctx.font = '800 17px system-ui'; ctx.fillText('0.23 mi', W - 106, fy + 28);
+  ctx.fillStyle = col['--paper']; ctx.fillRect(16, fy + 80, W - 32, H);
+  ctx.fillStyle = col['--mute']; for (let i = 0; i < 4; i++) ctx.fillRect(32, fy + 104 + i * 32, 130 - i * 14, 8);
+}
+let last = 0;
+function frame(now) { st.heading = 4 * Math.sin(now / 3000); draw(now); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+
+/* ---- input ---- */
+const hint = t => { $('hint').textContent = t; };
+function local(e) { const r = ph.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+function onRadar(p) { const g = geo(); return Math.hypot(p.x - g.C.x, p.y - g.C.y) < g.Rr; }
+/* the pinch zone: the whole square the compass sits in, corners included */
+function inSquare(p) { const g = geo(), m = 8; return Math.abs(p.x - g.C.x) <= g.R + m && Math.abs(p.y - g.C.y) <= g.R + m; }
+function edgeAt(p) {
+  const g = geo(), d = Math.hypot(p.x - g.C.x, p.y - g.C.y); if (d < g.Ri - 10 || d > g.R + 14) return 0;
+  const ang = Math.atan2(p.x - g.C.x, -(p.y - g.C.y)) / D + st.heading, rel = wrap(ang - nodes[0].b), half = st.gate / 2;
+  const tol = Math.max(7, 16 / g.R / D);   /* about a fingertip wide */
+  if (Math.abs(rel - half) < tol) return 1; if (Math.abs(rel + half) < tol) return -1; return 0;
+}
+ph.addEventListener('pointerdown', e => {
+  const p = local(e); ptrs.set(e.pointerId, { ...p, t: performance.now() });
+  try { ph.setPointerCapture(e.pointerId); } catch (err) {}
+  if (ptrs.size === 1) {
+    if (st.chip && p.x > st.chip.x && p.x < st.chip.x + st.chip.w && p.y > st.chip.y && p.y < st.chip.y + st.chip.h) { st.range = null; st.rangeLabel = performance.now(); hint('Back to Auto range.'); ptrs.delete(e.pointerId); return; }
+    const side = edgeAt(p);
+    if (side) { stretch = { id: e.pointerId, side, start: st.gate, live: st.gate }; hint('Stretching the gate: drag along the ring.'); }
+    return;
+  }
+  if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    const late = b.t - a.t > 150, off = !inSquare(a) || !inSquare(b);
+    if (stretch && late) { stretch = null; ptrs.clear(); hint('Second finger mid-stretch: the gate stretch was cancelled and the gate put back (safeguard).'); return; }
+    stretch = null;   /* two fingers together, even if one landed on a gate edge, is a pinch */
+    if (late || off) { ptrs.clear(); pinch = null; hint(late ? 'Second finger came too late: ignored (safeguard against a resting finger).' : 'A finger was outside the compass square: ignored (safeguard against a palm or pocket).'); return; }
+    const d0 = Math.hypot(a.x - b.x, a.y - b.y) || 1, startOuter = st.outerDisp;
+    pinch = { d0, startOuter, live: startOuter }; hint('Pinching: spread to zoom in, squeeze to zoom out.');
+    return;
+  }
+  /* a third finger: ignore everything */
+  ptrs.clear(); pinch = null; stretch = null;
+});
+ph.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const p = local(e); const q = ptrs.get(e.pointerId); q.x = p.x; q.y = p.y;
+  if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1; pinch.live = clamp(pinch.startOuter * pinch.d0 / d, 0.07, 7); }
+  if (stretch && e.pointerId === stretch.id) {
+    const g = geo(), ang = Math.atan2(p.x - g.C.x, -(p.y - g.C.y)) / D + st.heading, rel = Math.abs(wrap(ang - nodes[0].b));
+    const want = clamp(rel * 2, 4, 40), next = GATES.reduce((b2, s) => Math.abs(s - want) < Math.abs(b2 - want) ? s : b2, GATES[0]);
+    if (next !== stretch.live) { stretch.live = next; st.gateFlash = performance.now(); }
+  }
+});
+function end(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if (pinch && ptrs.size < 2) { const s = nearestStop(pinch.live); st.range = s; st.outerDisp = pinch.live; st.rangeLabel = performance.now(); pinch = null; ptrs.clear(); hint('Range clicked to ' + fmt(s) + '. Tap ↺ Auto to go back.'); }
+  if (stretch && e.pointerId === stretch.id) { st.gate = stretch.live; hint('Gate set to ' + st.gate + '°.'); stretch = null; }
+}
+ph.addEventListener('pointerup', end); ph.addEventListener('pointercancel', e => { if (stretch && e.pointerId === stretch.id) stretch = null; end(e); });
+ph.addEventListener('wheel', e => {
+  const p = local(e); if (!inSquare(p)) return; e.preventDefault();
+  wheelOuter = clamp((wheelOuter ?? st.outerDisp) * Math.exp(e.deltaY * 0.0015), 0.07, 7);
+  clearTimeout(wheelT); wheelT = setTimeout(() => { const s = nearestStop(wheelOuter); st.range = s; st.outerDisp = wheelOuter; wheelOuter = null; st.rangeLabel = performance.now(); hint('Range clicked to ' + fmt(s) + '. Tap ↺ Auto to go back.'); }, 260);
+}, { passive: false });
+ph.addEventListener('contextmenu', e => e.preventDefault());
+window.__p = { st, get pinch() { return pinch; }, get stretch() { return stretch; }, geo, nodes };
+</script>
+</body></html>

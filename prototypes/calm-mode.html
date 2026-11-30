@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calm Mode Gestures</title>
+<style>
+/* VOICE: field instrument, calm; vibrant node colors on neutral stone.
+   IDEA: four ways to let go of a followed node, like unclipping a leash or closing a gate.
+   PICTURE: four phone frames, each a live compass radar whose gate buzzes until you release it.
+   COLOUR and TYPE: stone and paper neutrals, signal orange, system sans.
+   LAYOUT: short intro, 2x2 grid of frames, "try this" notes and a near-miss counter under each. */
+:root{color-scheme:light dark;--bg:#ebe8df;--frame:#f4f2ec;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#cfcabd;--accent:#d2691e;--north:#c0392b;--bezel:#ddd8ca;--radar:#eeebe2;--fresh:#2e8b57}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d0e0c;--frame:#121311;--card:#1d1e1b;--ink:#ecebe6;--mute:#9a988f;--line:#3a3b35;--accent:#ff8c3a;--north:#ff5a4a;--bezel:#2d2e2a;--radar:#171815;--fresh:#4cc38a}}
+:root[data-theme=dark]{--bg:#0d0e0c;--frame:#121311;--card:#1d1e1b;--ink:#ecebe6;--mute:#9a988f;--line:#3a3b35;--accent:#ff8c3a;--north:#ff5a4a;--bezel:#2d2e2a;--radar:#171815;--fresh:#4cc38a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+.wrap{max-width:900px;margin:0 auto;padding:20px max(4vw,12px) 40px}
+h1{font-size:24px;line-height:1.15;margin:0 0 4px;text-wrap:balance}
+.lede{color:var(--mute);margin:0 0 16px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:22px 18px;align-items:start}
+.col h2{font-size:16px;margin:0 0 8px}
+.col h2 small{color:var(--mute);font-weight:400}
+.frame{position:relative;background:var(--frame);border:1px solid var(--line);border-radius:28px;padding:14px 14px 16px;max-width:390px;margin:0 auto;overflow:hidden}
+canvas.inst{display:block;width:100%;aspect-ratio:1/1;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.buzz{position:absolute;top:12px;right:14px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--ink);color:var(--frame);opacity:0;transform:translateY(-4px);transition:opacity .15s,transform .15s;pointer-events:none}
+.buzz.on{opacity:.9;transform:none}
+.mode{position:absolute;top:12px;left:14px;font-size:12px;color:var(--mute)}
+.line{margin-top:8px;min-height:58px;display:flex;flex-direction:column;justify-content:center}
+.read{display:flex;align-items:baseline;justify-content:center;gap:8px;font-size:17px}
+.read i{width:12px;height:12px;border-radius:50%;display:inline-block;align-self:center}
+.read .d{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.sub{text-align:center;color:var(--mute);font-size:13px;margin-top:2px}
+/* 1: slide */
+.slide{position:relative;height:56px;border-radius:99px;border:1px solid var(--line);background:var(--card);overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.slide .fill{position:absolute;left:0;top:0;bottom:0;width:0;opacity:.22}
+.slide .knob{position:absolute;top:4px;left:4px;width:46px;height:46px;border-radius:50%;background:var(--frame);border:1px solid var(--line);display:grid;place-items:center;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.slide .knob i{width:16px;height:16px;border-radius:50%}
+.slide .txt{position:absolute;left:62px;right:44px;top:0;bottom:0;display:flex;align-items:center;gap:8px;font-size:16px;white-space:nowrap;overflow:hidden}
+.slide .txt .d{font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+.slide .chev{position:absolute;right:14px;top:0;bottom:0;display:flex;align-items:center;color:var(--mute);letter-spacing:-2px;font-weight:700}
+.slide:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* 2: hold */
+.holdline{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border-radius:16px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.holdline:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hring{position:relative;width:30px;height:30px;flex:none}
+.hring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.hring circle{fill:none;stroke-width:3}
+.hring .prog{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:69.12;stroke-dashoffset:69.12}
+.hring i{position:absolute;inset:8px;border-radius:50%}
+.holdline b{font-weight:600;font-size:17px}
+.holdline .d{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+/* calm + undo */
+.calm{display:flex;flex-direction:column;align-items:center;gap:8px}
+.calmtxt{font-size:15px;text-align:center}
+.calmtag{display:inline-block;font-size:12px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-right:6px}
+.undo{position:relative;overflow:hidden;font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.undo .drain{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--accent);transform-origin:left}
+.undo.go .drain{animation:drain 8s linear forwards}
+@keyframes drain{to{transform:scaleX(0)}}
+.undo:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.try{font-size:14px;color:var(--mute);margin:10px 6px 0;padding-left:18px}
+.try li{margin:3px 0}
+.stat{font-size:13px;color:var(--mute);margin:6px 6px 0}
+.stat b{color:var(--ink);font-variant-numeric:tabular-nums}
+.verdict{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:15px}
+.verdict h3{margin:0 0 6px;font-size:16px}
+.verdict p{margin:4px 0;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){.buzz,.undo .drain{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Four ways to let go: calm mode</h1>
+  <p class="lede">Each frame follows the dog with her gate open. The heading sways, so she drifts in and out of the gate and the tracking buzzes fire (shown as a "bzz" badge, since you can't feel them here). Release her into calm mode and the buzzes stop. Tap any dot to follow again.</p>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="verdict">
+    <h3>What to compare</h3>
+    <p>How natural each one feels on purpose, and how hard it is to do by accident. Try quick taps and half-finished gestures: each frame counts the near-misses it safely ignored.</p>
+  </div>
+</div>
+
+<script>
+{
+const KINDS = [
+  { kind: 'slide', title: '1 · Slide to release', sub: 'compact line', tips: ['Drag the dot along the line all the way to the right.', 'Let go early and it springs back.', 'Keyboard: focus it and press → four times.'] },
+  { kind: 'hold', title: '2 · Hold the line', sub: 'compact line', tips: ['Press and hold the line for one second.', 'The ring around the dot fills while you hold.', 'Lift early and nothing happens.'] },
+  { kind: 'gate', title: '3 · Close the gate', sub: 'on the bezel', tips: ['Drag either edge of the colored gate toward the dog.', 'On a phone you can also pinch it shut with two fingers.', 'Release before it’s shut and it springs open.'] },
+  { kind: 'bead', title: '4 · Pull the bead off', sub: 'on the bezel', tips: ['Grab the dog’s bead on the ring and drag it off the compass.', 'A string shows where it belongs.', 'Drop it on the compass and it snaps home.'] }
+];
+const NODES = [
+  { id: 'DOG', name: 'Dog collar', color: '#ff7a1a', brg: 8, dist: 380 },
+  { id: 'F1', name: 'Friend 1 Jeep', color: '#2fa8ff', brg: 125, dist: 690 },
+  { id: 'F2', name: 'Friend 2 Truck', color: '#2fbf6a', brg: 300, dist: 860 }
+];
+const byId = Object.fromEntries(NODES.map(n => [n.id, n]));
+const GATE = 5, D2R = Math.PI / 180, TAU = Math.PI * 2;
+const reduce = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = m => m * 3.28084 < 1000 ? Math.round(m * 3.28084) + ' ft' : (m / 1609.344).toFixed(2) + ' mi';
+const CARD = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const card = d => CARD[Math.round(((d % 360) + 360) % 360 / 45) % 8];
+const col = {};
+function readColors() { const cs = getComputedStyle(document.documentElement); for (const k of ['--ink', '--mute', '--line', '--north', '--bezel', '--radar', '--card', '--accent']) col[k] = cs.getPropertyValue(k).trim(); }
+const wrapAng = d => ((d % 360) + 540) % 360 - 180;
+
+/* ---------- one frame ---------- */
+function makeFrame(def, idx) {
+  const sec = document.createElement('section'); sec.className = 'col';
+  sec.innerHTML = `<h2>${esc(def.title)} <small>${esc(def.sub)}</small></h2>
+    <div class="frame"><span class="mode">Following</span><span class="buzz" role="status"></span><canvas class="inst" role="img" aria-label="Compass radar"></canvas><div class="line"></div></div>
+    <ul class="try">${def.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+    <p class="stat">Near-misses safely ignored: <b>0</b></p>`;
+  document.getElementById('grid').append(sec);
+  const F = { kind: def.kind, sec, cv: sec.querySelector('canvas'), line: sec.querySelector('.line'), buzzEl: sec.querySelector('.buzz'), modeEl: sec.querySelector('.mode'), statEl: sec.querySelector('.stat b'),
+    following: true, target: 'DOG', G: GATE, dragG: null, aligned: false, misses: 0, bead: null, beadBack: null, ptr: new Map(), mode: null, phase: idx * 900, undoT: null, geo: null, lastTarget: 'DOG' };
+  F.cv.addEventListener('pointerdown', e => canvasDown(F, e));
+  F.cv.addEventListener('pointermove', e => canvasMove(F, e));
+  F.cv.addEventListener('pointerup', e => canvasUp(F, e, false));
+  F.cv.addEventListener('pointercancel', e => canvasUp(F, e, true));
+  F.cv.addEventListener('contextmenu', e => e.preventDefault());
+  renderLine(F);
+  return F;
+}
+function miss(F) { F.misses++; F.statEl.textContent = String(F.misses); }
+function buzz(F, text, pattern) {
+  if (!F.following) return;   /* calm mode: the phone stays silent */
+  F.buzzEl.textContent = 'bzz · ' + text; F.buzzEl.classList.add('on');
+  clearTimeout(F.buzzEl._t); F.buzzEl._t = setTimeout(() => F.buzzEl.classList.remove('on'), 900);
+  try { navigator.vibrate && navigator.vibrate(pattern); } catch (e) {}
+}
+function release(F) {
+  if (!F.following) return;
+  F.lastTarget = F.target; F.following = false; F.dragG = null; F.bead = null; F.aligned = false;
+  F.modeEl.textContent = 'Calm';
+  renderLine(F);
+}
+function follow(F, id) {
+  F.following = true; F.target = id; F.G = 0; F.aligned = false; clearTimeout(F.undoT);
+  F.modeEl.textContent = 'Following';
+  renderLine(F);
+}
+
+/* ---------- the readout line for each kind ---------- */
+function readout(n) { return `<i style="background:${n.color}"></i><b>${esc(n.name)}</b><span class="d">${fmt(n.dist)}</span>`; }
+function renderLine(F) {
+  const n = byId[F.target];
+  if (!F.following) {
+    const near = NODES.slice().sort((a, b) => a.dist - b.dist)[0];
+    F.line.innerHTML = `<div class="calm"><div class="calmtxt"><span class="calmtag">Calm</span>${NODES.length} nodes · nearest ${esc(near.name)} ${fmt(near.dist)} ${card(near.brg)}</div>
+      <button class="undo go" type="button">Stopped following ${esc(byId[F.lastTarget].name)} · Undo<span class="drain"></span></button></div>`;
+    const u = F.line.querySelector('.undo');
+    u.onclick = () => follow(F, F.lastTarget);
+    F.undoT = setTimeout(() => { if (u.isConnected) u.remove(); }, 8000);
+    return;
+  }
+  if (F.kind === 'slide') {
+    F.line.innerHTML = `<div class="slide" tabindex="0" role="slider" aria-label="Slide to stop following ${esc(n.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="fill" style="background:${n.color}"></div><div class="txt"><b>${esc(n.name)}</b><span class="d">${fmt(n.dist)}</span></div><div class="chev">›››</div>
+      <div class="knob"><i style="background:${n.color}"></i></div></div><div class="sub">${n.brg}° ${card(n.brg)} · slide the dot to let go</div>`;
+    setupSlide(F);
+  } else if (F.kind === 'hold') {
+    F.line.innerHTML = `<div class="holdline" tabindex="0" role="button" aria-label="Hold to stop following ${esc(n.name)}">
+      <span class="hring"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="11" stroke="var(--line)"/><circle class="prog" cx="14" cy="14" r="11"/></svg><i style="background:${n.color}"></i></span>
+      <b>${esc(n.name)}</b><span class="d">${fmt(n.dist)}</span></div><div class="sub">${n.brg}° ${card(n.brg)} · hold the line to let go</div>`;
+    setupHold(F);
+  } else {
+    F.line.innerHTML = `<div class="read">${readout(n)}</div><div class="sub">${n.brg}° ${card(n.brg)} · ${F.kind === 'gate' ? 'close the gate to let go' : 'pull the bead off to let go'}</div>`;
+  }
+}
+
+/* 1: slide to release */
+function setupSlide(F) {
+  const s = F.line.querySelector('.slide'), knob = s.querySelector('.knob'), fill = s.querySelector('.fill'), txt = s.querySelector('.txt');
+  let drag = null;
+  const max = () => s.clientWidth - knob.offsetWidth - 8;
+  const set = (x, anim) => {
+    x = Math.max(0, Math.min(max(), x)); const p = x / max();
+    knob.style.transition = fill.style.transition = anim && !reduce ? 'transform .25s cubic-bezier(.2,.8,.2,1), width .25s cubic-bezier(.2,.8,.2,1)' : 'none';
+    knob.style.transform = `translateX(${x}px)`; fill.style.width = (x + knob.offsetWidth / 2 + 4) + 'px'; txt.style.opacity = String(1 - p * 0.85);
+    s.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+    return p;
+  };
+  set(0);
+  knob.addEventListener('pointerdown', e => { drag = { x: e.clientX, p: 0 }; knob.setPointerCapture(e.pointerId); e.preventDefault(); });
+  knob.addEventListener('pointermove', e => { if (drag) drag.p = set(e.clientX - drag.x); });
+  const end = () => {
+    if (!drag) return; const p = drag.p; drag = null;
+    if (p >= 0.88) { set(max(), true); setTimeout(() => release(F), reduce ? 0 : 160); }
+    else { if (p > 0.04) miss(F); set(0, true); }
+  };
+  knob.addEventListener('pointerup', end); knob.addEventListener('pointercancel', end);
+  let kp = 0;
+  s.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { kp = Math.min(1, kp + 0.25); set(kp * max(), true); if (kp >= 1) setTimeout(() => release(F), 200); }
+    if (e.key === 'ArrowLeft' || e.key === 'Escape') { kp = 0; set(0, true); }
+  });
+}
+/* 2: hold the line */
+function setupHold(F) {
+  const h = F.line.querySelector('.holdline'), prog = h.querySelector('.prog');
+  let t = null, t0 = 0;
+  const start = () => {
+    clearTimeout(t); t0 = performance.now();
+    prog.style.transition = reduce ? 'none' : 'stroke-dashoffset 1s linear'; prog.style.strokeDashoffset = '0';
+    t = setTimeout(() => release(F), 1000);
+  };
+  const stop = () => {
+    if (t == null) return; clearTimeout(t); t = null;
+    if (performance.now() - t0 > 80 && performance.now() - t0 < 1000) miss(F);
+    if (prog.isConnected) { prog.style.transition = 'stroke-dashoffset .2s ease'; prog.style.strokeDashoffset = '69.12'; }
+  };
+  h.addEventListener('pointerdown', e => { if (e.button > 0) return; h.setPointerCapture(e.pointerId); start(); });
+  h.addEventListener('pointerup', stop); h.addEventListener('pointercancel', stop);
+  h.addEventListener('pointerleave', stop);
+  h.addEventListener('contextmenu', e => e.preventDefault());
+  h.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && t == null) { e.preventDefault(); start(); } });
+  h.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') stop(); });
+}
+
+/* 3 + 4 + taps: canvas gestures */
+function local(F, e) { const r = F.cv.getBoundingClientRect(), k = F.cv.clientWidth / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k }; }
+function screenAng(F, p) { const { C } = F.geo; return Math.atan2(p.x - C, -(p.y - C)) / D2R; }   /* 0 = up, clockwise */
+function canvasDown(F, e) {
+  if (!F.geo) return;
+  const p = local(F, e), { C, Ri, Ro, H } = F.geo, r = Math.hypot(p.x - C, p.y - C);
+  F.cv.setPointerCapture(e.pointerId); F.ptr.set(e.pointerId, p);
+  const tAng = byId[F.target].brg - H;
+  if (F.following && F.kind === 'gate' && r > Ri - 12 && r < Ro + 16 && Math.abs(wrapAng(screenAng(F, p) - tAng)) < F.G + 14) {
+    F.mode = 'gate'; F.g0 = F.G;
+    if (F.ptr.size === 2) { const [a, b] = [...F.ptr.values()]; F.pinch0 = Math.hypot(a.x - b.x, a.y - b.y); }
+    else { const r0 = wrapAng(screenAng(F, p) - tAng); F.a0 = Math.abs(r0); F.side = Math.sign(r0) || 1; }
+    F.dragG = F.G; return;
+  }
+  if (F.following && F.kind === 'bead') {
+    const bx = C + Math.sin(tAng * D2R) * Ri, by = C - Math.cos(tAng * D2R) * Ri;
+    if (Math.hypot(p.x - bx, p.y - by) < 26) { F.mode = 'bead'; F.bead = p; return; }
+  }
+  F.mode = 'tap'; F.tap0 = p;
+}
+function canvasMove(F, e) {
+  if (!F.ptr.has(e.pointerId)) return;
+  const p = local(F, e); F.ptr.set(e.pointerId, p);
+  const tAng = byId[F.target].brg - F.geo.H;
+  if (F.mode === 'gate') {
+    if (F.ptr.size >= 2) {
+      const [a, b] = [...F.ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (!F.pinch0) F.pinch0 = d;
+      F.dragG = Math.max(0, Math.min(GATE * 1.6, F.g0 * d / F.pinch0));
+    } else {
+      const rel = wrapAng(screenAng(F, p) - tAng);
+      /* pushing the edge past the middle of the gate counts as shut */
+      F.dragG = Math.sign(rel) !== F.side && Math.abs(rel) > 0.3 ? 0 : Math.max(0, Math.min(GATE * 1.6, F.g0 - (F.a0 - Math.abs(rel))));
+    }
+  } else if (F.mode === 'bead') F.bead = p;
+  else if (F.mode === 'tap' && Math.hypot(p.x - F.tap0.x, p.y - F.tap0.y) > 10) F.mode = 'none';
+}
+function canvasUp(F, e, cancel) {
+  if (!F.ptr.has(e.pointerId)) return;
+  const p = local(F, e); F.ptr.delete(e.pointerId);
+  if (F.ptr.size > 0) return;
+  const { C, Ro } = F.geo || {};
+  if (F.mode === 'gate') {
+    if (!cancel && F.dragG != null && F.dragG < 1.6) release(F);
+    else { if (F.dragG != null && F.dragG < F.g0 - 0.5) miss(F); F.dragG = null; }
+    F.pinch0 = null;
+  } else if (F.mode === 'bead') {
+    if (!cancel && Math.hypot(p.x - C, p.y - C) > Ro + 12) release(F);
+    else { miss(F); F.beadBack = { x: F.bead.x, y: F.bead.y, t0: performance.now() }; F.bead = null; }
+  } else if (F.mode === 'tap' && !cancel) {
+    let best = null, bd = 24;
+    for (const h of F.hits || []) { const d = Math.hypot(h.x - p.x, h.y - p.y); if (d < bd) { bd = d; best = h; } }
+    if (best && (!F.following || best.id !== F.target)) follow(F, best.id);
+  }
+  F.mode = null;
+}
+
+/* ---------- drawing ---------- */
+function draw(F, t) {
+  const cv = F.cv, dpr = Math.min(window.devicePixelRatio || 1, 3), S = cv.clientWidth || 300, px = Math.round(S * dpr);
+  if (cv.width !== px) { cv.width = px; cv.height = px; }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, S, S);
+  const C = S / 2, Ro = C - 28, Ri = Ro * 0.8, Rr = Ri - 1, bw = Ro - Ri;
+  const H = reduce ? 8 : 8 + 9.5 * Math.sin((t + F.phase) / 2300);
+  F.geo = { C, Ri, Ro, H };
+  const goalG = F.following ? (F.dragG != null ? F.dragG : GATE) : 0;
+  F.G = F.dragG != null || reduce ? goalG : F.G + (goalG - F.G) * 0.18;
+  const tgt = byId[F.target], hits = [];
+  /* tracking: gate crossings buzz only while following */
+  if (F.following && F.dragG == null) {
+    const rel = wrapAng(tgt.brg - H), was = F.aligned;
+    F.aligned = was ? Math.abs(rel) <= GATE + 0.5 : Math.abs(rel) <= GATE - 0.5;
+    if (F.aligned && !was) buzz(F, 'on course', 12);
+    else if (!F.aligned && was) buzz(F, rel < 0 ? 'left' : 'right ×2', rel < 0 ? 40 : [40, 110, 40]);
+  }
+  /* radar */
+  ctx.beginPath(); ctx.arc(C, C, Rr, 0, TAU); ctx.fillStyle = col['--radar']; ctx.fill();
+  ctx.strokeStyle = col['--line']; ctx.lineWidth = 1;
+  for (let i = 1; i <= 3; i++) { ctx.beginPath(); ctx.arc(C, C, Rr * 0.3 * i, 0, TAU); ctx.stroke(); }
+  for (const n of NODES) {
+    const a = (n.brg - H) * D2R, r = Math.min(n.dist / 1000, 0.95) * Rr * 0.95, x = C + Math.sin(a) * r, y = C - Math.cos(a) * r;
+    const isT = F.following && n.id === F.target, rad = isT ? 8 : 6;
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU); ctx.fillStyle = n.color; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col['--card']; ctx.stroke();
+    if (isT) { ctx.beginPath(); ctx.arc(x, y, rad + 4, 0, TAU); ctx.strokeStyle = col['--ink']; ctx.lineWidth = 1.5; ctx.stroke(); }
+    ctx.font = '600 11px system-ui,sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.lineWidth = 3; ctx.strokeStyle = col['--radar']; ctx.strokeText(n.id, x + rad + 5, y); ctx.fillStyle = col['--ink']; ctx.fillText(n.id, x + rad + 5, y);
+    hits.push({ id: n.id, x, y });
+  }
+  ctx.fillStyle = col['--ink']; ctx.beginPath(); ctx.moveTo(C, C - 10); ctx.lineTo(C + 7, C + 8); ctx.lineTo(C, C + 4); ctx.lineTo(C - 7, C + 8); ctx.closePath(); ctx.fill();
+  /* bezel */
+  ctx.beginPath(); ctx.arc(C, C, Ro, 0, TAU); ctx.arc(C, C, Ri, 0, TAU, true); ctx.fillStyle = col['--bezel']; ctx.fill('evenodd');
+  for (let d = 0; d < 360; d += 10) {
+    const a = (d - H) * D2R, len = bw * (d % 90 === 0 ? 0.34 : d % 30 === 0 ? 0.22 : 0.12);
+    ctx.strokeStyle = d === 0 ? col['--north'] : col['--mute']; ctx.lineWidth = d % 90 === 0 ? 2.5 : 1.2;
+    ctx.beginPath(); ctx.moveTo(C + Math.sin(a) * (Ro - 2), C - Math.cos(a) * (Ro - 2)); ctx.lineTo(C + Math.sin(a) * (Ro - 2 - len), C - Math.cos(a) * (Ro - 2 - len)); ctx.stroke();
+  }
+  ctx.font = `800 ${Math.max(12, bw * 0.4)}px system-ui,sans-serif`; ctx.textAlign = 'center';
+  for (const [l, d] of [['N', 0], ['E', 90], ['S', 180], ['W', 270]]) {
+    const a = (d - H) * D2R; ctx.fillStyle = l === 'N' ? col['--north'] : col['--ink'];
+    ctx.fillText(l, C + Math.sin(a) * (Ri + bw * 0.42), C - Math.cos(a) * (Ri + bw * 0.42));
+  }
+  /* gate */
+  if (F.G > 0.15) {
+    const a0 = (tgt.brg - F.G - H - 90) * D2R, a1 = (tgt.brg + F.G - H - 90) * D2R;
+    ctx.globalAlpha = F.aligned ? 0.34 : 0.18; ctx.beginPath(); ctx.arc(C, C, Ro - 1, a0, a1); ctx.arc(C, C, Ri + 1, a1, a0, true); ctx.closePath(); ctx.fillStyle = tgt.color; ctx.fill();
+    ctx.globalAlpha = F.dragG != null ? 1 : 0.85; ctx.strokeStyle = tgt.color; ctx.lineWidth = F.dragG != null ? 3 : 1.5; ctx.lineCap = 'round';
+    for (const a of [a0, a1]) { ctx.beginPath(); ctx.moveTo(C + Math.cos(a) * (Ri + 1), C + Math.sin(a) * (Ri + 1)); ctx.lineTo(C + Math.cos(a) * (Ro - 1), C + Math.sin(a) * (Ro - 1)); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  /* beads */
+  for (const n of NODES) {
+    const a = (n.brg - H) * D2R, hx = C + Math.sin(a) * Ri, hy = C - Math.cos(a) * Ri;
+    let x = hx, y = hy;
+    const isT = F.following && n.id === F.target;
+    if (isT && F.bead) { x = F.bead.x; y = F.bead.y; }
+    else if (n.id === F.target && F.beadBack) {
+      const e = Math.min(1, (performance.now() - F.beadBack.t0) / 240), k = 1 - (1 - e) ** 3;
+      x = F.beadBack.x + (hx - F.beadBack.x) * k; y = F.beadBack.y + (hy - F.beadBack.y) * k;
+      if (e >= 1) F.beadBack = null;
+    }
+    if (x !== hx || y !== hy) {
+      const off = Math.hypot(x - C, y - C) > Ro + 12;
+      ctx.setLineDash(off ? [2, 5] : []); ctx.strokeStyle = n.color; ctx.lineWidth = 2; ctx.globalAlpha = 0.8;
+      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(hx, hy, 4, 0, TAU); ctx.strokeStyle = col['--mute']; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    const rad = isT ? 8 : 6;
+    ctx.beginPath(); ctx.arc(x, y, rad + (isT && F.bead ? 3 : 0), 0, TAU); ctx.fillStyle = n.color; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col['--card']; ctx.stroke();
+    if (isT) { ctx.beginPath(); ctx.arc(x, y, rad + 4 + (F.bead ? 3 : 0), 0, TAU); ctx.strokeStyle = col['--ink']; ctx.lineWidth = 1.5; ctx.stroke(); }
+    hits.push({ id: n.id, x: hx, y: hy });
+  }
+  /* top index: node color when on course, neutral in calm */
+  ctx.fillStyle = F.following && F.aligned ? tgt.color : col['--ink'];
+  ctx.beginPath(); ctx.moveTo(C - 7, C - Ro - 12); ctx.lineTo(C + 7, C - Ro - 12); ctx.lineTo(C, C - Ro - 1); ctx.closePath(); ctx.fill();
+  F.hits = hits;
+}
+
+readColors();
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors); } catch (e) {}
+new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+const frames = KINDS.map(makeFrame);
+(function loop(t) { for (const F of frames) draw(F, t); requestAnimationFrame(loop); })(0);
+window.__c = { frames, release, follow };
+}
+</script>
+</body>
+</html>

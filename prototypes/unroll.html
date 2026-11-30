@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hold to unroll · prototype</title>
+<style>
+:root{--bg:#f4f2ec;--ink:#1d1d1b;--mute:#6b6a65;--line:#cfcabd;--accent:#d2691e;--north:#c0392b;--bezel:#ddd8ca;--radar:#eeebe2;--topo:#c9bb9c;--paper:#fffdf7;--tab:#e4dece;--edge:#d6cfbd}
+@media (prefers-color-scheme:dark){:root{--bg:#121311;--ink:#ecebe6;--mute:#9a988f;--line:#3a3b35;--accent:#ff8c3a;--north:#ff5a4a;--bezel:#2d2e2a;--radar:#171815;--topo:#4a4538;--paper:#22231f;--tab:#191a17;--edge:#2c2d28}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;padding:14px 10px 32px}
+h1{font-size:19px;margin:0 0 4px}
+.intro{margin:0 0 12px;color:var(--mute);max-width:400px;text-align:center}
+.phone{position:relative;width:min(92vw,380px);aspect-ratio:9/16;border:1px solid var(--edge);border-radius:26px;overflow:hidden;background:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
+canvas{width:100%;height:100%;display:block}
+#hint{min-height:22px;font-size:14px;color:var(--mute);margin:10px 0 2px;text-align:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:10px 0 4px}
+.seg button{font:inherit;font-size:14px;border:0;padding:9px 14px;background:transparent;color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.row{display:flex;gap:10px;align-items:center;margin:8px 0;color:var(--mute);font-size:14px}
+.row b{color:var(--ink);min-width:62px}
+input[type=range]{width:170px;accent-color:var(--accent)}
+.note{max-width:400px;color:var(--mute);font-size:13px;text-align:center;margin-top:8px}
+</style>
+</head><body>
+<h1>Hold to unroll</h1>
+<p class="intro">Hold the middle of the compass. The ring unrolls into the map tape while you hold. Let go early and it springs back round. In the map, hold anywhere below the tape to roll it back up.</p>
+<div class="phone" id="ph"><canvas id="cv" role="img" aria-label="Compass prototype. Hold the middle to unroll it into the map view."></canvas></div>
+<div id="hint">Hold the middle of the compass</div>
+<div class="seg" id="style" role="group" aria-label="Transition style">
+  <button type="button" data-v="bend" aria-pressed="true">Real unroll (bends)</button><button type="button" data-v="blend" aria-pressed="false">Straight blend</button>
+</div>
+<div class="row"><span>Hold time</span><input type="range" id="hold" min="400" max="1400" step="50" value="800" aria-label="Hold time"><b id="holdV">800 ms</b></div>
+<div class="row"><span>Spring</span><input type="range" id="spring" min="0" max="4" step="1" value="3" aria-label="Spring bounciness"><b id="springV">Lively</b></div>
+<div class="seg" id="fade" role="group" aria-label="Fade the split">
+  <button type="button" data-v="on" aria-pressed="true">Fade from the split</button><button type="button" data-v="off" aria-pressed="false">No fade</button>
+</div>
+<p class="note">Fade from the split: the bottom of the ring dissolves first, upward from the south, then the rest unrolls. Spring at Off settles smoothly with no bounce.<br><br>Compare the two styles: the real unroll opens the ring at the south, like a band of metal being straightened; the blend just slides every point straight to its tape spot.</p>
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ph = $('ph'), ctx = cv.getContext('2d');
+const D = Math.PI / 180, rel = b => ((b % 360) + 540) % 360 - 180, lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const col = {};
+function colors() { const s = getComputedStyle(document.documentElement); for (const k of ['--bg', '--ink', '--mute', '--line', '--accent', '--north', '--bezel', '--radar', '--topo', '--paper', '--tab', '--edge']) col[k] = s.getPropertyValue(k).trim(); }
+colors(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colors);
+
+let W = 0, H = 0, dpr = 1;
+function size() { const r = ph.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(devicePixelRatio || 1, 3); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+size(); addEventListener('resize', size);
+
+const nodes = [
+  { b: 32, d: 0.55, c: '#e8590c', name: 'DOG', tracked: true },
+  { b: 300, d: 0.78, c: '#2f9e44', name: 'F2' },
+  { b: 140, d: 0.42, c: '#1c7ed6', name: 'F1' },
+  { b: 222, d: 0.9, c: '#ae3ec9', name: 'F3' },
+];
+const SPRINGS = [{ n: 'Off', k: 200, c: 28.3, off: true }, { n: 'Stiff', k: 260, c: 32 }, { n: 'Firm', k: 220, c: 24 }, { n: 'Lively', k: 190, c: 15 }, { n: 'Bouncy', k: 170, c: 9 }];
+let style = 'bend', holdMs = 800, spring = SPRINGS[3], fadeSplit = true;
+let t = 0, v = 0, mode = 'round', hold = null, heading = 0;
+
+/* layout for both views */
+function geo() {
+  const R = W / 2 - 12, C = { x: W / 2, y: R + 14 }, band = R * 0.19, Rm = R - band / 2, Ri = R - band;
+  const tapeY = 18, tapeH = 46, tapeMid = tapeY + tapeH / 2, tapeBot = tapeY + tapeH;
+  return { R, C, band, Rm, Ri, tapeY, tapeH, tapeMid, tapeBot };
+}
+/* where a compass angle b (and offset k across the band, + = outer edge) lands for morph amount tt */
+function proj(g, b, k, tt) { return projR(g, rel(b - heading), k, tt); }
+function projR(g, r, k, tt) {   /* r: angle from the heading, not wrapped, so the band's two ends stay apart */
+  const kk = k * lerp(1, g.tapeH / g.band, clamp(tt, 0, 1));
+  if (style === 'blend') {
+    const a = r * D, rx = g.C.x + (g.Rm + k) * Math.sin(a), ry = g.C.y - (g.Rm + k) * Math.cos(a);
+    const fx = W / 2 + r * (W / 120), fy = g.tapeMid - kk;
+    return [lerp(rx, fx, tt), lerp(ry, fy, tt)];
+  }
+  /* bend: a band of fixed shape whose curvature relaxes from 1/R to 0, pinned at the top centre */
+  const s = lerp(g.Rm * D, W / 120, clamp(tt, 0, 1)), L = r * s;
+  const kap = (1 - tt) / g.Rm;
+  const ax = W / 2, ay = lerp(g.C.y - g.Rm, g.tapeMid, clamp(tt, 0, 1.05));
+  let x, y, nx, ny;
+  if (Math.abs(kap) < 1e-6) { x = ax + L; y = ay; nx = 0; ny = -1; }
+  else { const p = L * kap; x = ax + Math.sin(p) / kap; y = ay + (1 - Math.cos(p)) / kap; nx = Math.sin(p); ny = -Math.cos(p); }
+  return [x + nx * kk, y + ny * kk];
+}
+
+/* with the fade on, the first part of the hold dissolves the ring upward from the split, then it unrolls */
+const bendT = tt => !fadeSplit || tt < 0 ? tt : Math.max(0, (tt - 0.2) / 0.8);
+function splitAlpha(r, tt) {
+  if (!fadeSplit) return 1;
+  const p = clamp(tt / 0.4, 0, 1), f = p * p * (3 - 2 * p), soft = 34;
+  const cut = 180 + soft - (115 + soft) * f;          /* edge of the fade: from past the south up to 65° either side */
+  return clamp((cut - Math.abs(r)) / soft, 0, 1);
+}
+function draw(now) {
+  const g = geo(), tt = bendT(t), te = clamp(t, 0, 1), ta = t;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = col['--bg']; ctx.fillRect(0, 0, W, H);
+
+  /* notebook + following line (fall away as the map opens) */
+  const fade = clamp(1 - te * 1.6, 0, 1), drop = te * H * 0.35;
+  if (fade > 0) {
+    ctx.globalAlpha = fade;
+    const fy = g.C.y + g.R + 18 + drop;
+    ctx.strokeStyle = col['--line']; ctx.lineWidth = 1; rr(18, fy, W - 36, 44, 22); ctx.stroke();
+    ctx.fillStyle = '#e8590c'; ctx.beginPath(); ctx.arc(40, fy + 22, 9, 0, 7); ctx.fill();
+    ctx.fillStyle = col['--ink']; ctx.font = '600 15px system-ui'; ctx.fillText('Dog collar', 58, fy + 27);
+    ctx.font = '700 17px system-ui'; ctx.fillText('0.23 mi', W - 110, fy + 28);
+    const ny = fy + 76;
+    ctx.fillStyle = col['--paper']; rr(26, ny, 40, 30, 8); ctx.fill(); ctx.strokeStyle = col['--edge']; ctx.stroke();
+    ctx.fillStyle = col['--paper']; ctx.fillRect(74, ny, 90, 34); ctx.fillStyle = col['--tab']; ctx.fillRect(168, ny + 6, 90, 28);
+    ctx.fillStyle = col['--paper']; ctx.fillRect(18, ny + 34, W - 36, H - ny);
+    ctx.fillStyle = col['--mute']; ctx.font = '600 14px system-ui'; ctx.fillText('All nodes', 86, ny + 22);
+    for (let i = 0; i < 4; i++) { ctx.fillRect(34, ny + 62 + i * 34, 120 - i * 14, 8); }
+    ctx.globalAlpha = 1;
+  }
+
+  /* radar: centre and scale move from the round dial to the full screen */
+  const mapC = { x: W / 2, y: g.tapeBot + (H - g.tapeBot) * 0.55 };
+  const rc = { x: lerp(g.C.x, mapC.x, te), y: lerp(g.C.y, mapC.y, te) };
+  const rng = lerp(g.Ri - 4, (H - g.tapeBot) * 0.42, te);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, lerp(0, g.tapeBot, te), W, H); ctx.clip();
+  ctx.beginPath(); ctx.arc(rc.x, rc.y, lerp(g.Ri, Math.hypot(W, H), te), 0, 7); ctx.clip();
+  ctx.fillStyle = col['--radar']; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = col['--topo']; ctx.lineWidth = 1;
+  for (let i = 1; i <= 6; i++) { ctx.beginPath(); for (let a = 0; a <= 360; a += 6) { const rr2 = rng * (0.2 + i * 0.17) * (1 + 0.12 * Math.sin(a * D * 3 + i)); const x = rc.x + 0.35 * rng + rr2 * Math.cos(a * D), y = rc.y - 0.2 * rng + rr2 * 0.8 * Math.sin(a * D); a ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+  ctx.strokeStyle = col['--line']; ctx.setLineDash([3, 5]);
+  for (const f of [1 / 3, 2 / 3, 1]) { ctx.beginPath(); ctx.arc(rc.x, rc.y, rng * f, 0, 7); ctx.stroke(); }
+  ctx.setLineDash([]);
+  for (const n of nodes) {
+    const a = rel(n.b - heading) * D, x = rc.x + Math.sin(a) * n.d * rng, y = rc.y - Math.cos(a) * n.d * rng;
+    ctx.fillStyle = n.c; ctx.beginPath(); ctx.arc(x, y, n.tracked ? 8 : 6, 0, 7); ctx.fill();
+    if (n.tracked) { ctx.strokeStyle = n.c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.stroke(); }
+    ctx.fillStyle = col['--ink']; ctx.font = '600 12px system-ui'; ctx.fillText(n.name, x + 13, y + 4);
+  }
+  ctx.fillStyle = col['--ink']; ctx.beginPath(); ctx.moveTo(rc.x, rc.y - 12); ctx.lineTo(rc.x + 8, rc.y + 9); ctx.lineTo(rc.x, rc.y + 4); ctx.lineTo(rc.x - 8, rc.y + 9); ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  /* the band: one shape, drawn through proj() for every point */
+  const hb = g.band / 2, STEP = 2;
+  if (fadeSplit && splitAlpha(180, ta) < 0.999) {
+    ctx.fillStyle = col['--bezel'];
+    for (let r = -180; r < 180; r += STEP) {
+      const a = splitAlpha(r + STEP / 2, ta); if (a <= 0.01) continue;
+      const r0 = r - (a > 0.99 ? 0.3 : 0.05), r1 = r + STEP + (a > 0.99 ? 0.3 : 0.05);
+      const p1 = projR(g, r0, hb, tt), p2 = projR(g, r1, hb, tt), p3 = projR(g, r1, -hb, tt), p4 = projR(g, r0, -hb, tt);
+      ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.lineTo(p4[0], p4[1]); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else {
+  ctx.beginPath();
+  for (let r = -180; r <= 180; r += STEP) { const p = projR(g, r, hb, tt); r === -180 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]); }
+  for (let r = 180; r >= -180; r -= STEP) { const p = projR(g, r, -hb, tt); ctx.lineTo(p[0], p[1]); }
+  ctx.closePath(); ctx.fillStyle = col['--bezel']; ctx.fill();
+  }
+
+  /* gate around the tracked node */
+  const tn = nodes[0];
+  ctx.beginPath();
+  for (let b = tn.b - 11; b <= tn.b + 11; b += 1) { const p = proj(g, b, hb, tt); b === tn.b - 11 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]); }
+  for (let b = tn.b + 11; b >= tn.b - 11; b -= 1) { const p = proj(g, b, -hb, tt); ctx.lineTo(p[0], p[1]); }
+  ctx.closePath(); ctx.fillStyle = tn.c; ctx.globalAlpha = 0.3; ctx.fill(); ctx.globalAlpha = 1;
+
+  /* ticks and letters */
+  for (let b = 0; b < 360; b += 5) {
+    const big = b % 30 === 0, len = b % 90 === 0 ? g.band * 0.55 : big ? g.band * 0.4 : g.band * 0.22;
+    const al = splitAlpha(rel(b - heading), ta); if (al <= 0.01) continue; ctx.globalAlpha = al;
+    const a = proj(g, b, hb - 2, tt), z = proj(g, b, hb - 2 - len, tt);
+    ctx.strokeStyle = b === 0 ? col['--north'] : col['--mute']; ctx.lineWidth = big ? 2 : 1;
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(z[0], z[1]); ctx.stroke();
+    if (b % 90 === 0) { const l = proj(g, b, -hb + 9, tt); ctx.fillStyle = b === 0 ? col['--north'] : col['--ink']; ctx.font = '700 14px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('NESW'[b / 90], l[0], l[1]); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'; }
+  }
+  ctx.globalAlpha = 1;
+  /* beads for every node on the band */
+  for (const n of nodes) {
+    const p = proj(g, n.b, 0, tt), al = splitAlpha(rel(n.b - heading), ta); if (al <= 0.01) continue;
+    ctx.globalAlpha = al; ctx.fillStyle = n.c; ctx.beginPath(); ctx.arc(p[0], p[1], n.tracked ? 7 : 5, 0, 7); ctx.fill();
+    if (n.tracked) { ctx.strokeStyle = col['--paper']; ctx.lineWidth = 2; ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+  /* heading mark: fixed at the top */
+  const hm = proj(g, heading, hb + 4, tt);
+  ctx.fillStyle = col['--ink']; ctx.beginPath(); ctx.moveTo(hm[0] - 7, hm[1] - 9); ctx.lineTo(hm[0] + 7, hm[1] - 9); ctx.lineTo(hm[0], hm[1] + 1); ctx.closePath(); ctx.fill();
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+/* physics: the hold drives the morph; letting go hands it to a spring */
+const ease = p => p * p * (3 - 2 * p);
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  heading = 8 * Math.sin(now / 2600);
+  if (hold) {
+    const prog = clamp((now - hold.t0) / holdMs, 0, 1);
+    t = hold.from === 'round' ? ease(prog) : 1 - ease(prog); v = 0;
+    if (prog >= 1) {
+      mode = hold.from === 'round' ? 'map' : 'round'; hold = null;
+      v = reduce || spring.off ? 0 : (mode === 'map' ? 1.6 : -1.6);       /* a small push past the end, so it settles with a click */
+      hintFor();
+    }
+  } else {
+    const rest = mode === 'map' ? 1 : 0;
+    if (reduce) { t = rest; v = 0; }
+    else { const a = -spring.k * (t - rest) - spring.c * v; v += a * dt; const was = t - rest; t += v * dt; if (spring.off && was * (t - rest) < 0) { t = rest; v = 0; } if (Math.abs(t - rest) < 1e-4 && Math.abs(v) < 1e-3) { t = rest; v = 0; } }
+  }
+  draw(now);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* input */
+function local(e) { const r = ph.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+ph.addEventListener('pointerdown', e => {
+  if (e.button > 0 || hold) return;
+  const p = local(e), g = geo();
+  const ok = mode === 'round' ? Math.hypot(p.x - g.C.x, p.y - g.C.y) < g.Ri : p.y > g.tapeBot;
+  if (!ok) return;
+  hold = { x: p.x, y: p.y, t0: performance.now() - (mode === 'round' ? 0 : 0), from: mode };
+  try { ph.setPointerCapture(e.pointerId); } catch (err) {}
+  $('hint').textContent = mode === 'round' ? 'Keep holding… let go to spring back' : 'Keep holding to roll it back up';
+});
+ph.addEventListener('pointermove', e => { if (!hold) return; const p = local(e); if (Math.hypot(p.x - hold.x, p.y - hold.y) > 12) release(); });
+function release() { if (!hold) return; hold = null; hintFor(); }
+ph.addEventListener('pointerup', release); ph.addEventListener('pointercancel', release);
+ph.addEventListener('contextmenu', e => e.preventDefault());
+function hintFor() { $('hint').textContent = mode === 'map' ? 'Map view. Hold anywhere below the tape to roll it back' : 'Hold the middle of the compass'; }
+
+/* options */
+$('style').querySelectorAll('button').forEach(b => b.onclick = () => { style = b.dataset.v; $('style').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+$('hold').oninput = e => { holdMs = clamp(+e.target.value || 800, 400, 1400); $('holdV').textContent = holdMs + ' ms'; };
+$('spring').oninput = e => { spring = SPRINGS[clamp(Math.round(+e.target.value), 0, 4)] || SPRINGS[3]; $('springV').textContent = spring.n; };
+$('fade').querySelectorAll('button').forEach(b => b.onclick = () => { fadeSplit = b.dataset.v === 'on'; $('fade').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+window.__p = { get t() { return t; }, get mode() { return mode; } };
+</script>
+</body></html>

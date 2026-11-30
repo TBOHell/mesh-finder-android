@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Always-watch leash · prototype</title>
+<style>
+:root{--bg:#f4f2ec;--ink:#1d1d1b;--mute:#6b6a65;--line:#cfcabd;--accent:#d2691e;--north:#c0392b;--bezel:#ddd8ca;--radar:#eeebe2;--paper:#fffdf7;--tab:#e4dece;--edge:#d6cfbd;--card:#fff;--warn:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#121311;--ink:#ecebe6;--mute:#9a988f;--line:#3a3b35;--accent:#ff8c3a;--north:#ff5a4a;--bezel:#2d2e2a;--radar:#171815;--paper:#22231f;--tab:#191a17;--edge:#2c2d28;--card:#1d1e1b;--warn:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;padding:14px 10px 32px}
+h1{font-size:19px;margin:0 0 4px}
+.intro{margin:0 0 12px;color:var(--mute);max-width:400px;text-align:center}
+.phone{position:relative;width:min(92vw,380px);aspect-ratio:9/17;border:1px solid var(--edge);border-radius:26px;overflow:hidden;background:var(--bg);user-select:none;-webkit-user-select:none}
+.phone.shake{animation:shake .12s linear infinite}
+@keyframes shake{25%{transform:translateX(-1.5px)}75%{transform:translateX(1.5px)}}
+@media (prefers-reduced-motion:reduce){.phone.shake{animation:none;outline:3px solid var(--accent)}}
+canvas{display:block;width:100%}
+.follow{margin:6px 14px 0;border:1px solid var(--line);border-radius:22px;padding:9px 14px;display:flex;align-items:center;gap:10px;min-height:44px}
+.follow i{width:14px;height:14px;border-radius:50%;flex:none}
+.follow b{margin-left:auto;font-size:17px}
+.calm{color:var(--mute)}
+.card{position:absolute;left:12px;right:12px;top:calc(min(92vw,380px) * 0.96);background:var(--card);border:2px solid var(--accent);border-radius:16px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.25);transform:translateY(20px);opacity:0;pointer-events:none;transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.card.on{transform:none;opacity:1;pointer-events:auto}
+.card h3{margin:0 0 2px;font-size:17px}
+.card p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.card .row{display:flex;gap:8px}
+.card button{flex:1;font:inherit;font-size:15px;border-radius:12px;padding:9px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.card button.go{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.nb{margin:10px 10px 0;background:var(--paper);border-radius:6px 14px 0 0;padding:8px 12px;min-height:200px}
+.nb h4{margin:4px 0 6px;font-size:14px;color:var(--mute)}
+.nb li{list-style:none;display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.nb li i{width:12px;height:12px;border-radius:50%}
+.nb li small{margin-left:auto;color:var(--mute)}
+.nb li .eye{font-size:12px;color:var(--accent);border:1px solid var(--accent);border-radius:9px;padding:0 6px}
+.nb ul{margin:0;padding:0}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper);border-radius:14px 14px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);padding:14px 16px 18px;transform:translateY(105%);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+.sheet.on{transform:none}
+.sheet h3{margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.sheet h3 i{width:14px;height:14px;border-radius:50%}
+.sheet h3 button{margin-left:auto;font:inherit;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;width:36px;height:36px;cursor:pointer}
+.lbl{font-size:13px;color:var(--mute);font-weight:600;margin:10px 0 6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;font:inherit;font-size:14px;border:0;padding:8px 2px;background:transparent;color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.tog{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px}
+.tog input{width:22px;height:22px;accent-color:var(--accent)}
+.tog[aria-disabled=true]{opacity:.5}
+.small{font-size:13px;color:var(--mute);margin:6px 0 0}
+.warn{color:var(--warn)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 0;max-width:400px}
+.ctl button{font:inherit;font-size:14px;border-radius:12px;padding:9px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ctl button.hot{border-color:var(--accent);color:var(--accent);font-weight:600}
+#status{min-height:40px;color:var(--mute);font-size:14px;text-align:center;max-width:380px;margin-top:8px}
+</style>
+</head><body>
+<h1>Always-watch leash</h1>
+<p class="intro">You're following the Jeep. The dog has a 0.25 mi leash with "Always watch" on. Make her run off and see what happens, even though you're not following her.</p>
+<div class="phone" id="ph">
+  <canvas id="cv"></canvas>
+  <div class="follow" id="follow"></div>
+  <div class="nb"><h4>All nodes</h4><ul id="rows"></ul></div>
+  <div class="card" id="card" role="alertdialog" aria-live="assertive">
+    <h3 id="cardTitle">Dog collar is past her leash</h3>
+    <p id="cardSub">0.31 mi NE · leash 0.25 mi</p>
+    <div class="row"><button class="go" id="cardFollow">Follow</button><button id="cardDismiss">Dismiss</button></div>
+  </div>
+  <div class="sheet" id="sheet">
+    <h3><i id="shDot"></i><span id="shName"></span><button id="shClose" aria-label="Close">✕</button></h3>
+    <div class="lbl">Leash (miles)</div>
+    <div class="seg" id="shLeash"></div>
+    <label class="tog" id="shWatchRow"><input type="checkbox" id="shWatch"> <span>Always watch: alert even when I'm following someone else, or nobody</span></label>
+    <p class="small" id="shWatchNote"></p>
+  </div>
+</div>
+<div class="ctl">
+  <button class="hot" id="runOff">🐕 Dog runs off</button><button id="comeBack">Dog comes back</button><button id="calmBtn">Calm (follow nobody)</button><button id="followJeep">Follow the Jeep</button>
+</div>
+<div id="status">Tap a name in the list to open its options (leash + Always watch).</div>
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), ph = $('ph');
+const D = Math.PI / 180, MI = 1609.344, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const col = {}; function colors() { const s = getComputedStyle(document.documentElement); for (const k of ['--bg', '--ink', '--mute', '--line', '--accent', '--north', '--bezel', '--radar', '--card']) col[k] = s.getPropertyValue(k).trim(); }
+colors(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colors);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LEASHES = [0, 0.1, 0.25, 0.5, 1, 2].map(m => m * MI), LBL = ['Off', '0.1', '0.25', '0.5', '1', '2'];
+const nodes = [
+  { id: 'dog', name: 'Dog collar', c: '#e8590c', x: 120, y: 150, leash: 0.25 * MI, watch: true, vx: 0, vy: 0, mode: 'wander' },
+  { id: 'jeep', name: 'Friend 1 Jeep', c: '#1c7ed6', x: 380, y: -320, leash: 0, watch: false, vx: -0.6, vy: 0.3 },
+  { id: 'truck', name: 'Friend 2 Truck', c: '#2f9e44', x: -520, y: 460, leash: 0, watch: false, vx: 0.2, vy: 0 },
+  { id: 'pack', name: 'Backpack', c: '#ae3ec9', x: -40, y: -60, leash: 0.1 * MI, watch: true, vx: 0, vy: 0 },
+  { id: 'cat', name: 'Cat tag', c: '#f08c00', x: 60, y: -30, leash: 0.1 * MI, watch: true, vx: 0, vy: 0 },
+];
+let following = 'jeep', sheetFor = null, card = null, dismissed = new Set(), buzzUntil = 0;
+const MAX_WATCH = 3, DELAY = 5000;
+const byId = id => nodes.find(n => n.id === id);
+const dist = n => Math.hypot(n.x, n.y), brg = n => (Math.atan2(n.x, n.y) / D + 360) % 360;
+const fmt = m => m < 0.1 * MI ? Math.round(m / 0.3048) + ' ft' : (m / MI).toFixed(2) + ' mi';
+const card8 = b => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(b / 45) % 8];
+
+function size() { const w = ph.clientWidth; cv.width = w * devicePixelRatio; cv.height = w * devicePixelRatio; cv.style.height = w + 'px'; }
+size(); addEventListener('resize', size);
+
+/* ---- buzz: real vibration where allowed, and a visible shake either way ---- */
+function buzz(pattern) {
+  try { navigator.vibrate && navigator.vibrate(pattern); } catch (e) {}
+  const total = [].concat(pattern).reduce((a, b) => a + b, 0); buzzUntil = performance.now() + total;
+  ph.classList.add('shake'); clearTimeout(buzz.t); buzz.t = setTimeout(() => ph.classList.remove('shake'), total);
+}
+
+/* ---- the leash watcher: followed node + any "always watch" nodes ---- */
+function watchStep(now) {
+  for (const n of nodes) {
+    const active = n.leash && (n.id === following || n.watch);
+    if (!active) { n.pastSince = null; n.alerted = false; continue; }
+    const past = dist(n) > n.leash * (n.alerted ? 0.97 : 1);
+    if (past && n.pastSince == null) n.pastSince = now;
+    if (!past) {
+      if (n.alerted) { n.alerted = false; dismissed.delete(n.id); if (card && card.id === n.id) hideCard(); buzz(12); status(n.name + ' is back inside the leash: one soft tick.'); }
+      n.pastSince = null; continue;
+    }
+    if (!n.alerted && now - n.pastSince >= DELAY) {
+      n.alerted = true; buzz([1500, 400, 1500]);
+      if (!dismissed.has(n.id)) showCard(n);
+      status(n.name + (n.id === following ? ' (followed)' : ' (watched)') + ' stayed past the leash for 5 s: two long buzzes and an alert card.');
+    }
+  }
+}
+function showCard(n) { card = n; $('cardTitle').textContent = n.name + ' is past ' + (n.id === 'dog' ? 'her' : 'its') + ' leash'; $('cardFollow').hidden = n.id === following; card.el = $('card'); $('card').classList.add('on'); updCard(); }
+function updCard() { if (!card) return; $('cardSub').textContent = fmt(dist(card)) + ' ' + card8(brg(card)) + ' · leash ' + fmt(card.leash); }
+function hideCard() { card = null; $('card').classList.remove('on'); }
+$('cardFollow').onclick = () => { if (!card) return; following = card.id; status('Now following ' + card.name + '. The gate and ring are hers.'); hideCard(); render(); };
+$('cardDismiss').onclick = () => { if (!card) return; dismissed.add(card.id); status('Dismissed. The card stays away until ' + card.name + ' comes back inside and leaves again.'); hideCard(); };
+
+/* ---- simulation ---- */
+let last = performance.now();
+function sim(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  for (const n of nodes) {
+    if (n.id === 'dog') {
+      if (n.mode === 'run') { const d = dist(n) || 1; n.vx = n.x / d * 9; n.vy = n.y / d * 9; }
+      else if (n.mode === 'back') { const d = dist(n); if (d < 140) n.mode = 'wander'; n.vx = -n.x / d * 22; n.vy = -n.y / d * 22; }
+      else { n.vx += (Math.random() - 0.5) * 2; n.vy += (Math.random() - 0.5) * 2; n.vx *= 0.96; n.vy *= 0.96; if (dist(n) > 300) { n.vx -= n.x * 0.002; n.vy -= n.y * 0.002; } }
+    } else if (n.id === 'pack' || n.id === 'cat') { n.vx = (Math.random() - 0.5) * 0.4; n.vy = (Math.random() - 0.5) * 0.4; }
+    n.x += n.vx * dt * 8; n.y += n.vy * dt * 8;
+  }
+}
+
+/* ---- drawing ---- */
+function draw(now) {
+  const W = cv.width / devicePixelRatio, C = W / 2, R = W / 2 - 10, Ri = R * 0.8, Rr = Ri - 2;
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); ctx.clearRect(0, 0, W, W);
+  const f = following ? byId(following) : null;
+  const far = Math.max(...nodes.map(dist), f && f.leash ? f.leash * 1.08 : 0);
+  const outer = [0.1, 0.25, 0.5, 1, 2, 5].map(m => m * MI).find(s => s >= far * 1.1) || 5 * MI, sc = Rr * 0.92 / outer;
+  ctx.beginPath(); ctx.arc(C, C, Rr, 0, 7); ctx.fillStyle = col['--radar']; ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(C, C, Rr, 0, 7); ctx.clip();
+  ctx.strokeStyle = col['--line']; ctx.setLineDash([3, 5]); for (let k = 1; k <= 4; k++) { ctx.beginPath(); ctx.arc(C, C, Rr * 0.92 * k / 4, 0, 7); ctx.stroke(); } ctx.setLineDash([]);
+  ctx.font = '11px system-ui'; ctx.fillStyle = col['--mute']; ctx.fillText(fmt(outer / 2), C + 4, C + Rr * 0.46 - 4);
+  /* leash rings: the followed node's always; a watched node's only as it nears its leash */
+  for (const n of nodes) {
+    if (!n.leash) continue;
+    const isF = n.id === following, ratio = dist(n) / n.leash;
+    const a = isF ? 0.75 : n.watch ? clamp((ratio - 0.8) / 0.2, 0, 1) * 0.8 : 0;
+    if (a <= 0.02) continue;
+    ctx.globalAlpha = a; ctx.setLineDash([6, 5]); ctx.strokeStyle = n.c; ctx.lineWidth = isF ? 1.8 : 1.4;
+    ctx.beginPath(); ctx.arc(C, C, n.leash * sc, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    /* during the 5 s wait: a glowing arc where they're crossing, filling up */
+    if (n.pastSince != null && !n.alerted) {
+      const p = clamp((now - n.pastSince) / DELAY, 0, 1), ang = (brg(n) - 90) * D;
+      ctx.globalAlpha = 0.9; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(C, C, n.leash * sc, ang - 0.3 * p, ang + 0.3 * p); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  /* nodes */
+  for (const n of nodes) {
+    let r = dist(n) * sc, out = r > Rr - 10; if (out) r = Rr - 10;
+    const a = (brg(n) - 90) * D, x = C + Math.cos(a) * r, y = C + Math.sin(a) * r, isF = n.id === following;
+    ctx.beginPath(); ctx.arc(x, y, isF ? 8 : 6, 0, 7); ctx.fillStyle = n.c; ctx.fill();
+    if (isF) { ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.strokeStyle = col['--ink']; ctx.lineWidth = 1.5; ctx.stroke(); }
+    if (n.watch && n.leash && !isF) { ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.setLineDash([2, 3]); ctx.strokeStyle = n.c; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); }
+    ctx.fillStyle = col['--ink']; ctx.font = '600 11px system-ui'; ctx.fillText(n.name.split(' ').slice(-1)[0], x + 13, y + 4);
+  }
+  ctx.fillStyle = col['--ink']; ctx.beginPath(); ctx.moveTo(C, C - 10); ctx.lineTo(C + 7, C + 8); ctx.lineTo(C, C + 4); ctx.lineTo(C - 7, C + 8); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  /* bezel */
+  ctx.beginPath(); ctx.arc(C, C, R, 0, Math.PI * 2); ctx.moveTo(C + Ri, C); ctx.arc(C, C, Ri, 0, Math.PI * 2, true); ctx.fillStyle = col['--bezel']; ctx.fill('evenodd');
+  for (let d = 0; d < 360; d += 10) { const a = (d - 90) * D; ctx.strokeStyle = d ? col['--mute'] : col['--north']; ctx.lineWidth = d % 90 ? 1 : 2.5; ctx.beginPath(); ctx.moveTo(C + Math.cos(a) * (R - 2), C + Math.sin(a) * (R - 2)); ctx.lineTo(C + Math.cos(a) * (R - (d % 90 ? 7 : 13)), C + Math.sin(a) * (R - (d % 90 ? 7 : 13))); ctx.stroke(); }
+  ctx.font = '800 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([t, d]) => { const a = (d - 90) * D; ctx.fillStyle = t === 'N' ? col['--north'] : col['--ink']; ctx.fillText(t, C + Math.cos(a) * (R + Ri) / 2, C + Math.sin(a) * (R + Ri) / 2); });
+  ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+  for (const n of nodes) { const a = (brg(n) - 90) * D; ctx.beginPath(); ctx.arc(C + Math.cos(a) * Ri, C + Math.sin(a) * Ri, n.id === following ? 7 : 5, 0, 7); ctx.fillStyle = n.c; ctx.fill(); }
+}
+
+/* ---- DOM parts ---- */
+function render() {
+  const f = following ? byId(following) : null;
+  $('follow').innerHTML = f ? `<i style="background:${f.c}"></i><span>${f.name}</span><b>${fmt(dist(f))}</b>` : `<span class="calm"><b style="margin:0;font-size:15px">Calm</b> · nobody followed${nodes.some(n => n.watch && n.leash) ? ' · ' + nodes.filter(n => n.watch && n.leash).length + ' watched' : ''}</span>`;
+  $('rows').innerHTML = '';
+  for (const n of nodes) {
+    const li = document.createElement('li');
+    li.innerHTML = `<i style="background:${n.c}"></i><span>${n.name}</span>${n.watch && n.leash ? '<span class="eye">watched</span>' : ''}<small>${fmt(dist(n))}</small>`;
+    li.onclick = () => openSheet(n.id); $('rows').append(li);
+  }
+}
+function openSheet(id) {
+  const n = byId(id); sheetFor = id;
+  $('shName').textContent = n.name; $('shDot').style.background = n.c;
+  const seg = $('shLeash'); seg.innerHTML = '';
+  LEASHES.forEach((m, i) => { const b = document.createElement('button'); b.textContent = LBL[i]; b.setAttribute('aria-pressed', String(Math.abs(n.leash - m) < 1)); b.onclick = () => { n.leash = m; if (!m) n.watch = false; openSheet(id); render(); }; seg.append(b); });
+  const used = nodes.filter(x => x.watch && x.leash && x.id !== id).length, full = used >= MAX_WATCH && !n.watch;
+  $('shWatch').checked = n.watch && !!n.leash; $('shWatch').disabled = !n.leash || full;
+  $('shWatchRow').setAttribute('aria-disabled', String(!n.leash || full));
+  $('shWatchNote').className = 'small' + (full ? ' warn' : '');
+  $('shWatchNote').textContent = !n.leash ? 'Pick a leash first.' : full ? `You're already watching ${MAX_WATCH} things (the most allowed). Turn one off first, so a buzz always narrows down to a few.` : `Watching ${used + (n.watch ? 1 : 0)} of ${MAX_WATCH}. Watched nodes buzz even while you follow someone else, and in calm mode.`;
+  $('sheet').classList.add('on');
+}
+$('shWatch').onchange = e => { const n = byId(sheetFor); n.watch = e.target.checked; openSheet(sheetFor); render(); };
+$('shClose').onclick = () => { $('sheet').classList.remove('on'); sheetFor = null; };
+function status(t) { $('status').textContent = t; }
+$('runOff').onclick = () => { byId('dog').mode = 'run'; status('The dog is running off. Watch for the glowing arc on her leash ring (the 5 s wait), then the buzz.'); };
+$('comeBack').onclick = () => { byId('dog').mode = 'back'; status('Calling her back…'); };
+$('calmBtn').onclick = () => { following = null; hideCard(); status('Calm mode: nothing followed. Watched leashes still guard.'); render(); };
+$('followJeep').onclick = () => { following = 'jeep'; status('Following the Jeep again.'); render(); };
+
+let lastRender = 0;
+function frame(now) {
+  sim(now); watchStep(Date.now()); draw(Date.now()); updCard();
+  if (now - lastRender > 400) { lastRender = now; if (!sheetFor || true) render(); }
+  requestAnimationFrame(frame);
+}
+render(); requestAnimationFrame(frame);
+window.__w = { nodes, get following() { return following; }, get card() { return card; }, byId };
+</script>
+</body></html>

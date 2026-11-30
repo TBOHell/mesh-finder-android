@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121311">
+<title>Mesh Finder</title>
+<style>
+/* VOICE: field instrument, calm and legible with gloves on.
+   IDEA: a baseplate compass whose glass is a radar screen.
+   PICTURE: one round instrument, bezel ring with colored beads, radar inside.
+   COLOUR and TYPE: warm stone ground, signal orange, system sans.
+   LAYOUT: instrument first, readout under it, node list last. */
+:root{--bg:#f4f2ec;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#cfcabd;--accent:#d2691e;--north:#c0392b;--fresh:#2e8b57;--warm:#b97c0c;--stale:#8a8880;--bezel:#ddd8ca;--radar:#eeebe2;--topo:#b9a888;--paper:#fffdf7;--tab:#e4dece;--edge:#d6cfbd;--status:var(--stale)}
+@media (prefers-color-scheme:dark){:root{--bg:#121311;--card:#1d1e1b;--ink:#ecebe6;--mute:#9a988f;--line:#3a3b35;--accent:#ff8c3a;--north:#ff5a4a;--fresh:#4cc38a;--warm:#f0b429;--stale:#77766f;--bezel:#2d2e2a;--radar:#171815;--topo:#5a5444;--paper:#22231f;--tab:#191a17;--edge:#2c2d28}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent}
+#inst:focus,#inst:active{outline:none}
+#inst{-webkit-tap-highlight-color:transparent;-webkit-user-drag:none}
+#inst.map{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);width:100vw;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));aspect-ratio:auto;margin:0;z-index:18;background:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:calc(6px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));display:flex;flex-direction:column;height:100dvh;min-height:540px}
+main>*{flex:none}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+h1{font-size:20px;margin:0;font-weight:600}
+.pill{font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+.pill.on{color:var(--fresh);border-color:var(--fresh)}
+.pill.demo{color:var(--warm);border-color:var(--warm)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:15px;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;flex:1}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.diag{font-size:13px;color:var(--warm);margin-top:8px}
+.diag:empty{display:none}
+#targetName{font-size:18px;font-weight:600;text-align:center;margin:0 0 6px;display:flex;align-items:center;justify-content:center;gap:8px}
+#targetName i{display:inline-block;width:12px;height:12px;border-radius:50%}
+#instBox{--cw:max(200px,min(calc(100vw - 12px - env(safe-area-inset-left) - env(safe-area-inset-right)),560px,calc(100dvh - 286px)));display:block;width:var(--cw);aspect-ratio:1/1;margin:6px calc((100% - var(--cw)) / 2) 0}
+#inst{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+.sub{text-align:center;color:var(--mute);font-size:15px;font-variant-numeric:tabular-nums}
+.age{font-weight:600}
+.fresh{color:var(--fresh)}.warm{color:var(--warm)}.stale{color:var(--stale)}
+.hint{font-size:13px;color:var(--mute);text-align:center;margin-top:6px}
+#demoHead{margin-top:8px}#demoHead[hidden]{display:none}
+#headSlider{width:100%;height:32px;accent-color:var(--accent)}
+.title{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.title .pill{max-width:100%}
+.iconbtn{position:relative;flex:none;width:48px;height:48px;min-height:48px;padding:0;display:grid;place-items:center;border-radius:12px}
+.close{font-size:18px}
+.stack{display:flex;flex-direction:column;gap:8px}
+.stack button{flex:none}
+.hint.left{text-align:left}
+.gform{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.gform[hidden]{display:none}
+.gform input{flex:1 1 160px;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.gform input:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.gform button{flex:none}
+.err{color:var(--north);font-size:13px;margin:0;width:100%}
+.err:empty{display:none}
+.chk{flex:0 0 44px;min-height:44px;padding:0;border:0;background:none;display:grid;place-items:center}
+.chk span{width:24px;height:24px;border-radius:50%;border:2px solid var(--stale);display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff;line-height:1}
+.chk.on span{background:var(--accent);border-color:var(--accent)}
+/* Notebook: tabs and a page under the compass, within thumb reach */
+.tline{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-top:6px;flex-wrap:wrap}
+.tline #targetName{margin:0;font-size:17px}
+.tdist{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.tsub{margin-top:2px}
+main>.nb{flex:1 1 auto;display:flex;flex-direction:column;min-height:150px;margin:14px 2px 0;isolation:isolate}
+.tabs{flex:none;display:flex;align-items:flex-end;padding:0 6px 0 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative;z-index:2;margin-bottom:-1px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;position:relative;margin-left:-14px;max-width:130px;min-height:42px;padding:11px 20px 8px;border:0;border-radius:0;font:inherit;font-size:14px;color:var(--mute);background:var(--tab);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 100%,0 100%);margin-top:6px;min-height:36px;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:margin-top .22s cubic-bezier(.2,.8,.2,1),min-height .22s cubic-bezier(.2,.8,.2,1),opacity .22s,background-color .22s,color .22s}
+.tab:first-child{margin-left:0}
+.tab.r{background-image:linear-gradient(90deg,rgba(0,0,0,.16),transparent 16px)}
+.tab.l{background-image:linear-gradient(270deg,rgba(0,0,0,.16),transparent 16px)}
+.tab.on{max-width:180px;background:var(--paper);background-image:none;color:var(--ink);font-weight:600;opacity:1;margin-top:0;min-height:42px}
+.tab.on::before{content:"";position:absolute;left:11px;right:11px;top:0;height:3px;border-radius:0 0 2px 2px;background:var(--status);animation:stripeIn .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes stripeIn{from{transform:scaleX(.2);opacity:.3}}
+.tab.add{font-size:18px;font-weight:700;padding:8px 22px;min-width:56px}
+.tab:focus-visible{outline:3px solid var(--accent);outline-offset:-4px}
+.page{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:var(--paper);border-radius:4px 14px 0 0;touch-action:pan-y;box-shadow:0 -1px 0 var(--edge),0 -4px 14px rgba(0,0,0,.06);padding-bottom:env(safe-area-inset-bottom)}
+.pin{padding:12px 14px 12px;will-change:transform}
+.pg-head{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:2px}
+.pg-head h3{margin:0;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-head button{flex:none;min-height:36px;font-size:13px;padding:0 12px;color:var(--mute)}
+.roster{list-style:none;margin:0;padding:0}
+.roster li{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 6px;margin:0 -6px;border-radius:10px;cursor:pointer}
+.roster li.sel{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.roster i{width:12px;height:12px;border-radius:50%;flex:none}
+.roster .nm2{flex:1;min-width:0}
+.roster .nm2 b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roster .nm2 small{font-size:12px}
+.roster .d{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.pg-note{font-size:13px;color:var(--mute);margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){.tab{transition:none}.tab.on::before{animation:none}}
+/* Sheets: a page pulled out of the notebook */
+.sheetscrim{position:fixed;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .25s;z-index:29}
+.sheetscrim.on{opacity:.72;pointer-events:auto}
+.sheetclip{position:fixed;z-index:30;overflow:hidden;pointer-events:none}
+.sheetclip[hidden]{display:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;background:var(--paper);border-radius:6px 6px 0 0;box-shadow:0 -2px 0 var(--edge),0 -10px 30px rgba(0,0,0,.18);padding:0 16px 22px}
+.sheetclip.docked .sheet{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.nb.lifted{position:relative;z-index:31}
+.nb.lifted .page{opacity:.5;transition:opacity .25s}
+.sheet::before{content:"";position:sticky;top:0;display:block;height:4px;margin:0 -16px;background:var(--sheetc,var(--accent));z-index:1}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 6px;touch-action:none}
+.sh-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.sh-head h3{flex:1;margin:0;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-head i{width:16px;height:16px;border-radius:50%;flex:none}
+.sh-head .iconbtn{width:44px;height:44px;min-height:44px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.stats small{display:block;color:var(--mute);font-size:12px}
+.stats b{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.sh-sec{font-size:13px;color:var(--mute);font-weight:600;margin:14px 0 6px}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.swatches button{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:0;background:none;display:grid;place-items:center}
+.swatches span{width:28px;height:28px;border-radius:50%;transition:transform .18s}
+.swatches button[aria-pressed=true] span{box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--ink);transform:scale(1.05)}
+.swatches button.pop span{animation:pop .28s ease}
+@keyframes pop{40%{transform:scale(1.25)}}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{display:flex;align-items:center;gap:8px;min-height:46px;border-top:1px solid var(--line)}
+.checks li:first-child{border-top:0}
+.checks label{flex:1;display:flex;align-items:center;gap:10px;min-height:46px;cursor:pointer}
+.checks i{width:12px;height:12px;border-radius:50%;flex:none}
+.sh-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.sh-row button{flex:1 1 140px}
+.danger{color:var(--north)}
+.msec{font-size:13px;color:var(--mute);margin:18px 0 8px;text-transform:none}
+.tab small{font-weight:400;opacity:.8;margin-left:5px}
+.roster li i{position:relative}
+.roster li.holding i::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(var(--accent) var(--hp),transparent 0);-webkit-mask:radial-gradient(circle,transparent 8.5px,#000 9px);mask:radial-gradient(circle,transparent 8.5px,#000 9px)}
+@property --hp{syntax:'<percentage>';inherits:true;initial-value:0%}
+@media (prefers-reduced-motion:reduce){.sheetscrim{transition:none}}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg button{flex:1;border:0;border-radius:0;min-height:42px;background:none;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:600}
+.tune{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px 4px;margin-top:8px}
+.tune label{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.tune b{font-variant-numeric:tabular-nums}
+.tune input{width:100%;height:34px;accent-color:var(--accent)}
+.tog{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;margin-top:6px;cursor:pointer}
+.tog input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+/* Following line: slide to release; calm summary + undo */
+.followbox{min-height:84px;margin-top:8px;display:flex;flex-direction:column;justify-content:center}
+.followbox [hidden]{display:none!important}
+.slide{position:relative;height:52px;border-radius:99px;border:1px solid var(--line);background:var(--card);overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.slide .fill{position:absolute;left:0;top:0;bottom:0;width:0;opacity:.22}
+.slide .knob{position:absolute;top:3px;left:3px;width:44px;height:44px;border-radius:50%;background:var(--frame,var(--bg));border:1px solid var(--line);display:grid;place-items:center;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.15);touch-action:none}
+.slide .knob i{width:16px;height:16px;border-radius:50%}
+.slide .txt{position:absolute;left:58px;right:40px;top:0;bottom:0;display:flex;align-items:center;gap:8px;font-size:16px;white-space:nowrap;overflow:hidden}
+.slide .txt b{overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.slide .txt .d{font-weight:700;font-size:21px;font-variant-numeric:tabular-nums;flex:none}
+.slide .chev{position:absolute;right:14px;top:0;bottom:0;display:flex;align-items:center;color:var(--mute);letter-spacing:-2px;font-weight:700}
+.slide:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.calm{display:flex;flex-direction:column;align-items:center;gap:8px}
+.calmtxt{font-size:15px;text-align:center;color:var(--ink)}
+.calmtag{display:inline-block;font-size:12px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-right:8px}
+.undo{position:relative;overflow:hidden;flex:none;font-size:14px;font-weight:600;min-height:40px;padding:0 18px;border-radius:99px}
+.undo .drain{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--accent);transform-origin:left}
+.undo.go .drain{animation:drain 8s linear forwards}
+@keyframes drain{to{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.undo .drain{animation:none}}
+.tabrow{flex:none;display:flex;align-items:flex-end;gap:8px;position:relative;z-index:2}
+.tabrow .tabs{flex:1 1 auto;min-width:0}
+.menusq{flex:none;position:relative;width:42px;height:38px;min-height:38px;margin:0 0 5px;padding:0;border:1px solid var(--edge);border-radius:10px;background:var(--paper);color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.12);transition:transform .15s,background-color .2s}
+.menusq:active{transform:translateY(1px) scale(.96)}
+.menusq[aria-expanded=true]{background:var(--tab)}
+.menusq svg{display:block}
+.menusq .sdot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--status)}
+.menusq:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.menubody .sh-head .pill{flex:none;max-width:45%}.menubody .sh-head h3{flex:0 1 auto}.menubody .sh-head .sh-close{margin-left:auto}
+.menubody .msec:first-of-type{margin-top:6px}
+.leashseg button{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:6px;padding:8px 4px;border-top:1px solid var(--line);cursor:pointer}
+.list li:first-child{border-top:0}
+.list li.sel{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:10px}
+.sw{flex:0 0 44px;min-height:44px;padding:0;border:0;background:none;display:grid;place-items:center}
+.sw span{width:22px;height:22px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+.sw[hidden]{display:grid;visibility:hidden}
+h2{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
+details{margin-top:12px;color:var(--mute);font-size:13px}
+#log{white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:12px;max-height:220px;overflow:auto}
+</style>
+</head>
+<body>
+<main>
+
+  <div id="instBox"><canvas id="inst" role="img" aria-label="Compass bezel around a radar. Hold the ring to enlarge it, or hold the middle to unroll it into the map."></canvas></div>
+  <div id="followBox" class="followbox">
+    <div id="slide" class="slide" tabindex="0" role="slider" aria-label="Slide to stop following" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+      <div class="fill"></div>
+      <div class="txt"><b id="slName"></b><span id="slDist" class="d"></span></div>
+      <div class="chev" aria-hidden="true">›››</div>
+      <div class="knob"><i></i></div>
+    </div>
+    <div id="readLine" class="tline" hidden><p id="targetName"><span>Tap a node to follow it</span></p><span id="dist" class="tdist">—</span></div>
+    <div id="tsub" class="sub tsub" hidden><span id="brg">—</span> · heard <span id="age" class="age">—</span></div>
+    <div id="calmBox" class="calm">
+      <div class="calmtxt"><span class="calmtag">Calm</span><span id="calmText">Tap a node to follow it</span></div>
+      <button id="undoBtn" class="undo" type="button" hidden><span id="undoText"></span><span class="drain"></span></button>
+    </div>
+  </div>
+
+  <div id="nbBox" class="nb">
+    <div class="tabrow"><button id="btnMenu" type="button" class="menusq" aria-label="Menu" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg><i class="sdot" aria-hidden="true"></i></button><div id="tabs" class="tabs" role="tablist" aria-label="Groups"></div></div>
+    <div id="page" class="page" role="tabpanel"><div id="pin" class="pin"></div></div>
+  </div>
+</main>
+<div id="menuHome" hidden><div id="menu" class="menubody" aria-label="Menu">
+  <div class="sh-head"><h3>Menu</h3><span id="status" class="pill">Not connected</span><button type="button" class="iconbtn sh-close" aria-label="Close menu">✕</button></div>
+  <h4 class="msec">Radio</h4>
+  <div class="stack">
+    <button id="btnConnect" class="primary">Connect radio</button>
+    <button id="btnDemo">Demo</button>
+  </div>
+  <p id="diag" class="diag"></p>
+  <p class="hint left">Disconnect the Meshtastic app from your radio before connecting here. The radio talks to one app at a time.</p>
+  <div id="demoHead" class="hint left" hidden>
+    <label for="headSlider">Pretend the phone is facing <b id="headVal">0° N</b></label>
+    <input type="range" id="headSlider" min="0" max="359" step="1" value="0">
+    <div>Or drag the compass ring to turn it.</div>
+  </div>
+
+  <h4 class="msec">Following</h4>
+  <p id="followInfo" class="hint left">Nobody yet. Tap a name in the notebook to follow it.</p>
+  <div id="extra" class="hint left"></div>
+
+  <h4 class="msec">Letting go</h4>
+  <div class="seg" id="releaseMode" role="group" aria-label="How to stop following">
+    <button type="button" data-v="slide" aria-pressed="true">Slide (default)</button><button type="button" data-v="bead" aria-pressed="false">Pull the bead</button>
+  </div>
+  <p id="releaseHint" class="hint left"></p>
+
+  <h4 class="msec">Leash alert</h4>
+  <div class="seg" id="exitBuzzes" role="group" aria-label="Long buzzes when the followed node goes past the leash">
+    <button type="button" data-v="0" aria-pressed="false">Off</button><button type="button" data-v="1" aria-pressed="true">1</button><button type="button" data-v="2" aria-pressed="false">2</button><button type="button" data-v="3" aria-pressed="false">3</button>
+  </div>
+  <p id="exitHint" class="hint left"></p>
+
+  <h4 class="msec">Map view</h4>
+  <p class="hint left">Hold the middle of the compass: the ring unrolls into the map’s heading tape while you hold. Let go early and it rolls back. In the map, hold anywhere to roll it back up.</p>
+  <div class="tune" id="unrollTune">
+    <label for="unrollMs"><span>Hold time</span><b id="unrollMsVal">400 ms</b></label>
+    <input type="range" id="unrollMs" min="150" max="650" step="50" value="400">
+  </div>
+
+  <h4 class="msec">Compass</h4>
+  <p id="headingNote" class="hint left"></p>
+  <p class="hint left">Hold the ring to enlarge it, or the middle to unroll the map. Tap a dot to follow it. Pinch the compass to zoom (tap ↺ Auto to go back), and drag either edge of the gate to widen or narrow it. Hold a name in the notebook for more options.</p>
+
+  <details>
+    <summary>Log</summary>
+    <div id="log"></div>
+  </details>
+  <div class="stack" style="margin-top:14px"><button id="btnClear">Forget saved nodes &amp; trails</button></div>
+</div></div>
+
+
+
+
+
+<div id="sheetScrim" class="sheetscrim"></div>
+<div id="sheetClip" class="sheetclip" hidden>
+  <section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="grab" aria-hidden="true"></div>
+    <div id="sheetIn" class="sheet-in"></div>
+  </section>
+</div>
+
+<script id="core">
+/* Pure helpers: protobuf decoding, geo math, formatting. No DOM. */
+const MF = (() => {
+  function readVarint(r) {
+    let n = 0, mul = 1, lo = 0, hi = 0, shift = 0, c;
+    for (let i = 0; i < 10; i++) {
+      if (r.p >= r.b.length) throw new Error('truncated varint');
+      c = r.b[r.p++];
+      n += (c & 0x7f) * mul; mul *= 128;
+      if (shift < 28) lo |= (c & 0x7f) << shift;
+      else if (shift === 28) { lo |= (c & 0x0f) << 28; hi |= (c & 0x7f) >>> 4; }
+      else hi |= (c & 0x7f) << (shift - 32);
+      shift += 7;
+      if (!(c & 0x80)) return { n, lo: lo >>> 0, hi: hi >>> 0 };
+    }
+    throw new Error('varint too long');
+  }
+  function pb(buf) {
+    const r = { b: buf, p: 0 }, out = {};
+    while (r.p < buf.length) {
+      const tag = readVarint(r).n, f = Math.floor(tag / 8), w = tag & 7;
+      if (f === 0) throw new Error('bad field 0');
+      let e;
+      if (w === 0) { const v = readVarint(r); e = { w, n: v.n, lo: v.lo }; }
+      else if (w === 1) { if (r.p + 8 > buf.length) throw new Error('truncated'); e = { w, bytes: buf.subarray(r.p, r.p + 8) }; r.p += 8; }
+      else if (w === 2) { const len = readVarint(r).n; if (r.p + len > buf.length) throw new Error('truncated'); e = { w, bytes: buf.subarray(r.p, r.p + len) }; r.p += len; }
+      else if (w === 5) { if (r.p + 4 > buf.length) throw new Error('truncated'); e = { w, bytes: buf.subarray(r.p, r.p + 4) }; r.p += 4; }
+      else throw new Error('wire type ' + w);
+      (out[f] || (out[f] = [])).push(e);
+    }
+    return out;
+  }
+  const last = (m, f) => m[f] && m[f][m[f].length - 1];
+  const dv = e => new DataView(e.bytes.buffer, e.bytes.byteOffset, e.bytes.byteLength);
+  function uint(m, f) { const e = last(m, f); if (!e) return undefined; if (e.w === 0) return e.n; if (e.w === 5) return dv(e).getUint32(0, true); return undefined; }
+  function int32(m, f) { const e = last(m, f); if (!e) return undefined; if (e.w === 0) return e.lo | 0; if (e.w === 5) return dv(e).getInt32(0, true); return undefined; }
+  function float(m, f) { const e = last(m, f); return e && e.w === 5 ? dv(e).getFloat32(0, true) : undefined; }
+  function bytes(m, f) { const e = last(m, f); return e && e.w === 2 ? e.bytes : undefined; }
+  function sub(m, f) { const b = bytes(m, f); return b ? pb(b) : {}; }
+  const td = new TextDecoder();
+  function str(m, f) { const b = bytes(m, f); return b ? td.decode(b) : ''; }
+
+  function validLL(lat, lon) {
+    return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0);
+  }
+  function parsePosition(m) {
+    const li = int32(m, 1), lo = int32(m, 2);
+    if (li === undefined && lo === undefined) return null;
+    const lat = (li || 0) / 1e7, lon = (lo || 0) / 1e7;
+    if (!validLL(lat, lon)) return null;
+    const alt = int32(m, 3);
+    return { lat, lon, alt: Number.isFinite(alt) ? alt : undefined, time: uint(m, 4) || 0 };
+  }
+  function parseUser(m) { return { id: str(m, 1), long: str(m, 2).slice(0, 40), short: str(m, 3).slice(0, 8) }; }
+
+  function parseFromRadio(buf) {
+    const m = pb(buf);
+    if (m[3]) return { type: 'myInfo', num: uint(sub(m, 3), 1) >>> 0 };
+    if (m[4]) {
+      const n = sub(m, 4), dm = n[6] ? sub(n, 6) : null;
+      return { type: 'node', num: (uint(n, 1) || 0) >>> 0, user: n[2] ? parseUser(sub(n, 2)) : null,
+        pos: n[3] ? parsePosition(sub(n, 3)) : null, lastHeard: uint(n, 5) || 0,
+        batt: dm ? uint(dm, 1) : undefined, snr: float(n, 4), hops: uint(n, 9) };
+    }
+    if (m[2]) {
+      const p = sub(m, 2);
+      const out = { type: 'packet', from: (uint(p, 1) || 0) >>> 0, rxTime: uint(p, 7) || 0, snr: float(p, 8), rssi: int32(p, 12) };
+      if (p[4]) {
+        const d = sub(p, 4); out.port = uint(d, 1) || 0;
+        const pl = bytes(d, 2) || new Uint8Array(0);
+        if (out.port === 3) out.pos = parsePosition(pb(pl));
+        else if (out.port === 4) out.user = parseUser(pb(pl));
+        else if (out.port === 67) { const t = pb(pl); if (t[2]) out.batt = uint(sub(t, 2), 1); }
+        else if (out.port === 1) out.text = td.decode(pl).slice(0, 240);
+      } else out.encrypted = true;
+      return out;
+    }
+    if (m[7]) return { type: 'configDone', id: uint(m, 7) };
+    return { type: 'other', fields: Object.keys(m).join(',') };
+  }
+  function varintBytes(n) { const o = []; n = Math.floor(n); while (n > 127) { o.push((n % 128) | 128); n = Math.floor(n / 128); } o.push(n); return o; }
+  function wantConfig(id) { return new Uint8Array([0x18, ...varintBytes(id)]); }
+
+  const R = 6371008.8, rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+  function distance(a, b) {
+    const dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function bearing(a, b) {
+    const y = Math.sin(rad(b.lon - a.lon)) * Math.cos(rad(b.lat));
+    const x = Math.cos(rad(a.lat)) * Math.sin(rad(b.lat)) - Math.sin(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.cos(rad(b.lon - a.lon));
+    return (deg(Math.atan2(y, x)) + 360) % 360;
+  }
+  function fmtDist(m) {
+    if (!Number.isFinite(m) || m < 0) return '—';
+    const ft = m * 3.28084;
+    if (ft < 1000) return Math.round(ft) + ' ft';
+    const mi = m / 1609.344;
+    if (mi < 10) return mi.toFixed(2) + ' mi';
+    if (mi < 1000) return mi.toFixed(1) + ' mi';
+    return Math.round(mi).toLocaleString('en-US') + ' mi';
+  }
+  function fmtAge(s) {
+    if (!Number.isFinite(s)) return 'never';
+    if (s < 5) return 'just now';
+    if (s < 60) return Math.floor(s) + ' s ago';
+    if (s < 3600) return Math.floor(s / 60) + ' min ago';
+    if (s < 86400) return Math.floor(s / 3600) + ' hr ' + Math.floor((s % 3600) / 60) + ' min ago';
+    const d = Math.floor(s / 86400); return d + (d === 1 ? ' day ago' : ' days ago');
+  }
+  function ageClass(s) { return !Number.isFinite(s) ? 'stale' : s < 120 ? 'fresh' : s < 600 ? 'warm' : 'stale'; }
+  const DIRS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+  function cardinal(d) { return Number.isFinite(d) ? DIRS[Math.round((((d % 360) + 360) % 360) / 22.5) % 16] : '—'; }
+  return { pb, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal };
+})();
+if (typeof module !== 'undefined') module.exports = MF;
+</script>
+
+<script>
+{
+/* ---------- State ---------- */
+const $ = id => document.getElementById(id);
+const KEY = 'meshfinder.v1';
+const TRAIL_MAX = 1000;
+const PALETTE = ['#ff7a1a', '#2fa8ff', '#2fbf6a', '#e046c8', '#f2c12e', '#8b6cff', '#ff4d5e', '#20c9b5'];
+/* Auto radar range: outer-ring sizes with round labels, never more than ~1.5x apart */
+const OUTERS = [100, 200, 300, 400].map(f => f * 0.3048).concat([0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10, 15, 20, 30, 50].map(m => m * 1609.344));
+function autoOuter(far) {
+  far = Number.isFinite(far) && far > 0 ? far : 0;
+  const cur = inst.outerAuto, fit = OUTERS.find(o => o >= far * 1.12) || OUTERS[OUTERS.length - 1];
+  if (!cur || cur < far * 1.12) return (inst.outerAuto = fit);                   /* zoom out right away */
+  const snug = OUTERS.find(o => o >= far * 1.35) || cur;
+  if (snug < cur) return (inst.outerAuto = snug);                                /* zoom in only with room to spare */
+  return cur;
+}
+const state = { nodes: new Map(), groups: [], activeGroup: 'all', target: null, myNum: null, me: null, heading: null, headingSrc: 'none', mode: 'off' };
+let demoTimer = null;
+/* ---------- Settings: tracking gate + radar range (saved separately so Demo can't lose them) ---------- */
+const SKEY = 'meshfinder.settings';
+const LEASH_STOPS = [0, 160.934, 402.336, 804.672, 1609.344, 3218.688];   /* off, 0.1, 0.25, 0.5, 1, 2 mi */
+const RANGE_STOPS = [0, 160.934, 402.336, 804.672, 1609.344, 3218.688, 8046.72]; // 0 = auto; then 0.1, 0.25, 0.5, 1, 2, 5 mi
+function cleanSettings(o) {
+  o = o && typeof o === 'object' ? o : {};
+  const num = (v, lo, hi, d, step) => { if (v === null || v === undefined || (typeof v === 'string' && !v.trim()) || typeof v === 'boolean') return d; v = Number(v); if (!Number.isFinite(v)) return d; v = Math.min(hi, Math.max(lo, v)); return step ? Math.round(v / step) * step : v; };
+  return { gateMode: 'fixed' /* by-distance gate parked */, gateDeg: num(o.gateDeg, 4, 40, 10, 1), corridorFt: num(o.corridorFt, 50, 1000, 200, 25),
+    rangeIdx: num(o.rangeIdx, 0, RANGE_STOPS.length - 1, 0, 1), rangeBuzz: true, exitBuzzes: num(o.exitBuzzes, 0, 3, 1, 1), releaseMode: o.releaseMode === 'bead' ? 'bead' : 'slide',
+    unrollStyle: 'bend', unrollFade: true, spring: 0 /* spring parked for now: always settles smoothly, no bounce */, unrollMs: o.v === 2 ? num(o.unrollMs, 150, 650, 400, 50) : 400, v: 2 };
+}
+state.settings = (() => { try { return cleanSettings(JSON.parse(localStorage.getItem(SKEY) || 'null')); } catch (e) { return cleanSettings(); } })();
+function saveSettings() { try { localStorage.setItem(SKEY, JSON.stringify(state.settings)); } catch (e) {} }
+function gateHalf(distM) {
+  const st = state.settings;
+  if (st.gateMode === 'dist' && Number.isFinite(distM)) return Math.max(2, Math.min(45, Math.atan2(st.corridorFt * 0.3048 / 2, Math.max(distM, 1)) * 180 / Math.PI));
+  return st.gateDeg / 2;
+}
+
+function log(msg) {
+  const el = $('log'), line = new Date().toLocaleTimeString() + '  ' + msg;
+  el.textContent = (line + '\n' + el.textContent).split('\n').slice(0, 80).join('\n');
+}
+function setStatus(text, cls) { const s = $('status'); s.textContent = text; s.className = 'pill ' + (cls || ''); document.documentElement.style.setProperty('--status', cls === 'on' ? 'var(--fresh)' : cls === 'demo' ? 'var(--warm)' : 'var(--stale)'); }
+
+function getNode(num) {
+  num = num >>> 0;
+  let n = state.nodes.get(num);
+  if (!n) { n = { num, long: '', short: '', lat: null, lon: null, alt: null, heard: 0, batt: null, snr: null, color: null, trail: [] }; state.nodes.set(num, n); }
+  return n;
+}
+const nodeName = n => n.long || n.short || ('!' + n.num.toString(16).padStart(8, '0'));
+const shortName = n => n.short || nodeName(n).slice(0, 6);
+const hasPos = n => MF.validLL(n.lat, n.lon);
+function nextColor() {
+  const used = new Set([...state.nodes.values()].map(x => x.color));
+  for (let i = 0; i < PALETTE.length; i++) if (!used.has(i)) return i;
+  return state.nodes.size % PALETTE.length;
+}
+function nodeColor(n) {
+  if (!Number.isInteger(n.color) || n.color < 0 || n.color >= PALETTE.length) n.color = nextColor();
+  return PALETTE[n.color];
+}
+
+/* Feedback: a ripple each time a node reports a fresh position */
+const pulses = new Map(), RIPPLE_MS = 1100;
+const reduceMotion = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+function setPosition(num, pos, when) {
+  if (!pos || !MF.validLL(pos.lat, pos.lon)) return;
+  const n = getNode(num);
+  pulses.set(n.num, performance.now());
+  n.lat = pos.lat; n.lon = pos.lon; if (pos.alt !== undefined) n.alt = pos.alt;
+  const t = Number.isFinite(when) ? when : Date.now();
+  const lp = n.trail[n.trail.length - 1];
+  if (!lp || MF.distance(lp, pos) > 3 || t - lp.t > 60000) {
+    n.trail.push({ lat: pos.lat, lon: pos.lon, t });
+    if (n.trail.length > TRAIL_MAX) n.trail.splice(0, n.trail.length - TRAIL_MAX);
+  }
+}
+function plausibleTime(unixSec) {
+  const ms = unixSec * 1000, now = Date.now();
+  return unixSec > 1577836800 && ms < now + 86400000 ? Math.min(ms, now) : null;
+}
+/* ---------- Groups: named sets of nodes; a node can be in any number of them ---------- */
+const MAX_GROUPS = 30, NAME_MAX = 24;
+const activeGroupObj = () => state.groups.find(g => g.id === state.activeGroup) || null;
+const inActive = num => { const g = activeGroupObj(); return g ? g.members.has(num) : true; };
+const cleanName = raw => { const c = String(raw == null ? '' : raw).replace(/\s+/g, ' ').replace(/[\u0000-\u001f\u007f]/g, '').trim(); const cut = Array.from(c).slice(0, NAME_MAX).join('').trim(); return cut; };
+function addGroup(name, members) {
+  const g = { id: 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), name, members: new Set(members || []) };
+  state.groups.push(g); return g;
+}
+function checkGroupName(raw, exceptId) {
+  const name = cleanName(raw);
+  if (!name) return { err: 'Give the group a name.' };
+  if (state.groups.some(g => g.id !== exceptId && g.name.toLowerCase() === name.toLowerCase())) return { err: 'You already have a group called “' + name + '”.' };
+  if (!exceptId && state.groups.length >= MAX_GROUPS) return { err: 'That’s the limit of ' + MAX_GROUPS + ' groups. Delete one first.' };
+  return { name };
+}
+function setTarget(num) { if (typeof calm !== 'undefined') { calm.last = null; calm.until = 0; } state.target = num; const n = state.nodes.get(num); if (n) nodeColor(n); changed('target'); }
+
+/* ---------- One update step: actions only change data and say what changed; this saves it and redraws everything that shows it ----------
+   'nodes' heard/moved/renamed/recolored · 'groups' made/renamed/edited · 'active' which tab · 'target' who is followed
+   'settings' menu options · 'view' heading, GPS, status · 'all' everything (start, demo, clear) */
+const dirty = new Set();
+function changed(...what) {
+  for (const w of what) dirty.add(w);
+  if (!changed.queued) { changed.queued = true; queueMicrotask(update); }   /* runs once, after the current action finishes */
+}
+function update() {
+  changed.queued = false;
+  if (!dirty.size) return;
+  const d = new Set(dirty); dirty.clear();
+  const any = (...k) => d.has('all') || k.some(x => d.has(x));
+  if (any('nodes', 'groups', 'active', 'target')) save();
+  if (any('settings')) saveSettings();
+  if (any('groups')) renderTabs(); else if (any('active')) styleTabs();
+  if (any('settings') || menu.open) syncSettingsUI();
+  render();
+  if (!renderPage(d.has('all'))) setTimeout(() => changed('page'), 120);   /* mid page-turn or hold: try again shortly */
+}
+
+/* ---------- Saving (survives reloads with no signal) ---------- */
+let saveTimer = null;
+function saveNow() {
+  clearTimeout(saveTimer); saveTimer = null;
+  if (state.mode === 'demo') return;
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ nodes: [...state.nodes.values()], groups: state.groups.map(g => ({ id: g.id, name: g.name, members: [...g.members] })),
+      activeGroup: state.activeGroup, target: state.target, myNum: state.myNum }));
+  } catch (e) { log('Could not save: ' + e.message); }
+}
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 1500); }
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!d) return;
+    for (const n of d.nodes || []) {
+      if (!Number.isFinite(n.num)) continue;
+      n.trail = Array.isArray(n.trail) ? n.trail.filter(p => MF.validLL(p.lat, p.lon) && Number.isFinite(p.t)).slice(-TRAIL_MAX) : [];
+      n.long = String(n.long || '').slice(0, 40); n.short = String(n.short || '').slice(0, 8);
+      n.leash = LEASH_STOPS.includes(n.leash) ? n.leash : 0;
+      state.nodes.set(n.num >>> 0, n);
+    }
+    state.groups = [];
+    for (const g of Array.isArray(d.groups) ? d.groups : []) {
+      const name = cleanName(g && g.name);
+      if (!name || state.groups.length >= MAX_GROUPS || state.groups.some(x => x.name.toLowerCase() === name.toLowerCase())) continue;
+      const id = typeof g.id === 'string' && /^[\w-]{1,40}$/.test(g.id) && !state.groups.some(x => x.id === g.id) ? g.id : 'g' + state.groups.length + Date.now().toString(36);
+      state.groups.push({ id, name, members: new Set((Array.isArray(g.members) ? g.members : []).filter(Number.isFinite).map(x => x >>> 0)) });
+    }
+    if (!state.groups.length && Array.isArray(d.tracked) && d.tracked.length) addGroup('My nodes', d.tracked.filter(Number.isFinite).map(x => x >>> 0));
+    state.activeGroup = state.groups.some(g => g.id === d.activeGroup) ? d.activeGroup : (state.groups.length && d.tracked ? state.groups[0].id : 'all');
+    state.target = Number.isFinite(d.target) ? d.target >>> 0 : null;
+    state.myNum = Number.isFinite(d.myNum) ? d.myNum >>> 0 : null;
+    if (state.nodes.size) log('Loaded ' + state.nodes.size + ' saved nodes');
+  } catch (e) { log('Saved data unreadable, starting fresh'); }
+}
+
+/* ---------- Handling radio messages ---------- */
+function handleFromRadio(buf) {
+  let msg;
+  try { msg = MF.parseFromRadio(buf); } catch (e) { log('Skipped bad packet (' + e.message + ')'); return; }
+  if (msg.type === 'myInfo') { state.myNum = msg.num; log('My node: !' + msg.num.toString(16)); }
+  else if (msg.type === 'node') {
+    const n = getNode(msg.num);
+    if (msg.user) { n.long = msg.user.long || n.long; n.short = msg.user.short || n.short; }
+    const heard = plausibleTime(msg.lastHeard);
+    if (heard && heard > n.heard) n.heard = heard;
+    if (msg.pos) setPosition(msg.num, msg.pos, plausibleTime(msg.pos.time) || heard || Date.now());
+    if (Number.isFinite(msg.batt)) n.batt = msg.batt;
+    if (Number.isFinite(msg.snr)) n.snr = msg.snr;
+  }
+  else if (msg.type === 'packet') {
+    if (!msg.from) return;
+    const n = getNode(msg.from);
+    n.heard = Date.now();
+    if (Number.isFinite(msg.snr)) n.snr = msg.snr;
+    if (msg.pos) { setPosition(msg.from, msg.pos, Date.now()); log(nodeName(n) + ' position'); }
+    if (msg.user) { n.long = msg.user.long || n.long; n.short = msg.user.short || n.short; }
+    if (Number.isFinite(msg.batt)) n.batt = msg.batt;
+    if (msg.text) log(nodeName(n) + ': ' + msg.text);
+  }
+  else if (msg.type === 'configDone') { log('Synced node list (' + state.nodes.size + ' nodes)'); setStatus('Connected', 'on'); }
+  changed('nodes');
+}
+
+/* ---------- Bluetooth (Web Bluetooth). Swap this block for a Capacitor plugin in the APK. ---------- */
+const SVC = '6ba1b218-15a8-461f-9fa8-5dcae273eafd';
+const TO_RADIO = 'f75c76d2-129e-4dad-a1dd-7866124401e7';
+const FROM_RADIO = '2c55e69e-4993-11ed-b878-0242ac120002';
+const FROM_NUM = 'ed9da18c-a800-4f66-a670-aa7547e34453';
+const ble = { device: null, to: null, from: null, num: null, draining: false, again: false, poll: null, wantDisconnect: false, retries: 0 };
+
+async function drain() {
+  if (ble.draining) { ble.again = true; return; }
+  ble.draining = true;
+  try {
+    do {
+      ble.again = false;
+      for (let i = 0; i < 500; i++) {
+        const v = await ble.from.readValue();
+        if (!v.byteLength) break;
+        handleFromRadio(new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)));
+      }
+    } while (ble.again);
+  } catch (e) { log('Read error: ' + e.message); }
+  ble.draining = false;
+}
+async function openGatt() {
+  setStatus('Connecting…');
+  const server = await ble.device.gatt.connect();
+  const svc = await server.getPrimaryService(SVC);
+  ble.to = await svc.getCharacteristic(TO_RADIO);
+  ble.from = await svc.getCharacteristic(FROM_RADIO);
+  ble.num = await svc.getCharacteristic(FROM_NUM);
+  await ble.num.startNotifications();
+  ble.num.addEventListener('characteristicvaluechanged', drain);
+  await ble.to.writeValue(MF.wantConfig(1 + Math.floor(Math.random() * 0x7ffffff0)));
+  setStatus('Syncing…', 'on');
+  await drain();
+  clearInterval(ble.poll); ble.poll = setInterval(drain, 5000);
+  ble.retries = 0;
+  setStatus('Connected: ' + (ble.device.name || 'radio'), 'on');
+}
+async function connectRadio() {
+  if (!navigator.bluetooth) { $('diag').textContent = 'Bluetooth is not available here. Open this page in Chrome on Android, or use the APK version. Demo mode still works.'; return; }
+  stopDemo();
+  try {
+    ble.device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC] }] });
+    ble.wantDisconnect = false;
+    ble.device.addEventListener('gattserverdisconnected', onDisconnected);
+    state.mode = 'radio';
+    await openGatt();
+    keepAwake();
+  } catch (e) {
+    log('Connect failed: ' + e.message);
+    state.mode = 'off'; setStatus('Not connected');
+    if (!/cancel/i.test(e.message)) $('diag').textContent = 'Could not connect: ' + e.message + '. Make sure the Meshtastic app is disconnected from this radio first.';
+  }
+  updateButtons();
+}
+async function onDisconnected() {
+  clearInterval(ble.poll);
+  if (ble.wantDisconnect || state.mode !== 'radio') { setStatus('Not connected'); return; }
+  if (ble.retries < 5) {
+    ble.retries++;
+    setStatus('Reconnecting (' + ble.retries + '/5)…');
+    log('Radio dropped, retrying');
+    setTimeout(() => openGatt().catch(e => { log('Retry failed: ' + e.message); onDisconnected(); }), 2000 * ble.retries);
+  } else { setStatus('Lost radio'); log('Gave up reconnecting. Tap Connect radio.'); state.mode = 'off'; updateButtons(); }
+}
+function disconnectRadio() {
+  ble.wantDisconnect = true; clearInterval(ble.poll);
+  try { ble.device && ble.device.gatt.disconnect(); } catch (e) {}
+  state.mode = 'off'; setStatus('Not connected'); updateButtons();
+}
+
+/* ---------- Demo mode ---------- */
+function startDemo() {
+  if (state.mode === 'radio') disconnectRadio();
+  stopDemo();
+  saveNow();
+  state.mode = 'demo';
+  state.nodes.clear(); state.groups = []; state.activeGroup = 'all';
+  const base = state.me || { lat: 39.6403, lon: -106.3742 };
+  if (!state.me) state.me = { lat: base.lat, lon: base.lon, acc: 8, fake: true };
+  const mk = (num, long, short, dLat, dLon, batt, color) => { const n = getNode(num); n.long = long; n.short = short; n.batt = batt; n.color = color; n.heard = Date.now(); setPosition(num, { lat: base.lat + dLat, lon: base.lon + dLon }, Date.now()); return n; };
+  mk(0xd0600001, 'Dog collar', 'DOG', 0.0021, 0.0034, 78, 0);
+  state.nodes.get(0xd0600001).leash = LEASH_STOPS[3];   /* the demo dog wears a 0.5 mi leash */
+  mk(0xa1000001, 'Friend 1 Jeep', 'F1', -0.004, 0.006, 101, 1);
+  mk(0xa1000002, 'Friend 2 Truck', 'F2', 0.007, -0.005, 54, 2);
+  state.target = 0xd0600001;
+  const camp = addGroup('Camp group 1', [0xd0600001, 0xa1000001, 0xa1000002]);
+  addGroup('Dog walk', [0xd0600001]);
+  addGroup('Concert', [0xa1000001]);
+  state.activeGroup = camp.id;
+  demoTerrain(base);
+  let dir = Math.random() * 360, tick = 0;
+  demoTimer = setInterval(() => {
+    tick++;
+    const dog = state.nodes.get(0xd0600001);
+    if (window.__mf && window.__mf.freeze) return;
+    if (tick % 2 === 0) {
+      dir += (Math.random() - 0.5) * 70;
+      const step = 8 + Math.random() * 22;
+      setPosition(dog.num, { lat: dog.lat + Math.cos(dir * Math.PI / 180) * step / 111000, lon: dog.lon + Math.sin(dir * Math.PI / 180) * step / (111000 * Math.cos(dog.lat * Math.PI / 180)) }, Date.now());
+      dog.heard = Date.now();
+    }
+    if (tick % 10 === 0) for (const id of [0xa1000001, 0xa1000002]) { const f = state.nodes.get(id); setPosition(id, { lat: f.lat + (Math.random() - 0.5) / 4000, lon: f.lon + (Math.random() - 0.5) / 4000 }, Date.now()); f.heard = Date.now(); }
+    changed('nodes');
+  }, 1500);
+  $('demoHead').hidden = false;
+  if (state.headingSrc !== 'compass') setDemoHeading($('headSlider').value);
+  setStatus('Demo (fake data)', 'demo');
+  log('Demo started' + (state.me.fake ? ' near Vail, CO (no phone GPS yet)' : ' around your location'));
+  keepAwake(); updateButtons(); changed('all');
+}
+function stopDemo() {
+  if (!demoTimer) return;
+  clearInterval(demoTimer); demoTimer = null;
+  $('demoHead').hidden = true;
+  clearTerrain();
+  if (state.headingSrc === 'demo') { state.heading = null; state.headingSrc = 'none'; }
+  state.nodes.clear(); state.groups = []; state.activeGroup = 'all'; state.target = null;
+  if (state.me && state.me.fake) state.me = null;
+  state.mode = 'off'; load(); setStatus('Not connected'); updateButtons(); changed('all');
+}
+function setDemoHeading(v) {
+  v = Math.max(0, Math.min(359, Math.round(Number(v) || 0)));
+  state.heading = v; state.headingSrc = 'demo';
+  $('headVal').textContent = v + '° ' + MF.cardinal(v);
+  changed('view');
+}
+
+/* ---------- Phone GPS + compass ---------- */
+function startSensors() {
+  if ('geolocation' in navigator) {
+    try {
+      navigator.geolocation.watchPosition(p => {
+        const c = p.coords;
+        if (!MF.validLL(c.latitude, c.longitude)) return;
+        state.me = { lat: c.latitude, lon: c.longitude, acc: c.accuracy };
+        if (state.headingSrc !== 'compass' && state.headingSrc !== 'demo' && Number.isFinite(c.heading) && c.speed > 1.5) { state.heading = c.heading; state.headingSrc = 'gps'; }
+        changed('view');
+      }, e => log('Phone GPS: ' + e.message), { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
+    } catch (e) { log('Phone GPS unavailable'); }
+  }
+  const onOri = e => {
+    if (e.alpha == null || (e.type === 'deviceorientation' && !e.absolute)) return;
+    if (state.headingSrc === 'demo') $('demoHead').hidden = true;
+    const scr = (screen.orientation && screen.orientation.angle) || 0;
+    state.heading = (360 - e.alpha + scr) % 360;
+    state.headingSrc = 'compass';
+  };
+  if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', onOri);
+  else window.addEventListener('deviceorientation', onOri);
+}
+
+let wakeLock = null;
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); } } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.mode !== 'off') keepAwake(); });
+
+/* ---------- Transitions: one place that plays an element's animation and drops whatever was playing on it before ---------- */
+function stop(el, finish) {   /* finish = run the dropped animation's end step right now */
+  const a = el._mfAnim; if (!a) return;
+  el._mfAnim = null; const d = a._done; a.onfinish = null; a.cancel();
+  if (finish && d) d();
+}
+function play(el, frames, opts, done) {
+  stop(el, false);
+  if (reduceMotion) { done && done(); return null; }
+  const a = el.animate(frames, opts); a._done = done; el._mfAnim = a;
+  a.onfinish = () => { if (el._mfAnim === a) el._mfAnim = null; done && done(); };
+  return a;
+}
+const playing = el => !!el._mfAnim;
+
+/* ---------- Gestures: one referee decides whether a press is a tap, a hold or a drag ----------
+   Every control just says what it wants; the referee gives every hold the same timing and filling feedback,
+   lets the innermost control win, cancels a hold as soon as the finger moves, and cancels everything on a second finger. */
+const GEST = { slop: 10, holdSlop: 24, flick: 0.35, holdMs: 450, pinchMs: 150, specs: new WeakMap(), cur: null };   /* a resting finger may wander 24 px; a quick move past 10 px is a swipe */
+function gesture(el, spec) { GEST.specs.set(el, spec); if (spec.hold) el.addEventListener('contextmenu', e => e.preventDefault()); }
+function gHoldFeedback(k, p) {          /* default: a ring that fills (CSS var --hp), unless the control draws its own */
+  if (k.sp.progress) return k.sp.progress(k.c, p);
+  k.el.classList.toggle('holding', p > 0); k.el.style.setProperty('--hp', (p * 100).toFixed(1) + '%');
+}
+function gEnd(cancel, e) {
+  const g = GEST.cur; if (!g) return; GEST.cur = null; cancelAnimationFrame(g.raf);
+  if (g.holder && g.mode !== 'held') gHoldFeedback(g.holder, 0);
+  if (g.mode === 'pinch') { g.pk.sp.pinch.end && g.pk.sp.pinch.end(g.pk.c, cancel); return; }
+  if (g.mode === 'drag') { const k = g.dragger, dt = Math.max(1, g.lt - g.pt); k.sp.drag.end && k.sp.drag.end(k.c, g.dx, g.dy, (g.lx - g.px) / dt, (g.ly - g.py) / dt, cancel); }
+  else if (g.mode === 'press' && !cancel) { const k = g.cands.find(k => k.sp.tap); k && k.sp.tap(k.c, e); }
+  else if (cancel) for (const k of g.cands) k.sp.cancel && k.sp.cancel(k.c);
+}
+function gStartDrag(g, k, e) {
+  g.mode = 'drag'; g.dragger = k;
+  if (g.holder) gHoldFeedback(g.holder, 0);
+  try { k.el.setPointerCapture(g.id); } catch (err) {}
+  k.sp.drag.start && k.sp.drag.start(k.c, e);
+}
+function gTick() {
+  const g = GEST.cur; if (!g || g.mode !== 'press' || !g.holder) return;
+  const k = g.holder, ms = (k.sp.holdMs && k.sp.holdMs(k.c)) || GEST.holdMs, p = Math.min(1, (performance.now() - g.t0) / ms);
+  gHoldFeedback(k, p);
+  if (p >= 1) { g.mode = 'held'; gHoldFeedback(k, 0); k.sp.hold(k.c); return; }
+  g.raf = requestAnimationFrame(gTick);
+}
+document.addEventListener('pointerdown', e => {
+  if (GEST.cur) {
+    /* a second finger means "never mind" - unless both fingers land together on something that pinches */
+    const g = GEST.cur, pk = g.cands.find(k => k.sp.pinch);
+    if (pk && !g.p2 && (g.mode === 'press' || g.mode === 'drag') && performance.now() - g.t0 <= GEST.pinchMs && e.composedPath().includes(pk.el) && (!pk.sp.pinch.zone || pk.sp.pinch.zone(e))) {
+      if (g.mode === 'drag') { const k = g.dragger; k.sp.drag.end && k.sp.drag.end(k.c, g.dx, g.dy, 0, 0, true); }   /* put back whatever the first finger started */
+      if (g.holder) gHoldFeedback(g.holder, 0);
+      cancelAnimationFrame(g.raf);
+      g.mode = 'pinch'; g.pk = pk; g.a = { x: g.x + g.dx, y: g.y + g.dy }; g.p2 = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      g.d0 = Math.max(1, Math.hypot(g.p2.x - g.a.x, g.p2.y - g.a.y));
+      try { pk.el.setPointerCapture(g.id); pk.el.setPointerCapture(e.pointerId); } catch (err) {}
+      pk.sp.pinch.start && pk.sp.pinch.start(pk.c);
+      e.preventDefault(); return;
+    }
+    gEnd(true, e); return;
+  }
+  if (e.button > 0) return;
+  const cands = [];
+  for (const node of e.composedPath()) {
+    const sp = node instanceof Element && GEST.specs.get(node); if (!sp) continue;
+    const c = sp.accept ? sp.accept(e) : {}; if (c) cands.push({ el: node, sp, c });
+    if (c && sp.final) break;                         /* a control can stop outer controls from seeing the press */
+  }
+  if (!cands.length) return;
+  const now = performance.now();
+  const g = GEST.cur = { id: e.pointerId, x: e.clientX, y: e.clientY, t0: now, dx: 0, dy: 0, lx: e.clientX, ly: e.clientY, lt: now, px: e.clientX, py: e.clientY, pt: now, cands, mode: 'press', raf: 0,
+    holder: cands.find(k => k.sp.hold && !k.c.noHold) || null };
+  const now0 = cands.find(k => k.sp.drag && (k.sp.drag.slop === 0 || k.c.grab));   /* things you grab, like the slide knob, move at once */
+  if (now0) { gStartDrag(g, now0, e); e.preventDefault(); return; }
+  if (g.holder) g.raf = requestAnimationFrame(gTick);
+}, true);
+document.addEventListener('pointermove', e => {
+  const g = GEST.cur; if (!g) return;
+  if (g.mode === 'pinch') {
+    if (e.pointerId === g.id) g.a = { x: e.clientX, y: e.clientY }; else if (e.pointerId === g.p2.id) g.p2 = { id: g.p2.id, x: e.clientX, y: e.clientY }; else return;
+    g.pk.sp.pinch.move && g.pk.sp.pinch.move(g.pk.c, g.d0 / Math.max(1, Math.hypot(g.p2.x - g.a.x, g.p2.y - g.a.y)));   /* < 1 = fingers spreading */
+    return;
+  }
+  if (e.pointerId !== g.id) return;
+  g.dx = e.clientX - g.x; g.dy = e.clientY - g.y;
+  const now = performance.now();
+  const sp = Math.hypot(e.clientX - (g.mx ?? g.x), e.clientY - (g.my ?? g.y)) / Math.max(1, now - (g.mt ?? g.t0));   /* px per ms since the last move */
+  g.mx = e.clientX; g.my = e.clientY; g.mt = now;
+  if (now - g.lt > 16) { g.px = g.lx; g.py = g.ly; g.pt = g.lt; g.lx = e.clientX; g.ly = e.clientY; g.lt = now; }
+  const dist = Math.hypot(g.dx, g.dy);
+  /* forgiving holds: slow wandering is still a hold until 24 px; a quick move past 10 px (or anything with no hold to protect) is a drag */
+  if (g.mode === 'press' && dist > GEST.slop && (!g.holder || dist > GEST.holdSlop || sp > GEST.flick)) {
+    const axis = Math.abs(g.dx) >= Math.abs(g.dy) ? 'x' : 'y';
+    const k = g.cands.find(k => k.sp.drag && (k.sp.drag.axis === 'any' || k.sp.drag.axis === axis));
+    if (k) gStartDrag(g, k, e);
+    else { g.mode = 'none'; if (g.holder) gHoldFeedback(g.holder, 0); cancelAnimationFrame(g.raf); }
+  }
+  if (g.mode === 'drag') g.dragger.sp.drag.move && g.dragger.sp.drag.move(g.dragger.c, g.dx, g.dy, e);
+}, true);
+const gOwns = id => GEST.cur && (id === GEST.cur.id || (GEST.cur.p2 && id === GEST.cur.p2.id));
+document.addEventListener('pointerup', e => { if (gOwns(e.pointerId)) gEnd(false, e); }, true);
+/* while a hold is still within its allowance, don't let the browser start scrolling (that would silently cancel the hold);
+   once the finger moves on for real, scrolling works as normal */
+document.addEventListener('touchmove', e => {
+  const g = GEST.cur; if (!g || g.mode !== 'press' || !g.holder || e.touches.length > 1) return;
+  const t = e.touches[0], dist = Math.hypot(t.clientX - g.x, t.clientY - g.y);
+  if (dist <= GEST.holdSlop && e.cancelable) e.preventDefault();
+}, { passive: false, capture: true });
+document.addEventListener('pointercancel', e => { if (gOwns(e.pointerId)) gEnd(true, e); }, true);
+
+/* ---------- Layers: whatever is open on top (sheet, map view, enlarged ring). Escape and the Android back button close the top one ---------- */
+const layers = { list: [], ignore: 0 };
+const onGuard = () => !!(history.state && history.state.mfLayer);
+function layerPush(name, close) {
+  layers.list = layers.list.filter(l => l.name !== name);
+  layers.list.push({ name, close });
+  if (!onGuard()) try { history.pushState({ mfLayer: 1 }, ''); } catch (e) {}   /* one guard entry, so Back closes a layer instead of leaving */
+}
+function layerPop(name) {
+  if (!layers.list.some(l => l.name === name)) return;
+  layers.list = layers.list.filter(l => l.name !== name);
+  if (!layers.list.length && onGuard()) { layers.ignore++; history.back(); }
+}
+function closeTopLayer() { const top = layers.list[layers.list.length - 1]; if (!top) return false; top.close(); return true; }
+addEventListener('popstate', () => {
+  if (layers.ignore) layers.ignore--;
+  else { const top = layers.list.pop(); if (top) top.close(); }
+  if (layers.list.length && !onGuard()) try { history.pushState({ mfLayer: 1 }, ''); } catch (e) {}
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && layers.list.length) { e.preventDefault(); e.stopPropagation(); closeTopLayer(); } }, true);
+
+/* ---------- The instrument: compass bezel around a heading-up radar ---------- */
+const inst = { vis: new Map(), el: $('inst'), focus: null, fb: 0, disp: null, hits: [], geo: null, colors: {}, hold: null, m: 0, mv: 0, unroll: null, staged: false };
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function refreshColors() { for (const k of ['--bg', '--card', '--ink', '--mute', '--line', '--north', '--bezel', '--radar', '--accent', '--topo']) inst.colors[k] = css(k); }
+const TAU = Math.PI * 2, D2R = Math.PI / 180;
+
+/* ---------- Topo: contour lines traced from an elevation grid ----------
+   Any height grid works: made-up hills in Demo now, real downloaded elevation later. */
+const terrain = { minor: null, major: null, label: '' };
+const FT40 = 12.192;
+function buildContours(g, rows, cols, lat0, lon0, dLat, dLon, step, indexEvery) {
+  let min = Infinity, max = -Infinity;
+  for (const v of g) { if (v < min) min = v; if (v > max) max = v; }
+  const minor = [], major = [];
+  if (!(step > 0) || !Number.isFinite(min) || (max - min) / step > 400) return { minor: new Float64Array(0), major: new Float64Array(0) };
+  const P = [[0, 0], [0, 1], [1, 1], [1, 0]], v = [0, 0, 0, 0];
+  for (let L = Math.ceil(min / step) * step; L <= max; L += step) {
+    const out = Math.round(L / step) % indexEvery === 0 ? major : minor;
+    for (let i = 0; i < rows - 1; i++) for (let j = 0; j < cols - 1; j++) {
+      v[0] = g[i * cols + j]; v[1] = g[i * cols + j + 1]; v[2] = g[(i + 1) * cols + j + 1]; v[3] = g[(i + 1) * cols + j];
+      if ((v[0] < L) === (v[1] < L) && (v[1] < L) === (v[2] < L) && (v[2] < L) === (v[3] < L)) continue;
+      for (let k = 0; k < 4; k++) {
+        const a = v[k], b = v[(k + 1) % 4];
+        if ((a < L) !== (b < L)) {
+          const t = (L - a) / (b - a), pa = P[k], pb = P[(k + 1) % 4];
+          out.push(lat0 + (i + pa[0] + (pb[0] - pa[0]) * t) * dLat, lon0 + (j + pa[1] + (pb[1] - pa[1]) * t) * dLon);
+        }
+      }
+    }
+  }
+  return { minor: Float64Array.from(minor), major: Float64Array.from(major) };
+}
+function demoTerrain(c) {
+  const N = 121, span = 0.03, dLat = span / (N - 1), dLon = dLat / Math.cos(c.lat * D2R);
+  let seed = 20261129; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const hills = [];
+  for (let k = 0; k < 10; k++) hills.push({ y: (rnd() - 0.5) * span, x: (rnd() - 0.5) * span, a: (rnd() * 1.6 - 0.45) * 160, r: span * (0.05 + rnd() * 0.14) });
+  const g = new Float32Array(N * N);
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const y = (i - (N - 1) / 2) * dLat, x = (j - (N - 1) / 2) * dLat;
+    let e = 2500 + 3500 * y - 1800 * x + 170 * Math.exp(-((x * 0.6 + y * 0.8 - 0.006) ** 2) / (2 * 0.0025 ** 2));
+    for (const h of hills) e += h.a * Math.exp(-((x - h.x) ** 2 + (y - h.y) ** 2) / (2 * h.r ** 2));
+    g[i * N + j] = e;
+  }
+  const lines = buildContours(g, N, N, c.lat - span / 2, c.lon - (N - 1) / 2 * dLon, dLat, dLon, FT40, 5);
+  terrain.minor = lines.minor; terrain.major = lines.major; terrain.label = 'made-up demo hills, 40 ft lines';
+}
+function clearTerrain() { terrain.minor = terrain.major = null; terrain.label = ''; }
+
+const visGoal = n => inActive(n.num) ? 1 : n.num === state.target ? 0.45 : 0;
+function shownNodes() {
+  return [...state.nodes.values()].filter(n => hasPos(n) && n.num !== state.myNum && (visGoal(n) > 0 || (inst.vis.get(n.num) || 0) > 0.02));
+}
+function label(ctx, text, x, y, size, color, halo, align) {
+  ctx.font = `600 ${size}px system-ui,sans-serif`; ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3; ctx.strokeStyle = halo; ctx.lineJoin = 'round'; ctx.strokeText(text, x, y);
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+/* Vibration means one thing only: tracking (gate, left/right, leaving the radar). Never use it for UI feedback. */
+const EXIT_BUZZ = 1500, EXIT_GAP = 400, LEASH_DELAY = 5000, SILENT_MS = 5 * 60000;
+const SILENT_BUZZ = [200, 150, 200, 150, 200, 700, 200, 150, 200, 150, 200];   /* knock-knock-knock, twice: "gone quiet", unlike any other buzz */
+const exitPattern = n => { const p = []; for (let i = 0; i < n; i++) { if (i) p.push(EXIT_GAP); p.push(EXIT_BUZZ); } return p; };
+function buzz(pattern, urgent) {
+  const t = performance.now();
+  if (!urgent && t < (inst.urgentUntil || 0)) return;   /* nothing cuts the long "left the radar" buzzes short */
+  if (urgent) inst.urgentUntil = t + [].concat(pattern).reduce((a, b) => a + b, 0);
+  else if (t - (inst.lastBuzz || 0) < 250) return;
+  inst.lastBuzz = t;
+  try { navigator.vibrate && navigator.vibrate(pattern); } catch (e) {}
+}
+function ripple(ctx, x, y, r, color, num, tNow, reach) {
+  const t0 = pulses.get(num); if (t0 == null) return;
+  const e = (tNow - t0) / RIPPLE_MS; if (!(e >= 0 && e < 1)) return;
+  const grow = reduceMotion ? 0.25 : 1 - (1 - e) ** 3;
+  ctx.save();
+  ctx.globalAlpha *= (1 - e) * 0.85; ctx.strokeStyle = color; ctx.lineWidth = 0.6 + 2.4 * (1 - e);
+  ctx.beginPath(); ctx.arc(x, y, r + 3 + reach * grow, 0, TAU); ctx.stroke();
+  ctx.restore();
+}
+/* Tracking, shared by the round compass and the map view: gate in/out buzzes and leaving the radar.
+   Returns the followed node's bearing (or null). */
+function trackingUpdate(center, H, pnow) {
+  const tgt = state.target != null ? state.nodes.get(state.target) : null;
+  let tBrg = null;
+  /* the leash: a ring you set by pinching; past it for 5 s straight = long buzzes (the wait ignores GPS jitter at the edge) */
+  const leash = tgt && LEASH_STOPS.includes(tgt.leash) ? tgt.leash : 0, nB = state.settings.exitBuzzes, nowMs = Date.now();
+  if (center && leash && tgt && hasPos(tgt)) {
+    const key = tgt.num + '|' + leash, dT = MF.distance(center, tgt), past = inst.outside ? dT > leash * 0.97 : dT > leash;
+    if (inst.outKey !== key) { inst.outKey = key; inst.outside = past; inst.pastSince = null; inst.outAlerted = past; }   /* setting the leash never buzzes */
+    else {
+      if (past && inst.pastSince == null) inst.pastSince = nowMs;
+      if (!past) inst.pastSince = null;
+      if (past && !inst.outAlerted && nowMs - inst.pastSince >= LEASH_DELAY) {
+        inst.outAlerted = true; inst.outT = pnow; inst.outBrg = MF.bearing(center, tgt);
+        if (nB) buzz(exitPattern(nB), true);
+        log(nodeName(tgt) + ' is past the leash');
+      }
+      if (!past && inst.outAlerted) {
+        inst.outAlerted = false; inst.outT = pnow;
+        if (nB) { inst.urgentUntil = 0; inst.lastBuzz = 0; buzz(12); }   /* back inside: stop the long buzzes with a soft tick */
+        log(nodeName(tgt) + ' is back inside the leash');
+      }
+      inst.outside = past;
+    }
+  } else { inst.outside = false; inst.outKey = null; inst.pastSince = null; inst.outAlerted = false; }
+  /* gone silent: the followed node hasn't been heard for 5 minutes (e.g. out of mesh range in the woods) */
+  if (tgt && tgt.heard && state.mode !== 'off') {   /* only while listening to a radio (or the demo), never just because the app was closed */
+    const quiet = nowMs - tgt.heard >= SILENT_MS, key2 = tgt.num + '|' + tgt.heard;
+    if (quiet && inst.silentKey !== key2) { inst.silentKey = key2; buzz(SILENT_BUZZ, true); log(nodeName(tgt) + ' has not been heard for 5 minutes'); }
+  }
+  if (center && tgt && hasPos(tgt) && state.heading != null) {
+    if (inst.bandFor !== tgt.num) { inst.bandFor = tgt.num; inst.band = true; inst.aligned = false; inst.exitT = null; }   /* the gate shows as soon as you follow, so its edges can be set right away */
+    tBrg = MF.bearing(center, tgt);
+    const gh = gateHalf(MF.distance(center, tgt));
+    inst.gh = inst.gh == null || reduceMotion ? gh : inst.gh + (gh - inst.gh) * 0.2;
+    const rel = ((tBrg - H) % 360 + 540) % 360 - 180, slack = Math.max(0.5, inst.gh * 0.06);
+    const was = inst.aligned;
+    inst.aligned = was ? Math.abs(rel) <= inst.gh + slack : Math.abs(rel) <= inst.gh - slack;
+    if (inst.aligned && !was) { inst.alignT = pnow; inst.band = true; buzz(12); }
+    else if (!inst.aligned && was) {
+      inst.exitT = pnow; inst.exitSide = rel < 0 ? 'left' : 'right';
+      buzz(rel < 0 ? 40 : [40, 110, 40]);
+    }
+  } else {
+    inst.aligned = false;
+    if (!tgt || inst.bandFor !== tgt.num) { inst.band = false; inst.bandFor = tgt ? tgt.num : null; }
+  }
+
+  return tBrg;
+}
+/* ---------- The instrument: one drawing engine ----------
+   The bezel, its ticks and beads, the gate and the radar are drawn once, through one projection. The morph amount m bends
+   the bezel into a ring (m = 0) or lays it flat as the map view's heading tape (m = 1); every m between is the unroll.
+   Holding the middle drives m directly, so the unroll is the hold's progress bar. */
+const TAPE_SPAN = 120;   /* degrees visible across the tape */
+const wrap180 = d => ((d % 360) + 540) % 360 - 180;
+const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease3 = p => p * p * (3 - 2 * p);
+const SPRINGS = [{ n: 'Off', k: 260, c: 32.2, off: true }, { n: 'Stiff', k: 260, c: 32 }, { n: 'Firm', k: 220, c: 24 }, { n: 'Lively', k: 190, c: 15 }, { n: 'Bouncy', k: 170, c: 9 }];
+function rrect(ctx, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+/* the canvas leaves the page layout (goes full screen) whenever the map view is open or on its way */
+function stage(on) {
+  if (inst.staged === on) return;
+  inst.staged = on; inst.el.classList.toggle('map', on); document.body.style.overflow = on ? 'hidden' : ''; inst.geo = null;
+}
+/* move m: the hold drives it; otherwise a spring carries it home (Off = settles smoothly, never overshoots) */
+function morphStep(dt) {
+  const st = state.settings, sp = SPRINGS[st.spring] || SPRINGS[0];
+  if (inst.unroll) { const e = ease3(clamp(inst.unroll.p, 0, 1)); inst.m = inst.unroll.from === 'round' ? e : 1 - e; inst.mv = 0; }
+  else {
+    const rest = inst.focus === 'map' ? 1 : 0;
+    if (reduceMotion) { inst.m = rest; inst.mv = 0; }
+    else {
+      const was = inst.m - rest, a = -sp.k * was - sp.c * inst.mv;
+      inst.mv += a * dt; inst.m += inst.mv * dt;
+      if (sp.off && was * (inst.m - rest) < 0) { inst.m = rest; inst.mv = 0; }
+      if (Math.abs(inst.m - rest) < 0.003 && Math.abs(inst.mv) < 0.05) { inst.m = rest; inst.mv = 0; }
+    }
+  }
+  stage(inst.m > 0.0005 || inst.focus === 'map' || !!inst.unroll);
+}
+function sceneGeo(W, Hh) {
+  let S = W, cx = W / 2, cy = W / 2;
+  if (inst.staged) { const cr = inst.el.getBoundingClientRect(), br = $('instBox').getBoundingClientRect(), k = W / (cr.width || W); S = br.width * k; cx = (br.left - cr.left) * k + S / 2; cy = (br.top - cr.top) * k + S / 2; }
+  const fb = inst.fb, Ro = S / 2 - 3, Ri = Ro * (0.80 - 0.15 * fb), bw = Ro - Ri;
+  const pad = 8, tapeY = 8, tapeH = 66, mapTop = tapeY + tapeH + 8, botH = 86, mapBot = Hh - botH - pad - 6;
+  const mapX = pad, mapW = W - 2 * pad, mapH = mapBot - mapTop, meX = W / 2, meY = mapTop + mapH * 0.62;
+  return { W, Hh, S, cx, cy, Ro, Ri, bw, Rr: Ri - 1, Rm: (Ro + Ri) / 2, pad, tapeY, tapeH, tapeMid: tapeY + tapeH / 2, mapTop, botH, mapBot, mapX, mapW, mapH, meX, meY,
+    Rmap: Math.max(40, Math.min(mapW / 2 - 16, meY - mapTop - 16)), cxT: mapX + mapW / 2, pxDeg: mapW / TAPE_SPAN };
+}
+/* where a point on the bezel lands. r: degrees from the heading (not wrapped, so the split at the south stays a split);
+   kR: offset from the bezel's middle circle (+ = outward); kT: offset above the tape's middle line; mb: how far it has unrolled */
+function bandPt(g, r, kR, kT, mb) {
+  const t = clamp(mb, 0, 1), kk = lerp(kR, kT, t);
+  if (state.settings.unrollStyle === 'blend') {
+    const a = r * D2R, rx = g.cx + (g.Rm + kR) * Math.sin(a), ry = g.cy - (g.Rm + kR) * Math.cos(a);
+    return [lerp(rx, g.cxT + r * g.pxDeg, mb), lerp(ry, g.tapeMid - kT, mb)];
+  }
+  /* a band of fixed shape whose curvature relaxes from 1/R to 0, pinned at its top centre */
+  const s = lerp(g.Rm * D2R, g.pxDeg, t), L = r * s, kap = (1 - mb) / g.Rm;
+  const ax = lerp(g.cx, g.cxT, t), ay = lerp(g.cy - g.Rm, g.tapeMid, clamp(mb, 0, 1.05));
+  if (Math.abs(kap) < 1e-6) return [ax + L, ay - kk];
+  const p = L * kap, sn = Math.sin(p), cs = Math.cos(p);
+  return [ax + sn / kap + sn * kk, ay + (1 - cs) / kap - cs * kk];
+}
+/* with "fade from the split", the first part of the hold dissolves the ring upward from the south, then it unrolls */
+const bendOf = m => !state.settings.unrollFade || m < 0 ? m : Math.max(0, (m - 0.2) / 0.8);
+function splitAlpha(r, m) {
+  if (!state.settings.unrollFade || m <= 0) return 1;
+  const f = ease3(clamp(m / 0.4, 0, 1)), soft = 34, keep = TAPE_SPAN / 2 + 4, cut = 180 + soft - (180 - keep) * f;   /* ends with the tape's view fully shown */
+  return clamp((cut - Math.abs(r)) / soft, 0, 1);
+}
+
+function drawScene(dt) {
+  const cv = inst.el, dpr = Math.min(window.devicePixelRatio || 1, 3);
+  morphStep(dt || 0.016);
+  const m = inst.m, mc = clamp(m, 0, 1), mb = bendOf(m), staged = inst.staged;
+  const W = cv.clientWidth || 300, Hh = staged ? (cv.clientHeight || 640) : W;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hh * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); }
+  const ctx = cv.getContext('2d'), col = inst.colors;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, Hh);
+
+  inst.fb += ((inst.focus === 'bezel' ? 1 : 0) - inst.fb) * 0.2;
+  const fb = inst.fb;
+  if (state.heading == null) inst.disp = null;
+  else if (inst.disp == null) inst.disp = state.heading;
+  else { const d = wrap180(state.heading - inst.disp); inst.disp = (inst.disp + d * 0.25 + 360) % 360; }
+  const H = inst.disp || 0;
+
+  const g = sceneGeo(W, Hh), { cx, cy, Ro, Ri, bw, Rr, Rm } = g;
+  inst.geo = mc > 0.999 && inst.focus === 'map' ? { map: true, tapeY: g.tapeY, tapeH: g.tapeH, pxDeg: g.pxDeg } : { cx, cy, Ri, Ro };
+  const hits = [], now = Date.now(), pnow = performance.now();
+  const shown = shownNodes();
+  for (const n of shown) { const gl = visGoal(n), v = inst.vis.get(n.num); inst.vis.set(n.num, v == null || reduceMotion ? gl : v + (gl - v) * 0.16); }
+  const vis = n => inst.vis.get(n.num) || 0;
+  const center = state.me || (shown[0] ? { lat: shown[0].lat, lon: shown[0].lon } : null);
+  const ageAlpha = n => { const s = n.heard ? (now - n.heard) / 1000 : Infinity; return s < 120 ? 1 : s < 600 ? 0.75 : 0.4; };
+  const tgt = state.target != null ? state.nodes.get(state.target) : null;
+  const tBrg = trackingUpdate(center, H, pnow);
+  inst.gateEdges = null; inst.chip = null;
+
+  /* the page underneath fades as the map opens */
+  if (staged && mc > 0) { ctx.globalAlpha = clamp(mc * 1.5, 0, 1); ctx.fillStyle = col['--bg']; ctx.fillRect(0, 0, W, Hh); ctx.globalAlpha = 1; }
+
+  /* ---- Radar: a disc that opens into the full-screen map ---- */
+  const RA = 1 - 0.75 * fb, mr = clamp(mb, 0, 1);
+  const rcx = lerp(cx, g.meX, mr), rcy = lerp(cy, g.meY, mr);
+  ctx.save();
+  ctx.globalAlpha = RA;
+  rrect(ctx, lerp(cx - Rr, g.mapX, mr), lerp(cy - Rr, g.mapTop, mr), lerp(2 * Rr, g.mapW, mr), lerp(2 * Rr, g.mapH, mr), lerp(Rr, 16, mr));
+  ctx.fillStyle = col['--radar']; ctx.fill(); ctx.clip();
+  let ring = null;
+  if (center) {
+    let far = 0; for (const n of shown) if (visGoal(n) > 0) far = Math.max(far, MF.distance(center, n));
+    const leashM = tgt && LEASH_STOPS.includes(tgt.leash) ? tgt.leash : 0;
+    const fixedR = inst.pinch ? inst.pinch.live : RANGE_STOPS[state.settings.rangeIdx] || 0, outerT = fixedR || autoOuter(Math.max(far, leashM * 1.08));   /* Auto keeps the leash in view */
+    inst.outerDisp = inst.outerDisp && !reduceMotion && !inst.pinch ? inst.outerDisp * Math.pow(outerT / inst.outerDisp, 0.18) : outerT;
+    if (Math.abs(inst.outerDisp / outerT - 1) < 0.003) inst.outerDisp = outerT;
+    ring = outerT / 4;
+    const scale = lerp(Rr * 0.92, g.Rmap * 0.92, mr) / inst.outerDisp, cosLat = Math.cos(center.lat * D2R);
+    const rot = -H * D2R, cr = Math.cos(rot), sr = Math.sin(rot);
+    const xy = p => { const x = (p.lon - center.lon) * 111320 * cosLat * scale, y = -(p.lat - center.lat) * 110540 * scale; return [rcx + x * cr - y * sr, rcy + x * sr + y * cr]; };
+    if (terrain.major) {
+      const kx = 111320 * cosLat * scale, ky = 110540 * scale;
+      const lines = (arr, w, a) => {
+        ctx.beginPath();
+        for (let k = 0; k + 3 < arr.length; k += 4) {
+          const x0 = (arr[k + 1] - center.lon) * kx, y0 = -(arr[k] - center.lat) * ky, x1 = (arr[k + 3] - center.lon) * kx, y1 = -(arr[k + 2] - center.lat) * ky;
+          ctx.moveTo(rcx + x0 * cr - y0 * sr, rcy + x0 * sr + y0 * cr); ctx.lineTo(rcx + x1 * cr - y1 * sr, rcy + x1 * sr + y1 * cr);
+        }
+        ctx.lineWidth = w; ctx.globalAlpha = RA * a; ctx.strokeStyle = col['--topo']; ctx.stroke();
+      };
+      if (ring <= 800) lines(terrain.minor, lerp(0.8, 0.9, mr), 0.55);
+      lines(terrain.major, lerp(1.5, 1.6, mr), 0.9);
+      ctx.globalAlpha = RA;
+    }
+    ctx.strokeStyle = col['--line']; ctx.lineWidth = 1;
+    for (let i = 1; i <= 8; i++) { ctx.beginPath(); ctx.arc(rcx, rcy, ring * i * scale, 0, TAU); ctx.stroke(); }
+    ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(rcx, rcy); ctx.lineTo(rcx, rcy - lerp(Rr, rcy - g.mapTop, mr)); ctx.stroke(); ctx.setLineDash([]);
+    /* distance labels: every other ring on the dial, every even ring on the map */
+    if (mr < 1) { ctx.globalAlpha = RA * (1 - mr); for (const i of [2, 4]) { const r = ring * i * scale; label(ctx, MF.fmtDist(ring * i), rcx + 4, rcy + r - 7, 10, col['--mute'], col['--radar'], 'left'); } }
+    if (mr > 0) {
+      ctx.globalAlpha = RA * mr;
+      for (let i = 2; i <= 8; i += 2) {
+        const r = ring * i * scale, y = rcy + r - 8;
+        if (y < g.mapBot - 6) label(ctx, MF.fmtDist(ring * i), rcx + 5, y, 12, col['--mute'], col['--radar'], 'left');
+        else if (rcy - r + 10 > g.mapTop + 6) label(ctx, MF.fmtDist(ring * i), rcx + 5, rcy - r + 10, 12, col['--mute'], col['--radar'], 'left');
+      }
+    }
+    for (const n of shown) {
+      const c = nodeColor(n), tr = n.trail.slice(-300);
+      ctx.lineWidth = lerp(2, 2.5, mr); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = c;
+      for (let i = 1; i < tr.length; i++) {
+        const [x0, y0] = xy(tr[i - 1]), [x1, y1] = xy(tr[i]);
+        ctx.globalAlpha = RA * (0.1 + 0.6 * (i / tr.length)) * vis(n);
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      }
+    }
+    for (const n of shown) {
+      let [x, y] = xy(n), out = false;
+      const c = nodeColor(n), isT = n.num === state.target, r = lerp(isT ? 8 : 6, isT ? 10 : 7, mr), a = ageAlpha(n) * vis(n);
+      if (mc < 0.5) {   /* on the dial: with a fixed range, pin to the edge */
+        const edgeR = Rr - r - 4, dd = Math.hypot(x - rcx, y - rcy);
+        if (fixedR && dd > edgeR) { out = true; x = rcx + (x - rcx) * edgeR / dd; y = rcy + (y - rcy) * edgeR / dd; }
+      } else {          /* on the map: pin anything off the map to its edge */
+        const lx = g.mapX + r + 10, hx = g.mapX + g.mapW - r - 10, ly = g.mapTop + r + 10, hy = g.mapBot - r - 10;
+        if (x < lx || x > hx || y < ly || y > hy) {
+          out = true; const dx = x - rcx, dy = y - rcy;
+          const t = Math.min(dx > 0 ? (hx - rcx) / dx : dx < 0 ? (lx - rcx) / dx : Infinity, dy > 0 ? (hy - rcy) / dy : dy < 0 ? (ly - rcy) / dy : Infinity);
+          x = rcx + dx * t; y = rcy + dy * t;
+        }
+      }
+      ctx.globalAlpha = RA * a;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
+      if (out) {
+        /* outside: hollow dot pinned to the edge with a chevron pointing the way out */
+        ctx.fillStyle = col['--radar']; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = c; ctx.stroke();
+        const L = Math.hypot(x - rcx, y - rcy) || 1, ux = (x - rcx) / L, uy = (y - rcy) / L, px = -uy, py = ux, tx = x + ux * (r + 2), ty = y + uy * (r + 2);
+        ctx.beginPath(); ctx.moveTo(tx + px * 5, ty + py * 5); ctx.lineTo(tx + ux * 6, ty + uy * 6); ctx.lineTo(tx - px * 5, ty - py * 5);
+        ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+      } else { ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col['--card']; ctx.stroke(); }
+      if (isT) { ctx.setLineDash(inActive(n.num) ? [] : [3, 3]); ctx.beginPath(); ctx.arc(x, y, r + 4, 0, TAU); ctx.strokeStyle = col['--ink']; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); }
+      ctx.globalAlpha = RA * vis(n);
+      ripple(ctx, x, y, r, c, n.num, pnow, lerp(22, 28, mr));
+      const txt = mr > 0.5 ? shortName(n) + '  ' + MF.fmtDist(MF.distance(center, n)) : shortName(n);
+      const flip = x > rcx + lerp(Rr * 0.3, g.mapW * 0.2, mr);
+      label(ctx, txt, flip ? x - r - 5 : x + r + 5, y, lerp(11, 13, mr), col['--ink'], col['--radar'], flip ? 'right' : 'left');
+      hits.push({ x, y, num: n.num });
+    }
+    /* the leash ring: dashed, with a pulse where the followed node crossed it */
+    if (leashM) {
+      const lr = leashM * scale, lc2 = tgt ? nodeColor(tgt) : col['--accent'];
+      ctx.globalAlpha = RA * (inst.pinch ? 0.95 : 0.7); ctx.setLineDash([6, 5]); ctx.strokeStyle = lc2; ctx.lineWidth = inst.pinch ? 2.5 : 1.8;
+      ctx.beginPath(); ctx.arc(rcx, rcy, lr, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      const edgeR = lerp(Rr - 4, Math.min(g.mapW / 2, g.mapBot - rcy) - 6, mr);
+      ctx.globalAlpha = RA;
+      if (lr < edgeR) label(ctx, 'leash ' + MF.fmtDist(leashM), rcx - lr + 6, rcy - 10, 11, lc2, col['--radar'], 'left');
+      else label(ctx, 'leash ' + MF.fmtDist(leashM) + ' ↗', rcx + edgeR * 0.62, rcy - edgeR * 0.72, 11, lc2, col['--radar'], 'center');   /* zoomed in past it: say it's out there */
+      const since = pnow - (inst.outT || -1e9);
+      if (tgt && inst.outAlerted && since < 900) {
+        const ang = (inst.outBrg - H - 90) * D2R;
+        ctx.globalAlpha = RA * (1 - since / 900); ctx.strokeStyle = lc2; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(rcx, rcy, lr, ang - 0.25, ang + 0.25); ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = RA; ctx.fillStyle = col['--ink'];
+    const ak = lerp(1, 1.25, mr);
+    if (state.heading != null) { ctx.beginPath(); ctx.moveTo(rcx, rcy - 11 * ak); ctx.lineTo(rcx + 8 * ak, rcy + 9 * ak); ctx.lineTo(rcx, rcy + 4 * ak); ctx.lineTo(rcx - 8 * ak, rcy + 9 * ak); ctx.closePath(); ctx.fill(); }
+    else { ctx.beginPath(); ctx.arc(rcx, rcy, 6, 0, TAU); ctx.fill(); }
+    /* range readout while pinching (and a moment after) */
+    const lt = pnow - (inst.rangeLabelT || -1e9);
+    if (inst.pinch || lt < 900) {
+      const idx = inst.pinch ? nearestRangeIdx(inst.pinch.live) : state.settings.rangeIdx, txt = idx ? MF.fmtDist(RANGE_STOPS[idx]) : 'Auto';
+      ctx.globalAlpha = inst.pinch ? 1 : 1 - lt / 900; ctx.font = '800 22px system-ui,sans-serif';
+      const tw2 = Math.max(96, ctx.measureText(txt).width + 36), ly2 = rcy - lerp(Rr * 0.42, 90, mr);
+      rrect(ctx, rcx - tw2 / 2, ly2 - 22, tw2, 44, 12); ctx.fillStyle = col['--card']; ctx.fill();
+      ctx.fillStyle = col['--ink']; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, rcx, ly2 + 1); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+    }
+  } else label(ctx, 'Waiting for GPS', rcx, rcy, lerp(14, 15, mr), col['--mute'], col['--radar'], 'center');
+  ctx.restore();
+  /* back to Auto zoom: a small chip, only while a fixed range is set */
+    if (center && state.settings.rangeIdx > 0 && !inst.pinch) {
+      const chx = lerp(rcx, g.mapX + g.mapW - 52, mr), chy = lerp(rcy + Rr * 0.72, g.mapBot - 30, mr);   /* low in the middle, clear of the ring */
+      inst.chip = { x: chx - 40, y: chy - 16, w: 80, h: 32 };
+      ctx.globalAlpha = RA; rrect(ctx, chx - 40, chy - 16, 80, 32, 16); ctx.fillStyle = col['--card']; ctx.fill(); ctx.strokeStyle = col['--line']; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = col['--ink']; ctx.font = '600 13px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('↺ Auto', chx, chy + 1); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+    }
+  /* while pinching, show the zone a pinch counts in */
+  if (inst.pinch) {
+    ctx.save(); ctx.setLineDash([4, 6]); ctx.strokeStyle = col['--accent']; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.5;
+    rrect(ctx, lerp(cx - g.S / 2 + 2, g.mapX, mr), lerp(cy - g.S / 2 + 2, g.mapTop, mr), lerp(g.S - 4, g.mapW, mr), lerp(g.S - 4, g.mapH, mr), 18); ctx.stroke(); ctx.restore();
+  }
+
+  /* ---- Bezel / tape ---- */
+  ctx.save();
+  const P = (r, kR, kT) => bandPt(g, r, kR, kT, mb);
+  const hb = bw / 2, tb = g.tapeH / 2;
+  if (m > 0.0005) {   /* tighten to the tape's rounded strip only at the very end */
+    const c4 = Math.pow(mc, 4);
+    rrect(ctx, lerp(-50, g.mapX, c4), lerp(-50, g.tapeY, c4), lerp(W + 100, g.mapW, c4), lerp(Hh + 100, g.tapeH, c4), lerp(0, 14, c4)); ctx.clip();
+  }
+  if (m <= 0.0005) {
+    ctx.beginPath(); ctx.arc(cx, cy, Ro, 0, TAU); ctx.arc(cx, cy, Ri, 0, TAU, true); ctx.fillStyle = col['--bezel']; ctx.fill('evenodd');
+    ctx.lineWidth = 1; ctx.strokeStyle = col['--line'];
+    ctx.beginPath(); ctx.arc(cx, cy, Ro, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, Ri, 0, TAU); ctx.stroke();
+  } else {
+    /* the band in slices, so each slice can fade on its own (the split dissolves first) */
+    const STEP = 2;
+    for (let r = -180; r < 180; r += STEP) {
+      const a = splitAlpha(r + STEP / 2, m); if (a <= 0.01) continue;
+      const ov = a > 0.99 ? 0.3 : 0.05, r0 = r - ov, r1 = r + STEP + ov;
+      const p1 = P(r0, hb, tb), p2 = P(r1, hb, tb), p3 = P(r1, -hb, -tb), p4 = P(r0, -hb, -tb);
+      ctx.globalAlpha = a; ctx.fillStyle = col['--bezel'];
+      ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.lineTo(p4[0], p4[1]); ctx.closePath(); ctx.fill();
+      if (mc < 1) { ctx.globalAlpha = a * (1 - mc); ctx.strokeStyle = col['--line']; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.moveTo(p4[0], p4[1]); ctx.lineTo(p3[0], p3[1]); ctx.stroke(); }
+    }
+  }
+  ctx.globalAlpha = 1;
+  /* ticks: one set, with the dial's lengths bending into the tape's */
+  for (let d = 0; d < 360; d += 5) {
+    const r = wrap180(d - H), al = splitAlpha(r, m); if (al <= 0.01 || (mc > 0.98 && Math.abs(r) > TAPE_SPAN / 2 + 12)) continue;
+    const card = d % 90 === 0, inter = d % 45 === 0;
+    const lenR = bw * (card ? 0.34 : d % 30 === 0 ? 0.24 : 0.12), lenT = card ? 18 : inter ? 14 : d % 15 === 0 ? 11 : 6;
+    const [x0, y0] = P(r, hb - 2, tb), [x1, y1] = P(r, hb - 2 - lenR, tb - lenT);
+    ctx.globalAlpha = al; ctx.strokeStyle = d === 0 ? col['--north'] : col['--mute'];
+    ctx.lineWidth = card ? 2.5 : (d % 30 === 0 || (mc > 0.5 && d % 15 === 0)) ? 1.6 : 1;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  }
+  /* the gate, on the band */
+  const gateShape = (b0, b1, kO, kI, kTO, kTI) => {
+    ctx.beginPath(); const steps = Math.max(2, Math.ceil(Math.abs(b1 - b0) / 1.5));
+    for (let i = 0; i <= steps; i++) { const p = P(lerp(b0, b1, i / steps), kO, kTO); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+    for (let i = steps; i >= 0; i--) { const p = P(lerp(b0, b1, i / steps), kI, kTI); ctx.lineTo(p[0], p[1]); }
+    ctx.closePath();
+  };
+  if (inst.band && tBrg != null && tgt) {
+    const G = inst.gh || gateHalf(NaN), lc = nodeColor(tgt), rb = wrap180(tBrg - H), ga = splitAlpha(rb, m);
+    const edge = (b, w, alpha) => { const [x0, y0] = P(b, -hb + 1, -tb), [x1, y1] = P(b, hb - 1, tb); ctx.globalAlpha = ga * alpha; ctx.strokeStyle = lc; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
+    ctx.globalAlpha = ga * (inst.aligned ? 0.34 : lerp(0.14, 0.15, mc)); ctx.fillStyle = lc;
+    gateShape(rb - G, rb + G, hb - 1, -hb + 1, tb, -tb); ctx.fill();
+    const sw = inst.stretch;
+    edge(rb - G, sw && sw.side === -1 ? 5 : sw ? 3 : 1.5, inst.aligned || sw ? 0.95 : 0.55); edge(rb + G, sw && sw.side === 1 ? 5 : sw ? 3 : 1.5, inst.aligned || sw ? 0.95 : 0.55);
+    if (m <= 0.0005) {
+      /* grips on both edges: grab one and drag along the ring to widen or narrow the gate */
+      inst.gateEdges = { rb, G };
+      for (const side of [-1, 1]) {
+        const [gx, gy] = P(rb + side * G, 0, 0), big = sw && sw.side === side;
+        ctx.globalAlpha = ga; ctx.beginPath(); ctx.arc(gx, gy, big ? 7 : 4.5, 0, TAU); ctx.fillStyle = col['--card']; ctx.fill(); ctx.strokeStyle = lc; ctx.lineWidth = 2; ctx.stroke();
+      }
+      const fl = pnow - (inst.gateFlash || -1e9);
+      if (fl < 160) { ctx.globalAlpha = 1 - fl / 160; ctx.strokeStyle = lc; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, Ro + 3, (rb - G - 90) * D2R, (rb + G - 90) * D2R); ctx.stroke(); }
+      if (sw) {
+        const st2 = state.settings, txt = st2.gateMode === 'dist' ? st2.corridorFt + ' ft' : st2.gateDeg + '°', [lx, ly] = P(rb, -hb - 34, 0);
+        ctx.globalAlpha = 1; ctx.font = '800 15px system-ui,sans-serif'; const w2 = ctx.measureText(txt).width + 24;
+        rrect(ctx, lx - w2 / 2, ly - 14, w2, 28, 9); ctx.fillStyle = col['--card']; ctx.fill();
+        ctx.fillStyle = col['--ink']; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, lx, ly + 1); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+      }
+      ctx.globalAlpha = 1;
+    }
+    const since = pnow - (inst.exitT == null ? -1e9 : inst.exitT);
+    if (!inst.aligned && since < 700) edge(inst.exitSide === 'left' ? rb + G : rb - G, 5 * (1 - since / 700) + 1.5, 1 - since / 700);
+  }
+  if (inst.fold) {
+    const k = (pnow - inst.fold.t0) / 300;
+    if (k >= 1 || reduceMotion) inst.fold = null;
+    else { const G = inst.fold.half * (1 - k) * (1 - k), rb = wrap180(inst.fold.brg - H); ctx.globalAlpha = 0.35 * (1 - k); ctx.fillStyle = inst.fold.color; gateShape(rb - G, rb + G, hb - 1, -hb + 1, tb, -tb); ctx.fill(); }
+  }
+  /* letters: N E S W on both; the in-between letters and degree numbers appear as it flattens (or when the ring is enlarged) */
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const fsR = Math.max(12, bw * 0.40);
+  for (let d = 0; d < 360; d += 15) {
+    const r = wrap180(d - H), card = d % 90 === 0, inter = d % 45 === 0, num = d % 30 === 0 && !inter;
+    if (!card && !inter && !num) continue;
+    let al = splitAlpha(r, m) * (card ? 1 : inter ? mc : Math.max(fb * (1 - mc), mc));
+    if (mc > 0.98 && Math.abs(r) > TAPE_SPAN / 2 + 12) al = 0;
+    if (al <= 0.01) continue;
+    const [x, y] = P(r, -0.08 * bw, tb - 31);
+    ctx.globalAlpha = al;
+    if (card) { ctx.font = `800 ${lerp(fsR, 17, mc)}px system-ui,sans-serif`; ctx.fillStyle = d === 0 ? col['--north'] : col['--ink']; ctx.fillText('NESW'[d / 90], x, y); }
+    else if (inter) { ctx.font = '800 13px system-ui,sans-serif'; ctx.fillStyle = col['--mute']; ctx.fillText(['NE', 'SE', 'SW', 'NW'][(d - 45) / 90], x, y); }
+    else { ctx.font = `600 ${lerp(Math.max(11, bw * 0.22), 11, mc)}px system-ui,sans-serif`; ctx.fillStyle = col['--mute']; ctx.fillText(String(d), x, y); }
+  }
+  ctx.globalAlpha = 1;
+  /* beads: on the dial's inner edge, riding the bottom of the tape when flat; ones outside the tape wait at its ends */
+  if (center) {
+    const beads = shown.map(n => ({ n, b: MF.bearing(center, n), d: MF.distance(center, n) }));
+    beads.sort((p, q) => (p.n.num === state.target) - (q.n.num === state.target));
+    const pinned = { l: 0, r: 0 }, kTB = 13 - tb;
+    for (const { n, b, d } of beads) {
+      const isT = n.num === state.target, rel = wrap180(b - H), a = ageAlpha(n) * vis(n) * splitAlpha(rel, m);
+      let [hx, hy] = P(rel, -hb, kTB), r = (isT ? 8 : 6) + 4 * fb * (1 - mc), side = null;
+      if (mc > 0 && Math.abs(rel) > TAPE_SPAN / 2 - 3) {   /* outside the tape's view: slide toward the end it waits at */
+        side = rel < 0 ? 'l' : 'r';
+        const px = side === 'l' ? g.mapX + 14 + pinned.l++ * 15 : g.mapX + g.mapW - 14 - pinned.r++ * 15, py = g.tapeY + g.tapeH - 13, k = mc * mc;
+        hx = lerp(hx, px, k); hy = lerp(hy, py, k);
+      }
+      let x = hx, y = hy;
+      if (isT && m <= 0.0005) {
+        inst.beadHome = { x: hx, y: hy };
+        if (inst.beadDrag) { x = Math.max(r, Math.min(W - r, inst.beadDrag.x)); y = Math.max(r, Math.min(Hh - r, inst.beadDrag.y)); r += 3; }
+        else if (inst.beadBack) {
+          const e2 = Math.min(1, (pnow - inst.beadBack.t0) / 240), k = 1 - (1 - e2) ** 3;
+          x = inst.beadBack.x + (hx - inst.beadBack.x) * k; y = inst.beadBack.y + (hy - inst.beadBack.y) * k;
+          if (e2 >= 1) inst.beadBack = null;
+        }
+        if (x !== hx || y !== hy) {
+          /* a string back to where the bead belongs; it turns dotted once you're off the compass */
+          const off = inst.beadDrag && Math.hypot(inst.beadDrag.x - cx, inst.beadDrag.y - cy) > Ro + 10;
+          ctx.globalAlpha = 0.85; ctx.setLineDash(off ? [2, 5] : []); ctx.strokeStyle = nodeColor(n); ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.arc(hx, hy, 4, 0, TAU); ctx.strokeStyle = col['--mute']; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+      }
+      if (a <= 0.01) continue;
+      ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
+      if (side && mc > 0.5) { ctx.fillStyle = col['--bezel']; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = nodeColor(n); ctx.stroke(); }
+      else { ctx.fillStyle = nodeColor(n); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col['--card']; ctx.stroke(); }
+      if (isT) { ctx.beginPath(); ctx.arc(x, y, r + 4, 0, TAU); ctx.strokeStyle = col['--ink']; ctx.lineWidth = 1.5; ctx.stroke(); }
+      ctx.globalAlpha = vis(n) * splitAlpha(rel, m);
+      ripple(ctx, x, y, r, nodeColor(n), n.num, pnow, 12 + 6 * fb);
+      hits.push({ x: hx, y: hy, num: n.num });
+      if (fb > 0.3 && mc < 1) {
+        ctx.globalAlpha = fb * (1 - mc);
+        const [lx, ly] = P(rel, -hb - 26 - r, kTB);
+        label(ctx, shortName(n) + ' ' + MF.fmtDist(d), lx, ly, 14, col['--ink'], col['--radar'], 'center');
+      }
+    }
+  }
+  ctx.restore();
+  /* the heading index: top of the ring, centre of the tape; it takes the node's color while you're on course */
+  const since = pnow - (inst.alignT || -1e9), on = inst.aligned;
+  const tcol = on && tgt ? nodeColor(tgt) : col['--ink'];
+  const bump = on && since < 320 && !reduceMotion ? 1 + 0.4 * Math.sin(Math.PI * since / 320) : 1;
+  const tw = lerp(7, 8, mc) * bump * (on ? 1.2 : 1), th = lerp(11, 13, mc) * bump * (on ? 1.2 : 1);
+  const [ix, iy] = P(0, Ro + 3 - Rm, tb + 2);
+  ctx.globalAlpha = 1;
+  if (on && since < 650 && mc < 1) {
+    ctx.globalAlpha = (1 - mc) * (1 - since / 650); ctx.strokeStyle = tcol; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(cx, cy, Ro - 1.5, -Math.PI / 2 - 0.2, -Math.PI / 2 + 0.2); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle = tcol;
+  ctx.beginPath(); ctx.moveTo(ix - tw, iy); ctx.lineTo(ix + tw, iy); ctx.lineTo(ix, iy + th); ctx.closePath(); ctx.fill();
+  if (mc > 0) { ctx.globalAlpha = 0.5 * mc; ctx.strokeStyle = tcol; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(ix, iy + th); ctx.lineTo(ix, g.tapeY + g.tapeH); ctx.stroke(); ctx.globalAlpha = 1; }
+  if (fb > 0.3 && state.heading != null && mc < 1) {
+    ctx.globalAlpha = fb * (1 - mc);
+    label(ctx, Math.round(H) + '° ' + MF.cardinal(H), cx, cy, 18, col['--ink'], col['--radar'], 'center');
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---- readout strip (map view): rises from the bottom as the map opens ---- */
+  if (mc > 0.01) {
+    const py = g.Hh - g.botH - g.pad + (1 - mc) * (g.botH + 40);
+    ctx.save(); ctx.globalAlpha = mc;
+    rrect(ctx, g.mapX, py, g.mapW, g.botH, 16); ctx.fillStyle = col['--card']; ctx.fill(); ctx.strokeStyle = col['--line']; ctx.lineWidth = 1; ctx.stroke();
+    ctx.textBaseline = 'middle';
+    if (tgt) {
+      const d = hasPos(tgt) && state.me ? MF.fmtDist(MF.distance(state.me, tgt)) : hasPos(tgt) ? '—' : 'No GPS fix';
+      const b = hasPos(tgt) && state.me ? MF.bearing(state.me, tgt) : null, age = tgt.heard ? (now - tgt.heard) / 1000 : NaN;
+      ctx.fillStyle = nodeColor(tgt); ctx.beginPath(); ctx.arc(g.mapX + 22, py + 30, 7, 0, TAU); ctx.fill();
+      ctx.textAlign = 'left'; ctx.fillStyle = col['--ink']; ctx.font = '600 17px system-ui,sans-serif'; ctx.fillText(nodeName(tgt).slice(0, 24), g.mapX + 38, py + 30);
+      ctx.textAlign = 'right'; ctx.font = '800 26px system-ui,sans-serif'; ctx.fillText(d, g.mapX + g.mapW - 16, py + 30);
+      ctx.textAlign = 'left'; ctx.font = '400 13px system-ui,sans-serif'; ctx.fillStyle = col['--mute'];
+      ctx.fillText((b != null ? Math.round(b) + '° ' + MF.cardinal(b) + ' · ' : '') + 'heard ' + MF.fmtAge(age) + (inst.aligned ? ' · on course' : ''), g.mapX + 38, py + 56);
+    } else {
+      ctx.textAlign = 'left'; ctx.fillStyle = col['--ink']; ctx.font = '600 16px system-ui,sans-serif'; ctx.fillText('Calm', g.mapX + 18, py + 30);
+      ctx.font = '400 14px system-ui,sans-serif'; ctx.fillStyle = col['--mute']; ctx.fillText(($('calmText').textContent || '').slice(0, 44), g.mapX + 18, py + 54);
+    }
+    ctx.textAlign = 'center'; ctx.font = '400 12px system-ui,sans-serif'; ctx.fillStyle = col['--mute']; ctx.fillText('Hold anywhere to roll it back up', g.W / 2, py + g.botH - 12);
+    ctx.restore();
+  }
+  /* hold ring for enlarging the bezel (the map view's hold needs none: the unroll is its progress) */
+  const pr = inst.hold;
+  if (pr && pr.region === 'bezel' && mc === 0) {
+    ctx.save(); ctx.globalAlpha = 0.9; ctx.strokeStyle = col['--accent']; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(cx, cy, Ro - 1.5, -Math.PI / 2, -Math.PI / 2 + TAU * pr.p); ctx.stroke(); ctx.restore();
+  }
+  ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1;
+  inst.hits = hits; inst.ring = ring;
+}
+function frame(ts) {
+  const dt = Math.min(0.033, Math.max(0, ((ts || 0) - (frame.last || ts || 0)) / 1000)); frame.last = ts;
+  try { if (document.visibilityState === 'visible') drawScene(dt); }
+  catch (e) { if (!frame.warned) { frame.warned = true; log('Compass drawing error: ' + e.message); } }
+  requestAnimationFrame(frame);   /* always keep going, so one bad frame can't freeze the compass */
+}
+
+/* Long-press to enlarge the ring or the radar; tap to follow a dot or shrink back */
+function regionAt(e) {
+  const rect = inst.el.getBoundingClientRect(), k = (inst.el.clientWidth || rect.width) / rect.width;
+  const x = (e.clientX - rect.left) * k, y = (e.clientY - rect.top) * k;
+  if (inst.focus === 'map') return { region: 'map', x, y };
+  if (!inst.geo || inst.geo.map) return { region: null, x, y };
+  const d = Math.hypot(x - inst.geo.cx, y - inst.geo.cy);
+  return { region: d > inst.geo.Ro + 8 ? null : d > inst.geo.Ri ? 'bezel' : 'radar', x, y };
+}
+function setFocus(f) {
+  if (f === 'radar') f = 'map';          /* holding the middle opens the map view */
+  const prev = inst.focus;
+  if (prev === f) return;
+  inst.focus = f; inst.hold = null;
+  if (prev) layerPop(prev); if (f) layerPush(f, () => setFocus(null));
+}
+gesture(inst.el, {
+  accept(e) {
+    if (inst.focus !== 'map' && state.settings.releaseMode === 'bead' && state.target != null && inst.beadHome && !inst.beadBack) {
+      const q = regionAt(e);
+      if (Math.hypot(q.x - inst.beadHome.x, q.y - inst.beadHome.y) < 24) return { bead: true, noHold: true, grab: true, x: q.x, y: q.y };
+    }
+    const p = regionAt(e);
+    if (!p.region) return { corner: true, noHold: true, x: p.x, y: p.y };   /* the corners around the ring: only for starting a pinch */
+    const side = gateEdgeAt(p);
+    if (side) return { edge: side, noHold: true, grab: true, x: p.x, y: p.y, was: { gateDeg: state.settings.gateDeg, corridorFt: state.settings.corridorFt } };
+    return { ...p, hits: inst.hits.slice(), a0: inst.geo && !inst.geo.map ? Math.atan2(p.y - inst.geo.cy, p.x - inst.geo.cx) : 0, h0: state.heading,
+      onTape: !!(inst.geo && inst.geo.map && p.y < inst.geo.tapeY + inst.geo.tapeH + 8), cx: e.clientX };
+  },
+  holdMs: c => c.region === 'bezel' ? 0 : state.settings.unrollMs,
+  progress(c, p) {
+    if (c.region === 'bezel') { inst.hold = p > 0 ? { region: 'bezel', p } : null; return; }
+    /* a short quiet start (up to 90 ms) so a quick tap never makes the ring twitch; the unroll uses the rest of the hold */
+    const ms = state.settings.unrollMs, dead = Math.min(90, ms * 0.4), q = clamp((p * ms - dead) / (ms - dead), 0, 1);
+    inst.unroll = p > 0 ? { from: c.region === 'map' ? 'map' : 'round', p: q } : null;   /* letting go hands m back to the spring */
+  },
+  hold(c) {
+    setFocus(inst.focus === c.region || c.region === 'map' ? null : c.region);
+    if (c.region !== 'bezel' && !(SPRINGS[state.settings.spring] || SPRINGS[0]).off) inst.mv = inst.focus === 'map' ? 1.6 : -1.6;   /* a small push past the end, so a spring settles with a click */
+  },
+  tap(c) {
+    if (c.bead || c.edge || c.corner) return;
+    const ch = inst.chip;
+    if (ch && c.x > ch.x && c.x < ch.x + ch.w && c.y > ch.y && c.y < ch.y + ch.h) { state.settings.rangeIdx = 0; inst.rangeLabelT = performance.now(); changed('settings'); return; }   /* back to Auto zoom */
+    let best = null, bd = 24;
+    for (const h of c.hits || inst.hits) { const d = Math.hypot(h.x - c.x, h.y - c.y); if (d < bd) { bd = d; best = h; } }   /* where the dots were when you touched down */
+    if (best) { setTarget(best.num); return; }
+    if (inst.focus === 'bezel') setFocus(null);   /* the map view only closes with a hold, never a stray tap */
+  },
+  drag: { axis: 'any',
+    start(c) { if (c.bead) inst.beadDrag = { x: c.x, y: c.y }; if (c.edge) inst.stretch = { side: c.edge }; },
+    move(c, dx, dy, e) {
+      if (c.bead) { const q = regionAt(e); inst.beadDrag = { x: q.x, y: q.y }; return; }
+      if (c.edge) { stretchGate(regionAt(e)); return; }
+      if (state.headingSrc !== 'demo' || !inst.geo) return;
+      if (c.onTape && inst.geo.map) {           /* Demo, map view: drag the tape sideways to turn, like sliding a compass strip */
+        setDemoHeading(((c.h0 || 0) - dx / inst.geo.pxDeg + 360) % 360);
+      } else if (c.region === 'bezel' && !inst.geo.map) {   /* Demo: drag the ring to turn the compass, like turning a real bezel */
+        const q = regionAt(e), a = Math.atan2(q.y - inst.geo.cy, q.x - inst.geo.cx);
+        setDemoHeading(((c.h0 || 0) - (((a - c.a0) * 180 / Math.PI + 540) % 360 - 180) + 360) % 360);
+      } else return;
+      $('headSlider').value = String(Math.round(state.heading));
+    },
+    end(c, dx, dy, vx, vy, cancel) {
+      if (c.bead) beadEnd(null, cancel);
+      if (c.edge) { inst.stretch = null; if (cancel) Object.assign(state.settings, c.was); changed('settings'); }
+    } },
+  /* two fingers anywhere on the compass square (or the map): zoom the radar; it glides, then clicks to the nearest stop */
+  pinch: {
+    start() { inst.pinch = { start: inst.outerDisp || 1609, live: inst.outerDisp || 1609 }; inst.stretch = null; },
+    move(c, s) { if (inst.pinch) inst.pinch.live = clamp(inst.pinch.start * s, 120, 11000); },   /* spread your fingers: zoom in */
+    end(c, cancel) {
+      const p = inst.pinch; inst.pinch = null; inst.rangeLabelT = performance.now();
+      if (!p || cancel) return;
+      state.settings.rangeIdx = nearestRangeIdx(p.live); changed('settings');
+    } },
+});
+const GATE_STOPS = [4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40];
+function nearestRangeIdx(m) { let best = 1; for (let i = 1; i < RANGE_STOPS.length; i++) if (Math.abs(Math.log(RANGE_STOPS[i] / m)) < Math.abs(Math.log(RANGE_STOPS[best] / m))) best = i; return best; }
+/* which edge of the gate (if any) a point on the ring is touching: -1 left, 1 right, 0 none */
+function gateEdgeAt(p) {
+  const ge = inst.gateEdges, g = inst.geo; if (!ge || !g || g.map) return 0;
+  const d = Math.hypot(p.x - g.cx, p.y - g.cy); if (d < g.Ri - 10 || d > g.Ro + 14) return 0;
+  const rel = wrap180(Math.atan2(p.x - g.cx, -(p.y - g.cy)) / D2R - ge.rb), tol = Math.max(7, 16 / ((g.Ro + g.Ri) / 2) / D2R);
+  return Math.abs(rel - ge.G) < tol ? 1 : Math.abs(rel + ge.G) < tol ? -1 : 0;
+}
+/* drag an edge: both edges move together, clicking through the stops; in "by distance" mode it sets the corridor */
+function stretchGate(p) {
+  const ge = inst.gateEdges, g = inst.geo; if (!ge || !g || g.map) return;
+  const half = Math.abs(wrap180(Math.atan2(p.x - g.cx, -(p.y - g.cy)) / D2R - ge.rb)), st = state.settings;
+  const t = state.target != null ? state.nodes.get(state.target) : null, distM = t && state.me && hasPos(t) ? MF.distance(state.me, t) : NaN;
+  let moved = false;
+  if (st.gateMode === 'dist' && Number.isFinite(distM)) {
+    const ft = clamp(Math.round(2 * distM * Math.tan(clamp(half, 1, 44) * D2R) / 0.3048 / 25) * 25, 50, 1000);
+    if (ft !== st.corridorFt) { st.corridorFt = ft; moved = true; }
+  } else {
+    const want = clamp(half * 2, 4, 40), deg = GATE_STOPS.reduce((b, s2) => Math.abs(s2 - want) < Math.abs(b - want) ? s2 : b, GATE_STOPS[0]);
+    if (deg !== st.gateDeg) { st.gateDeg = deg; moved = true; }
+  }
+  if (moved) { inst.gh = gateHalf(distM); inst.gateFlash = performance.now(); }
+}
+function beadEnd(e, cancel) {
+  const d = inst.beadDrag; inst.beadDrag = null; if (!d) return;
+  const q = e ? regionAt(e) : d, g = inst.geo;
+  if (!cancel && g && !g.map && Math.hypot(q.x - g.cx, q.y - g.cy) > g.Ro + 10) { inst.beadBack = null; stopFollowing('pulled bead off'); }
+  else { inst.beadBack = { x: d.x, y: d.y, t0: performance.now() }; }
+}
+
+
+/* ---------- Following line: slide to release, calm summary, undo ---------- */
+const calm = { last: null, until: 0, undoT: null };
+function renderFollowBox(t, now) {
+  const slideMode = state.settings.releaseMode === 'slide';
+  $('slide').hidden = !(t && slideMode);
+  $('readLine').hidden = !(t && !slideMode);
+  $('tsub').hidden = !t;
+  $('calmBox').hidden = !!t;
+  if (t && slideMode) {
+    if (slideUI.for !== t.num) { slideUI.for = t.num; slideUI.set(0, false); }
+    const c = nodeColor(t);
+    $('slName').textContent = nodeName(t); $('slDist').textContent = $('dist').textContent;
+    slideUI.knobDot.style.background = c; slideUI.fill.style.background = c;
+    $('slide').setAttribute('aria-label', 'Slide right to stop following ' + nodeName(t));
+  }
+  if (!t) {
+    const g = activeGroupObj();
+    const list = [...state.nodes.values()].filter(n => n.num !== state.myNum && (!g || g.members.has(n.num)));
+    const withPos = list.filter(n => hasPos(n) && state.me).sort((a, b) => MF.distance(state.me, a) - MF.distance(state.me, b));
+    const near = withPos[0];
+    $('calmText').textContent = !list.length ? 'Tap a node to follow it' :
+      list.length + (list.length === 1 ? ' node' : ' nodes') + (near ? ' · nearest ' + nodeName(near) + ' ' + MF.fmtDist(MF.distance(state.me, near)) + ' ' + MF.cardinal(MF.bearing(state.me, near)) : '');
+    const u = $('undoBtn'), showUndo = calm.last != null && now < calm.until && state.nodes.has(calm.last);
+    if (showUndo && u.hidden) { u.hidden = false; u.classList.remove('go'); void u.offsetWidth; u.classList.add('go'); }
+    if (!showUndo) u.hidden = true;
+    if (showUndo) $('undoText').textContent = 'Stopped following ' + nodeName(state.nodes.get(calm.last)) + ' · Undo';
+  }
+}
+function stopFollowing(how) {
+  const t = state.target != null ? state.nodes.get(state.target) : null; if (!t) return;
+  /* fold the gate shut on the bezel as the visible "let go" */
+  if (state.me && hasPos(t)) inst.fold = { brg: MF.bearing(state.me, t), half: inst.gh || gateHalf(NaN), color: nodeColor(t), t0: performance.now() };
+  calm.last = t.num; calm.until = Date.now() + 8000;
+  clearTimeout(calm.undoT); calm.undoT = setTimeout(() => changed('view'), 8100);
+  state.target = null; inst.band = false; inst.aligned = false; inst.bandFor = null; inst.outside = false; inst.outKey = null;
+  slideUI.for = null;   /* the knob starts over next time something is followed */
+  log('Stopped following ' + nodeName(t) + ' (' + how + ')');
+  changed('target');
+}
+function undoStop() {
+  if (calm.last == null || !state.nodes.has(calm.last)) return;
+  const num = calm.last; calm.last = null; calm.until = 0; clearTimeout(calm.undoT);
+  setTarget(num);
+}
+const slideUI = { el: $('slide'), knob: $('slide').querySelector('.knob'), knobDot: $('slide').querySelector('.knob i'), fill: $('slide').querySelector('.fill'), txt: $('slide').querySelector('.txt'), drag: null, for: null, kp: 0,
+  max() { return Math.max(1, this.el.clientWidth - this.knob.offsetWidth - 6); },
+  set(x, anim) {
+    const m = this.max(); x = Math.max(0, Math.min(m, x)); const p = x / m;
+    const tr = anim && !reduceMotion ? 'transform .25s cubic-bezier(.2,.8,.2,1), width .25s cubic-bezier(.2,.8,.2,1)' : 'none';
+    this.knob.style.transition = this.fill.style.transition = tr;
+    this.knob.style.transform = `translateX(${x}px)`; this.fill.style.width = (x + this.knob.offsetWidth / 2 + 3) + 'px';
+    this.txt.style.opacity = String(1 - p * 0.85); this.el.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+    return p;
+  } };
+gesture(slideUI.knob, { final: true, drag: { axis: 'x', slop: 0,
+  start() { slideUI.drag = { p: 0 }; },
+  move(c, dx) { if (slideUI.drag) slideUI.drag.p = slideUI.set(dx, false); },
+  end(c, dx, dy, vx, vy, cancel) { if (cancel) { slideUI.drag = null; slideUI.set(0, true); } else slideEnd(); } } });
+function slideEnd() {
+  const d = slideUI.drag; slideUI.drag = null; if (!d) return;
+  if (d.p >= 0.88) { slideUI.set(slideUI.max(), true); setTimeout(() => stopFollowing('slide'), reduceMotion ? 0 : 160); }
+  else { if (d.p > 0.04) log('Slide let go early: still following'); slideUI.set(0, true); }
+}
+slideUI.el.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') { e.preventDefault(); slideUI.kp = Math.min(1, slideUI.kp + 0.25); slideUI.set(slideUI.kp * slideUI.max(), true); if (slideUI.kp >= 1) { slideUI.kp = 0; setTimeout(() => stopFollowing('slide'), 200); } }
+  if (e.key === 'ArrowLeft' || e.key === 'Escape') { slideUI.kp = 0; slideUI.set(0, true); }
+});
+slideUI.el.addEventListener('blur', () => { if (slideUI.kp) { slideUI.kp = 0; slideUI.set(0, true); } });
+window.addEventListener('resize', () => { if (!slideUI.drag) slideUI.set(0, false); });
+$('undoBtn').onclick = undoStop;
+
+/* ---------- Text readouts ---------- */
+function render() {
+  const now = Date.now();
+  const t = state.target != null ? state.nodes.get(state.target) : null;
+  const tn = $('targetName'); tn.textContent = '';
+  if (t) { const dot = document.createElement('i'); dot.style.background = nodeColor(t); tn.append(dot); }
+  const sp = document.createElement('span'); sp.textContent = t ? nodeName(t) : 'Tap a node to follow it'; tn.append(sp);
+  if (t && hasPos(t) && state.me) {
+    const d = MF.distance(state.me, t), b = MF.bearing(state.me, t);
+    $('dist').textContent = MF.fmtDist(d);
+    $('brg').textContent = Math.round(b) + '° ' + MF.cardinal(b);
+  } else {
+    $('dist').textContent = t && !hasPos(t) ? 'No GPS fix' : !state.me && t ? 'Waiting for phone GPS' : '—';
+    $('brg').textContent = '—';
+  }
+  const age = t && t.heard ? (now - t.heard) / 1000 : NaN;
+  const ag = $('age'); ag.textContent = t ? MF.fmtAge(age) : '—'; ag.className = 'age ' + MF.ageClass(age);
+  renderFollowBox(t, now);
+  $('followInfo').textContent = t ? nodeName(t) + (t && Number.isFinite(t.batt) ? ' · ' + (t.batt > 100 ? 'plugged in' : 'battery ' + Math.round(t.batt) + '%') : '') : 'Nobody yet. Tap a name in the notebook to follow it.';
+  const bits = [];
+  if (inst.ring) bits.push('rings ' + MF.fmtDist(inst.ring));
+  if (terrain.label) bits.push('topo: ' + terrain.label);
+  if (state.me && state.me.acc) bits.push('your GPS ±' + MF.fmtDist(state.me.acc));
+  $('extra').textContent = bits.join(' · ');
+  $('headingNote').textContent = state.headingSrc === 'compass' ? 'Hold the phone flat, top pointing ahead.' :
+    state.headingSrc === 'gps' ? 'Direction from GPS while moving (no compass).' :
+    state.headingSrc === 'demo' ? 'Demo: drag the compass ring or the slider above to turn.' : 'No compass found: north is up.';
+  if (inst.band && state.heading != null && t) $('headingNote').textContent += ' Stay in the colored lane: 1 buzz = ' + shortName(t) + ' is to your left, 2 buzzes = to your right.';
+  const cnt = $('allCount'); if (cnt) cnt.textContent = String([...state.nodes.keys()].filter(k => k !== state.myNum).length);
+  if (sheet.kind === 'node') refreshNodeStats();
+}
+/* ---------- Sheets: a page pulled out of the notebook from the row or tab it belongs to ---------- */
+const sheet = { clip: $('sheetClip'), el: $('sheet'), inner: $('sheetIn'), scrim: $('sheetScrim'), kind: null, num: null, gid: null, origin: null, anim: null, drag: null, armed: null, lastFocus: null };
+const SHEET_MS = 260;
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in props || {}) { if (k === 'class') e.className = props[k]; else if (k === 'text') e.textContent = props[k]; else if (k.startsWith('on')) e[k] = props[k]; else e.setAttribute(k, props[k]); }
+  for (const c of kids) if (c != null) e.append(c);
+  return e;
+}
+function placeSheet() {
+  const r = $('nbBox').getBoundingClientRect(), t = $('tabs').getBoundingClientRect();
+  const left = Math.max(6, r.left - 4), width = Math.min(window.innerWidth - 12, r.width + 8);
+  const top = 8, behindTabs = t.top > 220 && t.top < window.innerHeight - 30;
+  /* the sheet lives in a box that ends at the top of the tab row, so it seems to come out from behind the tabs */
+  const bottom = behindTabs ? window.innerHeight - t.top - 4 : 0;
+  Object.assign(sheet.clip.style, { left: left + 'px', width: width + 'px', top: top + 'px', bottom: bottom + 'px' });
+  sheet.clip.classList.toggle('docked', !behindTabs);
+  $('nbBox').classList.toggle('lifted', behindTabs);
+}
+function openSheet(kind, opts, originEl) {
+  if (sheet.closing) stop(sheet.el, true);   /* a sheet still sliding away is put away at once */
+  if (!sheet.clip.hidden) closeSheet(true);
+  sheet.kind = kind; sheet.num = opts.num ?? null; sheet.gid = opts.gid ?? null; sheet.origin = originEl || null;
+  sheet.lastFocus = document.activeElement;
+  buildSheet(opts);
+  placeSheet();
+  sheet.clip.hidden = false; sheet.el.scrollTop = 0; layerPush('sheet', () => closeSheet());
+  sheet.scrim.classList.add('on'); document.body.style.overflow = 'hidden';
+  play(sheet.el, [
+    { transform: 'translateY(100%)' },
+    { transform: 'translateY(18%) rotate(-0.5deg)', offset: 0.6 },
+    { transform: 'none' }
+  ], { duration: SHEET_MS, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  setTimeout(() => { const f = sheet.inner.querySelector('[data-autofocus]') || sheet.inner.querySelector('.sh-close'); f && f.focus({ preventScroll: true }); }, SHEET_MS);
+}
+function closeSheet(instant) {
+  if (sheet.clip.hidden || sheet.closing) return;
+  clearTimeout(sheet.armed); sheet.armed = null; layerPop('sheet'); menu.btn.setAttribute('aria-expanded', 'false');
+  const done = () => { sheet.closing = false; sheet.clip.hidden = true; sheet.el.style.transform = ''; sheet.kind = null; stashMenu(); sheet.inner.textContent = ''; $('nbBox').classList.remove('lifted'); };
+  sheet.scrim.classList.remove('on'); document.body.style.overflow = '';
+  const back = sheet.lastFocus; sheet.lastFocus = null;
+  if (instant) { stop(sheet.el, false); done(); }
+  else { sheet.closing = true; play(sheet.el, [{ transform: sheet.el.style.transform || 'none' }, { transform: 'translateY(100%)' }], { duration: 200, easing: 'cubic-bezier(.4,0,.8,.4)' }, done); }
+  if (back && back.isConnected) back.focus({ preventScroll: true });
+}
+sheet.scrim.onclick = () => closeSheet();
+window.addEventListener('resize', () => { if (!sheet.clip.hidden) placeSheet(); });
+/* drag the sheet down by its top to tuck it away */
+gesture(sheet.el, { accept: e => (e.target.closest('.grab') || e.target.closest('.sh-head')) && !e.target.closest('button,input') ? {} : null,
+  drag: { axis: 'y', slop: 0,
+    start() { sheet.drag = { dy: 0 }; },
+    move(c, dx, dy) { if (!sheet.drag) return; sheet.drag.dy = Math.max(0, dy); sheet.el.style.transform = `translateY(${sheet.drag.dy}px)`; },
+    end(c, dx, dy, vx, vy, cancel) { if (sheet.drag) sheet.drag.v = cancel ? 0 : vy; sheetDragEnd(); } } });
+const sheetDragEnd = () => {
+  const d = sheet.drag; sheet.drag = null; if (!d) return;
+  if (d.dy > 90 || d.v > 0.6) closeSheet();
+  else { sheet.el.style.transform = ''; if (d.dy) play(sheet.el, [{ transform: `translateY(${d.dy}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+};
+
+function sheetHead(title, color) {
+  sheet.el.style.setProperty('--sheetc', color || 'var(--accent)');
+  return el('div', { class: 'sh-head' }, color ? el('i', { style: 'background:' + color }) : null, el('h3', { id: 'sheetTitle', text: title }),
+    el('button', { class: 'iconbtn sh-close', 'aria-label': 'Close', text: '✕', onclick: () => closeSheet() }));
+}
+function twoTap(btn, label, armedLabel, action) {
+  btn.textContent = label;
+  btn.onclick = () => {
+    if (!btn._armed) { btn.textContent = armedLabel; btn._armed = setTimeout(() => { btn._armed = null; btn.textContent = label; }, 3000); return; }
+    clearTimeout(btn._armed); btn._armed = null; action();
+  };
+  return btn;
+}
+function buildSheet(opts) {
+  stashMenu(); sheet.inner.textContent = '';
+  menu.btn.setAttribute('aria-expanded', String(sheet.kind === 'menu'));
+  if (sheet.kind === 'menu') { sheet.el.style.setProperty('--sheetc', 'var(--status)'); sheet.inner.append(menu.el); syncSettingsUI(); }
+  else if (sheet.kind === 'node') buildNodeSheet();
+  else buildGroupSheet(opts);
+}
+function leashHint(n) {
+  return n.leash ? 'While you follow ' + shortName(n) + ', a dashed ring shows ' + MF.fmtDist(n.leash) + ' around you. Past it for 5 seconds = long buzzes (Menu → Leash alert).'
+    : 'No leash: no alert when ' + shortName(n) + ' wanders off. The gate buzzes still work.';
+}
+function buildNodeSheet() {
+  const n = state.nodes.get(sheet.num); if (!n) return;
+  const c = nodeColor(n);
+  sheet.inner.append(sheetHead(nodeName(n), c));
+  sheet.inner.append(el('div', { class: 'stats', id: 'nodeStats' }));
+  const following = state.target === n.num;
+  sheet.inner.append(el('div', { class: 'sh-row' },
+    el('button', { class: following ? '' : 'primary', text: following ? 'Following ✓' : 'Follow', 'data-autofocus': '', onclick: () => { setTarget(n.num); buildSheet({}); } })));
+  sheet.inner.append(el('div', { class: 'sh-sec', text: 'Color' }));
+  const sw = el('div', { class: 'swatches', role: 'group', 'aria-label': 'Color' });
+  PALETTE.forEach((p, i) => {
+    const b = el('button', { 'aria-label': 'Color ' + (i + 1), 'aria-pressed': String(n.color === i) }, el('span', { style: 'background:' + p }));
+    b.onclick = () => {
+      n.color = i;
+      sw.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+      sheet.el.style.setProperty('--sheetc', p); sheet.inner.querySelector('.sh-head i').style.background = p;
+      changed('nodes');
+    };
+    sw.append(b);
+  });
+  sheet.inner.append(sw);
+  sheet.inner.append(el('div', { class: 'sh-sec', text: 'Leash (miles)' }));
+  const lseg = el('div', { class: 'seg leashseg', role: 'group', 'aria-label': 'Leash for ' + nodeName(n) });
+  LEASH_STOPS.forEach(m => {
+    const b = el('button', { type: 'button', 'aria-pressed': String((n.leash || 0) === m), text: ['Off', '0.1', '0.25', '0.5', '1', '2'][LEASH_STOPS.indexOf(m)] });
+    b.onclick = () => { n.leash = m; lseg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); lhint.textContent = leashHint(n); changed('nodes'); };
+    lseg.append(b);
+  });
+  const lhint = el('p', { class: 'hint left', text: leashHint(n) });
+  sheet.inner.append(lseg, lhint);
+  sheet.inner.append(el('div', { class: 'sh-sec', text: 'Groups' }));
+  if (state.groups.length) {
+    const ul = el('ul', { class: 'checks' });
+    for (const g of state.groups) ul.append(checkRow(g.name, null, g.members.has(n.num), on => { on ? g.members.add(n.num) : g.members.delete(n.num); changed('groups'); }));
+    sheet.inner.append(ul);
+  } else sheet.inner.append(el('p', { class: 'hint left', text: 'No groups yet.' }));
+  const actions = el('div', { class: 'sh-row' },
+    el('button', { text: '+ New group with this node', onclick: () => openSheet('group', { mode: 'new', preset: [n.num] }, sheet.origin) }));
+  const forget = el('button', { class: 'danger' });
+  twoTap(forget, 'Forget this node', 'Tap again to forget ' + shortName(n), () => {
+    state.nodes.delete(n.num); pulses.delete(n.num); inst.vis.delete(n.num);
+    for (const g of state.groups) g.members.delete(n.num);
+    if (state.target === n.num) state.target = null;
+    log('Forgot ' + nodeName(n)); closeSheet(); changed('nodes', 'groups', 'target');
+  });
+  actions.append(forget);
+  sheet.inner.append(actions);
+  sheet.inner.append(el('p', { class: 'hint left', text: 'A forgotten node comes back if your radio hears it again.' }));
+  refreshNodeStats();
+}
+function refreshNodeStats() {
+  const box = $('nodeStats'), n = state.nodes.get(sheet.num); if (!box || !n) return;
+  const now = Date.now(), age = n.heard ? (now - n.heard) / 1000 : NaN;
+  const dist = hasPos(n) && state.me ? MF.fmtDist(MF.distance(state.me, n)) : hasPos(n) ? 'has GPS' : 'no GPS';
+  const dlab = hasPos(n) && state.me ? 'Distance · ' + MF.cardinal(MF.bearing(state.me, n)) : 'Distance';
+  const batt = Number.isFinite(n.batt) ? (n.batt > 100 ? 'plugged in' : Math.round(n.batt) + '%') : '—';
+  box.textContent = '';
+  for (const [k, v, cls] of [[dlab, dist], ['Heard', MF.fmtAge(age), MF.ageClass(age)], ['Battery', batt]]) {
+    const b = el('b', { text: v }); if (cls) b.className = cls;
+    box.append(el('div', {}, el('small', { text: k }), b));
+  }
+}
+function checkRow(text, color, on, onchange) {
+  const btn = el('button', { class: 'chk' + (on ? ' on' : ''), 'aria-pressed': String(on) }, el('span', { text: on ? '✓' : '' }));
+  const lab = el('label', {}, color ? el('i', { style: 'background:' + color }) : null, el('span', { text: text }));
+  const flip = () => { on = !on; btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on)); btn.firstChild.textContent = on ? '✓' : ''; onchange(on); };
+  btn.onclick = flip; lab.onclick = flip;
+  btn.setAttribute('aria-label', text);
+  return el('li', {}, btn, lab);
+}
+function buildGroupSheet(opts) {
+  const isNew = opts.mode === 'new' || !sheet.gid;
+  const g = isNew ? null : state.groups.find(x => x.id === sheet.gid);
+  if (!isNew && !g) return;
+  const picked = new Set(isNew ? (opts.preset || []) : g.members);
+  sheet.inner.append(sheetHead(isNew ? 'New group' : g.name, null));
+  const form = el('form', { class: 'gform', novalidate: '' });
+  const inp = el('input', { id: 'groupName', maxlength: String(NAME_MAX), autocomplete: 'off', enterkeyhint: 'done', 'aria-label': 'Group name', placeholder: 'Group name, e.g. Dog walk', 'data-autofocus': '' });
+  inp.value = isNew ? '' : g.name;
+  const err = el('p', { id: 'groupErr', class: 'err', role: 'alert' });
+  form.append(inp, el('button', { type: 'submit', class: 'primary', text: isNew ? 'Create' : 'Rename' }), err);
+  inp.oninput = () => { err.textContent = ''; };
+  form.onsubmit = e => {
+    e.preventDefault();
+    const res = checkGroupName(inp.value, isNew ? null : g.id);
+    if (res.err) { err.textContent = res.err; inp.focus(); return; }
+    if (isNew) { const ng = addGroup(res.name, [...picked]); state.activeGroup = ng.id; log('New group ' + ng.name); }
+    else { log('Renamed ' + g.name + ' to ' + res.name); g.name = res.name; }
+    closeSheet(); changed('groups', 'active');
+  };
+  sheet.inner.append(form);
+  const nodes = [...state.nodes.values()].filter(n => n.num !== state.myNum).sort((a, b) => nodeName(a).localeCompare(nodeName(b)));
+  sheet.inner.append(el('div', { class: 'sh-sec', text: nodes.length ? 'Nodes in this group' : 'No nodes heard yet' }));
+  if (nodes.length) {
+    const ul = el('ul', { class: 'checks' });
+    for (const n of nodes) ul.append(checkRow(nodeName(n), nodeColor(n), picked.has(n.num), on => {
+      on ? picked.add(n.num) : picked.delete(n.num);
+      if (!isNew) { on ? g.members.add(n.num) : g.members.delete(n.num); changed('groups'); }
+    }));
+    sheet.inner.append(ul);
+  }
+  if (!isNew) {
+    const del = el('button', { class: 'danger' });
+    twoTap(del, 'Delete group', 'Tap again to delete “' + g.name + '”', () => {
+      state.groups = state.groups.filter(x => x.id !== g.id);
+      if (state.activeGroup === g.id) state.activeGroup = 'all';
+      log('Deleted group ' + g.name); closeSheet(); changed('groups', 'active');
+    });
+    sheet.inner.append(el('div', { class: 'sh-row' }, del));
+  }
+}
+
+/* ---------- Notebook: tabs + page under the compass ---------- */
+const nb = { tabs: $('tabs'), page: $('page'), pin: $('pin'), busy: false, drag: null, holding: false, sig: '' };
+const tabIds = () => ['all', ...state.groups.map(g => g.id)];
+const groupTabs = () => [...nb.tabs.querySelectorAll('.tab:not(.add)')];
+const tabIndex = () => Math.max(0, tabIds().indexOf(state.activeGroup));
+function renderTabs() {
+  const ids = tabIds();
+  nb.tabs.textContent = '';
+  ids.forEach((id, i) => {
+    const g = id === 'all' ? null : state.groups.find(x => x.id === id);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tab'; b.setAttribute('role', 'tab');
+    b.textContent = g ? g.name : 'All nodes'; b.title = b.textContent;
+    if (!g) { const c = document.createElement('small'); c.id = 'allCount'; c.textContent = String([...state.nodes.keys()].filter(k => k !== state.myNum).length); b.append(c); }
+    b.onclick = () => nbGo(i);
+    nb.tabs.append(b);
+  });
+  const add = document.createElement('button');
+  add.type = 'button'; add.className = 'tab add'; add.textContent = '+'; add.setAttribute('aria-label', 'New group');
+  add.onclick = () => { if (sheet.kind === 'group' && !sheet.gid) return closeSheet(); openSheet('group', { mode: 'new' }, add); };
+  nb.tabs.append(add);
+  styleTabs();
+}
+function styleTabs() {
+  const cur = tabIndex();
+  groupTabs().forEach((b, i) => {
+    const on = i === cur;
+    b.classList.toggle('on', on); b.classList.toggle('r', i > cur); b.classList.toggle('l', i < cur);
+    b.style.zIndex = on ? 60 : 50 - Math.abs(i - cur);
+    b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+  });
+  const on = groupTabs()[cur], strip = nb.tabs, pin = 0;
+  if (on) {
+    /* slide the strip sideways just enough to show the whole selected tab (and its status stripe) */
+    const pad = 28, A = strip.getBoundingClientRect(), R = on.getBoundingClientRect();
+    let left = strip.scrollLeft;
+    if (R.left < A.left + pin + pad) left -= (A.left + pin + pad) - R.left;   /* keep it clear of the pinned menu tab */
+    else if (R.right > A.right - pad) left += R.right - (A.right - pad);
+    left = Math.max(0, Math.min(strip.scrollWidth - strip.clientWidth, left));
+    if (Math.abs(left - strip.scrollLeft) > 1) strip.scrollTo({ left, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+}
+function pageRows() {
+  const g = activeGroupObj();
+  const list = [...state.nodes.values()].filter(n => n.num !== state.myNum && (!g || g.members.has(n.num)));
+  const d = n => hasPos(n) && state.me ? MF.distance(state.me, n) : Infinity;
+  return list.sort((a, b) => d(a) - d(b) || nodeName(a).localeCompare(nodeName(b)));
+}
+function renderPage(force) {
+  if (!force && (nb.busy || nb.drag || nb.holding)) return false;
+  const g = activeGroupObj(), rows = pageRows(), now = Date.now();
+  const sig = (g ? g.id : 'all') + '|' + rows.map(n => n.num + ':' + n.color + ':' + nodeName(n)).join(',') + '|' + state.target + '|' + (g ? g.name : '');
+  if (sig !== nb.sig || force) {
+    nb.sig = sig; nb.pin.textContent = '';
+    const head = document.createElement('div'); head.className = 'pg-head';
+    const h = document.createElement('h3'); h.textContent = g ? g.name : 'All nodes';
+    const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = g ? 'Edit' : '+ Group';
+    edit.setAttribute('aria-label', g ? 'Edit ' + g.name : 'New group');
+    edit.onclick = () => g ? openSheet('group', { gid: g.id }, groupTabs()[tabIndex()]) : openSheet('group', { mode: 'new' }, edit);
+    head.append(h, edit); nb.pin.append(head);
+    if (rows.length) {
+      const ul = document.createElement('ul'); ul.className = 'roster';
+      for (const n of rows) {
+        const li = document.createElement('li'); li.dataset.num = n.num;
+        if (n.num === state.target) li.className = 'sel';
+        li.innerHTML = '<i></i><div class="nm2"><b></b><small></small></div><span class="d"></span>';
+        li.querySelector('i').style.background = nodeColor(n);
+        li.querySelector('b').textContent = nodeName(n);
+        gesture(li, { accept: () => sheet.clip.hidden && !nb.busy ? {} : null,
+          progress(c, p) { li.classList.toggle('holding', p > 0); li.style.setProperty('--hp', (p * 100).toFixed(1) + '%'); nb.holding = p > 0; },
+          tap() { setTarget(n.num); },
+          hold() { openSheet('node', { num: n.num }, li); } });
+        ul.append(li);
+      }
+      nb.pin.append(ul);
+    } else {
+      const p = document.createElement('p'); p.className = 'pg-note';
+      p.textContent = g ? 'Nobody in this group yet. Tap Edit to add nodes.' : 'No nodes yet. Open the menu to connect your radio or try Demo.';
+      nb.pin.append(p);
+    }
+    const t = state.target != null ? state.nodes.get(state.target) : null;
+    if (g && t && !g.members.has(t.num)) {
+      const p = document.createElement('p'); p.className = 'pg-note';
+      p.textContent = 'Following ' + nodeName(t) + ': not in this group, shown faded.';
+      nb.pin.append(p);
+    }
+  }
+  nb.pin.querySelectorAll('.roster li').forEach(li => {
+    const n = state.nodes.get(+li.dataset.num); if (!n) return;
+    const age = n.heard ? (now - n.heard) / 1000 : NaN, sm = li.querySelector('small');
+    const inN = activeGroupObj() ? 0 : state.groups.filter(x => x.members.has(n.num)).length;
+    sm.textContent = MF.fmtAge(age) + (inN ? ' · in ' + inN + (inN === 1 ? ' group' : ' groups') : ''); sm.className = MF.ageClass(age);
+    li.querySelector('.d').textContent = hasPos(n) && state.me ? MF.fmtDist(MF.distance(state.me, n)) + ' ' + MF.cardinal(MF.bearing(state.me, n)) : hasPos(n) ? 'has GPS' : 'no GPS';
+  });
+  return true;
+}
+function nbGo(i, fromDx) {
+  if (!sheet.clip.hidden) closeSheet();
+  const ids = tabIds();
+  i = Math.max(0, Math.min(ids.length - 1, i));
+  const cur = tabIndex();
+  if (i === cur) { nbSpring(fromDx); return; }
+  const dir = i > cur ? -1 : 1;
+  state.activeGroup = ids[i]; changed('active');
+  nb.pin.style.transform = '';
+  if (reduceMotion || nb.busy) { stop(nb.pin, false); nb.busy = false; renderPage(true); return; }   /* a second turn mid-turn just lands */
+  nb.busy = true;
+  const start = fromDx || 0;
+  play(nb.pin, [{ transform: `translateX(${start}px) rotate(${start * 0.02}deg)`, opacity: 1 }, { transform: `translateX(${dir * 70}%) rotate(${dir * 3}deg)`, opacity: 0 }], { duration: 150, easing: 'ease-in' }, () => {
+    renderPage(true);
+    play(nb.pin, [{ transform: `translateX(${-dir * 40}%) rotate(${-dir * 2}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' }, () => { nb.busy = false; });
+  });
+}
+function nbSpring(dx) {
+  nb.pin.style.transform = '';
+  if (dx) play(nb.pin, [{ transform: `translateX(${dx}px) rotate(${dx * 0.02}deg)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+gesture(nb.page, {
+  accept(e) {
+    if (!sheet.clip.hidden) { closeSheet(); e.preventDefault(); return null; }
+    if (nb.busy || e.target.closest('input,select,textarea,#log')) return null;   /* sliders slide, they don't turn pages */
+    return {};
+  },
+  drag: { axis: 'x',
+    start() { nb.drag = { dx: 0 }; },
+    move(c, dx) {
+      const ids = tabIds(), cur = tabIndex();
+      if ((cur === 0 && dx > 0) || (cur === ids.length - 1 && dx < 0)) dx *= 0.3;
+      nb.drag.dx = dx; nb.pin.style.transform = `translateX(${dx}px) rotate(${dx * 0.02}deg)`;
+    },
+    end(c, dx, dy, vx, vy, cancel) {
+      const d = nb.drag; nb.drag = null; if (!d) return;
+      if (cancel) return nbSpring(d.dx);
+      if (d.dx < -60 || vx < -0.5) nbGo(tabIndex() + 1, d.dx);
+      else if (d.dx > 60 || vx > 0.5) nbGo(tabIndex() - 1, d.dx);
+      else nbSpring(d.dx);
+    } },
+});
+nb.tabs.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  nbGo(tabIndex() + (e.key === 'ArrowRight' ? 1 : -1));
+  const b = groupTabs()[tabIndex()]; b && b.focus();
+});
+
+/* ---------- Menu: a tall sheet pulled out of the notebook by the square button ---------- */
+const menu = { el: $('menu'), home: $('menuHome'), btn: $('btnMenu'), get open() { return sheet.kind === 'menu' && !sheet.clip.hidden && !sheet.closing; } };
+function toggleMenu() { if (menu.open) return closeSheet(); openSheet('menu', {}, menu.btn); sheet.lastFocus = menu.btn; }
+function closeMenu() { if (menu.open) closeSheet(); }
+function stashMenu() { if (menu.el.parentNode !== menu.home) menu.home.append(menu.el); }   /* the menu body is reused, never rebuilt */
+$('btnMenu').onclick = () => toggleMenu();
+menu.el.querySelector('.sh-close').onclick = () => closeSheet();
+
+/* ---------- Settings controls (the menu sheet goes see-through while you adjust, so you can watch the compass) ---------- */
+function syncSettingsUI() {
+  $('releaseMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === state.settings.releaseMode)));
+  $('releaseHint').textContent = state.settings.releaseMode === 'bead'
+    ? 'Drag the followed node\u2019s bead off the compass ring to stop following. Drop it back on the compass and it snaps home.'
+    : 'Slide the dot along the following line, all the way to the right, to stop following. Let go early and it springs back.';
+  const st = state.settings;
+  $('exitBuzzes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === st.exitBuzzes)));
+  $('exitHint').textContent = (st.exitBuzzes ? 'When the followed node stays past the leash ring for 5 seconds: ' + (st.exitBuzzes === 1 ? 'one long buzz' : st.exitBuzzes + ' long buzzes') + ', about ' + (exitPattern(st.exitBuzzes).reduce((a, b) => a + b, 0) / 1000).toFixed(1) + ' s. More is harder to miss in a pocket. If it comes back, they stop.'
+    : 'Off: no buzz when the followed node goes past the leash. The gate buzzes still work.') + ' Each node has its own leash: hold its name in the notebook and pick one under Leash. If the followed node goes quiet for 5 minutes, you get a knock-knock-knock buzz.';
+  $('unrollMs').value = st.unrollMs; $('unrollMsVal').textContent = st.unrollMs + ' ms';
+
+}
+$('exitBuzzes').querySelectorAll('button').forEach(b => b.onclick = () => { state.settings.exitBuzzes = +b.dataset.v; changed('settings'); });
+$('unrollMs').oninput = e => { state.settings = cleanSettings({ ...state.settings, unrollMs: e.target.value }); changed('settings'); };
+$('releaseMode').querySelectorAll('button').forEach(b => b.onclick = () => {
+  if (state.settings.releaseMode === b.dataset.v) return;
+  state.settings.releaseMode = b.dataset.v; changed('settings');
+});
+
+/* ---------- Buttons ---------- */
+function updateButtons() {
+  $('btnConnect').textContent = state.mode === 'radio' ? 'Disconnect' : 'Connect radio';
+  $('btnDemo').textContent = state.mode === 'demo' ? 'Stop demo' : 'Demo';
+}
+$('btnConnect').onclick = () => { closeMenu(); state.mode === 'radio' ? disconnectRadio() : connectRadio(); };
+$('btnDemo').onclick = () => { closeMenu(); state.mode === 'demo' ? stopDemo() : startDemo(); };
+$('headSlider').oninput = e => setDemoHeading(e.target.value);
+let clearArmed = null;
+$('btnClear').onclick = () => {
+  const b = $('btnClear');
+  if (!clearArmed) {
+    b.textContent = 'Tap again to forget everything';
+    clearArmed = setTimeout(() => { clearArmed = null; b.textContent = 'Forget saved nodes & trails'; }, 3000);
+    return;
+  }
+  clearTimeout(clearArmed); clearArmed = null; b.textContent = 'Forget saved nodes & trails';
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  state.nodes.clear(); state.groups = []; state.activeGroup = 'all'; state.target = null; changed('all'); log('Cleared saved data');
+};
+
+/* ---------- Start ---------- */
+const issues = [];
+if (!window.isSecureContext) issues.push('This page is not in a secure context, so Bluetooth and GPS are blocked. Open it from an https:// address or as a local file in Chrome.');
+else if (!navigator.bluetooth) issues.push('No Bluetooth here (use Chrome on Android). Demo still works.');
+$('diag').textContent = issues.join(' ');
+refreshColors();
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshColors); } catch (e) {}
+new MutationObserver(refreshColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+load(); startSensors(); updateButtons(); changed('all');
+setInterval(render, 1000);
+requestAnimationFrame(frame);
+window.__mf = { GEST, gateEdgeAt, drawMap: drawScene, drawScene, SPRINGS, stopFollowing, undoStop, calm, slideUI, cleanSettings, gateHalf, syncSettingsUI, openSheet, closeSheet, sheet, nbGo, tabIndex, pulses, checkGroupName, cleanName, state, setDemoHeading, setFocus, inst, terrain, draw: drawScene };
+}
+</script>
+</body>
+</html>

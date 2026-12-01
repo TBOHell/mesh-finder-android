@@ -31,10 +31,15 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] v37: leash and gone-silent checks moved out of the drawing loop into `watchLeash`, run on their own 1 s clock (and still from the drawing loop, so in-hand timing is unchanged). No tuned constants changed. Simulated test with no drawing at all: leash buzz 5 s after passing the leash, return tick, knock after 5 min; same result with drawing on, no double buzzes.
   - [x] Try v37 on the phone (2026-12-01): Demo feels the same (owner).
   - [ ] Foreground service while a node is followed (connected device + location); start on follow, stop on unfollow.
-  - [ ] Spike: does the WebView keep running JS for 10+ min locked with the service up? If not, a small native watcher (leash, gone-silent, radio lost).
+  - [x] Spike: does the WebView keep running JS for 10+ min locked with the service up? Yes, with the keep-visible trick (lock test 2). Swipe-away: no.
+    - [x] Lock test 1 (2026-12-01, branch `spike/m2-service`): foreground service (connected device + location) + CPU wake lock + renderer kept important. Not enough: timers still stopped after 60 s. Android did not freeze anything; Chromium pauses the hidden page by itself.
+    - [x] Lock test 2: same, plus telling the web view its window is still visible after the phone locks. Locked 12 min: the 1 s clock ticked 60 times every minute (largest gap 1.03 s), phone GPS kept coming about every second. Drawing almost stops (2 frames in 5 s), so the in-pocket flag must come from the native side (step 3).
+    - [x] Swipe-away test (2026-12-01): the app process and the service survive, but Capacitor destroys the web view ("App destroyed"), so the web code (leash clock, radio link, buzzes) is gone. The service then holds a wake lock with nothing to do and the notification would falsely say tracking is on. Decision 3 cannot be met with the web code alone.
+    - [x] Found: since Android 14 the tracking notification can be swiped away while tracking stays armed (breaks "visible means armed"). Plan: post it again when it is swiped away (step 4).
+    - [x] Decided (owner, 2026-12-01): option B. Swipe-away ends tracking, visibly (silent "Tracking stopped - app was closed" notification). Option A (native watcher) parked. Spec updated.
   - [ ] In-pocket rules: gate buzzes off; leash and gone-silent on; own radio lost after 5 tries plays the gone-silent knock once.
   - [ ] Phone GPS about every 5 s while in the pocket.
-  - [ ] Keep tracking after a swipe-away from recents.
+  - [ ] Swipe-away ends tracking visibly: stop the service and wake lock, show "Tracking stopped - app was closed" (option B).
   - [ ] Notification: collapsed plain line; expanded leash bar in the node's color with the node's dot; past-leash, gone-quiet, no-leash, radio-lost states; silent; no Stop button. Try Android 16 progress style first, bitmap layout as fallback.
   - [ ] Run the M2 acceptance tests (in the spec), including 1 h battery drop.
 - [ ] M3: Calm / Follow / Hunt presets, Ping now, "still in Hunt" warning.
@@ -52,6 +57,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - Separate dog lane; LR2021 FLRC fast mode; custom firmware with self-expiring fast mode.
 - Dog-compass handheld; tape-measure antenna direction finding; UWB.
 - Lock-screen radar overlay; Android Live Update chip; Stop button that needs unlocking; leash anchored to a spot.
+- Native watcher so tracking survives a swipe-away (M2 option A, parked 2026-12-01).
 - Always-watch leash (`prototypes/watch-leash.html`); drag handle on the leash ring; the fun spring on the bezel unroll (`prototypes/unroll.html`); by-distance gate.
 
 ## Done

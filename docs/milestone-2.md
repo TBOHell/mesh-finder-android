@@ -27,7 +27,7 @@ Nothing tuned changes: buzz patterns, leash delay, silent time, exit-buzz count 
 
 1. **Runs only while following a node.** No followed node: no background work, no notification. The notification is the "visible means armed" sign: if it is there, tracking is armed; if not, nothing can buzz.
 2. **Gate buzzes are off in the pocket.** Leash and gone-silent stay on.
-3. **Swiping the app away from recents does not stop tracking.** It keeps going until the owner stops following inside the app (slide to release, as today). The notification stays the whole time.
+3. **Changed 2026-12-01 (owner, option B, after the spike):** swiping the app away from recents **ends tracking, visibly**. The spike showed the web view is destroyed on a swipe-away, so nothing could keep watching. The service stops, and the notification is replaced by a plain, silent one: "Tracking stopped - app was closed" (tap to reopen). Nothing looks armed when it isn't. Otherwise tracking keeps going until the owner stops following inside the app (slide to release, as today). Originally: swipe-away does not stop tracking; that needs a native watcher (parked, option A).
 4. **Own radio lost while in the pocket:** if all 5 reconnect tries fail, play the gone-silent knock (same meaning: "you can no longer see the dog"). It plays once per loss, like the node's gone-silent knock.
 5. **Notification: the leash bar.** Collapsed shows the plain line; expanded shows the leash bar.
 
@@ -71,7 +71,9 @@ Prototype both on the phone side by side if the first one looks wrong, then let 
 2. **Foreground service** while a node is followed, with types for the connected Bluetooth device and location. Start it when following starts (while the app is visible), stop it when following stops.
 3. **Spike first:** does the WebView keep running JavaScript with the service up and the phone locked for 10+ minutes? If yes, the existing tracking code keeps working. If no, fall back to a small native watcher for leash, gone-silent and radio-lost that receives the node positions and leash from the web side.
 4. **Phone GPS in the pocket:** through the service, about every 5 s. Measure battery (see tests) before settling the rate.
-5. **Survive a swipe-away:** the service and tracking keep going; reopening the app shows the current state.
+5. **Swipe-away (option B):** stop the service and the wake lock, and show the silent "Tracking stopped - app was closed" notification. Reopening the app shows the current state.
+6. **Keep the web code running when locked:** while tracking, tell the web view its window is still visible after the phone locks (spike, lock test 2: Chromium otherwise pauses the page after 60 s). The in-pocket flag comes from the native side, not from the page's visibility.
+7. **Notification swiped away** (allowed since Android 14) while tracking: post it again, so the armed sign is always there.
 
 ## Acceptance tests (Pixel 8a, T1000-E as the "dog")
 
@@ -83,7 +85,8 @@ Prototype both on the phone side by side if the first one looks wrong, then let 
 - [ ] Gate: no gate buzzes while locked; gate buzzes return as soon as the app is visible.
 - [ ] Stop following in the app: the notification disappears and nothing can buzz.
 - [ ] Not following anything: no notification, no background work.
-- [ ] Swipe the app away while following: tracking and notification continue; reopen shows the right state.
+- [ ] Swipe the app away while following: tracking stops, the "Tracking stopped - app was closed" notification shows, nothing can buzz; reopen shows the right state.
+- [ ] Swipe the tracking notification away while following: it comes back.
 - [ ] Notification: collapsed line, expanded leash bar in the node's color, the node dot moves; past-leash, gone-quiet, no-leash and radio-lost states all look as designed, light and dark.
 - [ ] Battery: phone battery drop over 1 hour following in the pocket. Report the number to the owner.
 
@@ -93,3 +96,4 @@ Prototype both on the phone side by side if the first one looks wrong, then let 
 - Android "Live Update" status-bar chip.
 - A Stop button that needs the phone unlocked first.
 - Watching several nodes in the pocket (always-watch leash).
+- Option A: a native watcher (own radio link, leash, gone-silent, radio-lost in Android code) so tracking survives a swipe-away. Revisit if swiping away by habit turns out to be a real problem.

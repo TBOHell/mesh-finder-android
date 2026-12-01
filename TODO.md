@@ -12,8 +12,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 - [x] Define M2: tracking while the phone is locked (2026-12-01, `docs/milestone-2.md`).
 - [x] Define M3: your tracker, fast when it counts (2026-12-01, `docs/milestone-3.md`).
-- [x] Define M4: the direction arc (2026-12-01, `docs/milestone-4.md`). Band (default) and Overflow, selectable.
-- [x] Define M5: the last stretch (2026-12-01, `docs/milestone-5.md`, feel reference `prototypes/near-mode-dial.html`)..
+- [x] Define M4: the direction arc (2026-12-01, `docs/milestone-4.md`). One outer band, only inside 200 m (updated with M5).
+- [x] Define M5: the last stretch (2026-12-01, `docs/milestone-5.md`, feel reference `prototypes/near-mode-dial.html`).
 - [ ] Rewrite-from-scratch review of v31-v36.
 
 - [ ] Optional: is about 80 s from losing your own radio to the knock acceptable? (5 tries, each waits for a connect timeout; retry count and gaps unchanged.)

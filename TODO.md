@@ -63,6 +63,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [ ] M4: Fog circle, breadcrumbs, altitude line (the T1000-E has no barometer, so altitude comes from GPS until the X1).
 - [ ] M5: Bluetooth hot/cold.
 - [ ] M6 (order to decide): "Your radio" field-kit settings inside Mesh Finder: region, speed preset, channels by QR code. Risky changes use a deliberate gesture plus automatic restore if the radio does not check back in within about a minute. Owner decision 2026-12-01: field kit only, no full Meshtastic parity, no fork; Wi-Fi/MQTT/display/modules stay out.
+- [ ] M7 (order to decide, being defined): offline terrain. Elevation data packed inside the app install (never a separate download: you need it most when you can't download). Topo contour lines, elevation only; roads and buildings left out (they change, and cost storage). Owner, 2026-12-01.
 
 ## When the MeshTracker X1 arrives (later, owner 2026-12-01)
 

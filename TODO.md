@@ -12,7 +12,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 - [x] Define M2: tracking while the phone is locked (2026-12-01, `docs/milestone-2.md`).
 - [x] Define M3: your tracker, fast when it counts (2026-12-01, `docs/milestone-3.md`).
-- [ ] Define M4: fog circle, breadcrumbs, altitude.
+- [ ] Define M4: the direction arc on the bezel (being explored, 2026-12-01). Fog circle and breadcrumbs shelved: today's fading trail and dot stay.
 - [ ] Define M5: Bluetooth hot/cold.
 - [ ] Rewrite-from-scratch review of v31-v36.
 
@@ -60,7 +60,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] Ping now on every node row and sheet: ring, 30 s timeout, 3 min cooldown arc, shake during cooldown, no buzz.
   - [ ] The way back to Calm: line plus notification until confirmed; after a swipe-away, notification hint and Calm first thing on next start.
   - [ ] Run the M3 acceptance tests (in the spec).
-- [ ] M4: Fog circle, breadcrumbs. (The altitude line moved to M7: heights come from the terrain data.)
+- [ ] M4: direction arc on the bezel for the followed node (being defined). Owner keeps today's fading trail and fading dot: more readable on a small, shaking screen while moving.
 - [ ] M5: Bluetooth hot/cold.
 - [ ] M6 (order to decide): "Your radio" field-kit settings inside Mesh Finder: region, speed preset, channels by QR code. Risky changes use a deliberate gesture plus automatic restore if the radio does not check back in within about a minute. Owner decision 2026-12-01: field kit only, no full Meshtastic parity, no fork; Wi-Fi/MQTT/display/modules stay out.
 - [ ] M7: offline terrain. Spec: `docs/milestone-7.md` (defined 2026-12-01). Build order to decide.
@@ -77,6 +77,9 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 ## Parked
 
+Every parked idea comes back in the Mesh Finder Lab build eventually (owner, 2026-12-01): a place to play with them and try combinations.
+
+- Fog circle, breadcrumb dots with heading chevron, Ping hint when the fog is big (shelved 2026-12-01: today's fading trail and dot read better on a shaky phone while moving).
 - Terrain extras: faint topo lines behind the radar, hillshading, more region packs (CO/UT/MT) in later app versions.
 - "Mesh Finder Lab": a second build of the same project (not a fork) for untested and backburner ideas, way later, once the main app is where the owner likes it. First candidate inside it: a simplified chat test. Full Meshtastic settings parity also only ever goes there.
 - Things nearby (owner likes it; on hold 2026-12-01 to focus on the milestones): plain Bluetooth beacons with fixed IDs on keys and packs, warmer/colder, reusing M5. Candidates: Minew E8 (keys), Blue Charm BC04P, RuuviTag Pro 2in1 (packs). Never AirTag/Pebblebee/Find Hub.

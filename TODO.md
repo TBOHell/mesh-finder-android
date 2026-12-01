@@ -21,7 +21,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] "No radio found" hint in the picker and the menu.
   - [x] Retest reconnect on the phone (2026-11-30): radio off about 16 s, reconnected on try 2, one try at a time.
   - [ ] Repeat the radio tests with the MeshTracker X1.
-  - [ ] Check v31 still connects in Chrome on Android (Web Bluetooth path).
+  - [-] Dropped (owner, 2026-12-01): check v31 still connects in Chrome on Android (Web Bluetooth path). Chrome is disabled on the Pixel; the app is the target.
   - [x] GPS through the plugin when native: not needed, WebView GPS works (keep-awake: see below).
   - [x] On the phone: Demo, compass and buzz patterns work inside the WebView (2026-11-30). No haptics plugin needed.
   - [x] Phone GPS works inside the WebView (fix about +-18 to 25 m). No geolocation plugin needed so far.
@@ -44,7 +44,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
     - [x] Buzz patterns feel right (owner, on the phone).
     - [x] Light and dark at 360x640, 390x844, 412x915: no sideways scroll, compass and menu card fit, 46 px buttons.
     - [x] No buzz for any UI action: all 5 buzz calls are inside tracking and need a followed node; 15 UI actions on the phone gave 0 vibrations.
-    - [ ] Same web/index.html in Chrome on Android: not run, Chrome is disabled on the Pixel (Firefox is the default and has no Web Bluetooth).
+    - [-] Dropped (owner, 2026-12-01): same web/index.html in Chrome on Android. Chrome is disabled on the Pixel (Firefox has no Web Bluetooth).
     - [ ] MeshTracker X1: connect, gate/leash buzzes (needs the X1).
 
 ## Hardware bench tests (MeshTracker X1)

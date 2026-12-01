@@ -21,21 +21,64 @@ Five parts: **Adopt a tracker**, **two speeds**, **Ping now**, **the way back to
 ## 1. Adopt a tracker (one guided flow, once per tag)
 
 ```
+0 CHECK     your radio's firmware is 2.7.1 or newer (needed for live position on a private channel);
+            if not, say so plainly and stop before changing anything
 1 FIND      hold the tag near the phone; trackers nearby listed strongest first; tap yours
 2 PAIR      Android asks for the tag's Bluetooth pairing PIN, once
+            then check the tag's firmware (2.7.1+) and that its speed preset matches your radio;
+            if either is wrong, say so plainly and stop (nothing changed yet)
 3 SET UP    save the tag's current settings first, then:
-            trust your radio (admin key = your radio's public key) - tracker role - Calm speed
-            - name and color - button (only what the firmware lets you turn off)
+            a. tracker channel on YOUR radio (skip if it already has it: second tracker)
+            b. the same tracker channel on the tag
+            c. tag's position: off on LongFast (primary), exact on the tracker channel
+            d. trust your radio (admin key = your radio's public key) - tracker role - Calm speed
+            e. name and color - button (only what the firmware lets you turn off)
             a ring fills as each setting lands
-4 HANDSHAKE back on your radio: send Hunt, then Calm, over the mesh.
-            Both confirmed -> the node gets the "your tracker" mark.
-UNDO        "Release tracker" restores the saved settings (admin key last).
+4 HANDSHAKE back on your radio: send Hunt, then Calm, over the mesh, then a Ping on the tracker
+            channel. All confirmed and the Ping comes back exact -> "your tracker" mark.
+UNDO        "Release tracker" restores the tag's saved settings (admin key last) and removes the
+            tracker channel from your radio only if no other adopted tracker uses it.
 ```
 
 - The "your tracker" mark appears only after a real round trip worked. A node without it is never changed by Mesh Finder.
 - The flow lives on a tall sheet (forms on sheets). Every step shows progress; any failure says plainly what to try, and nothing is left half-set: if step 3 fails, restore the saved settings.
 - Your radio and the tag: if Android can hold both Bluetooth connections, keep both; if not, step away from your radio for the adoption and reconnect automatically in step 4. Either way the owner just follows the flow.
 - Store per adopted tracker: node number, name, color, saved original settings, adopted date.
+
+### The tracker channel (added 2026-12-01, owner: yes)
+
+Why: positions on LongFast can be rounded (the second radio saw a grid about 700 m wide), and Meshtastic 2.8 no longer sends precise positions on public (known-key) channels at all. A private secondary channel keeps the dog's position exact through firmware updates, and keeps it off the public mesh (where it would also reveal home, where the dog sleeps).
+
+```
+  Tag -- LongFast (primary, public): chat and mesh as before, position OFF
+     \-- "MF Trackers" (secondary, private key): position EXACT (32 bits), live updates
+  Your radio: gets "MF Trackers" too (same name, same key, any free slot)
+```
+
+| Part | Value |
+|---|---|
+| Name | "MF Trackers" (one channel for all your trackers; the X1 joins the same one) |
+| Key | random 256-bit, made on the phone once, stored with the adopted trackers |
+| Role | secondary; the primary channel (LongFast) and the speed preset are never touched, so nothing splits from the mesh and no key-turn is needed |
+| Tag position | precision 0 on the primary, 32 on "MF Trackers" (firmware sends live position on one channel only) |
+| Your radio's own position | unchanged |
+| Free slot | if your radio or the tag has all 8 channels in use: plain message ("No free channel on your radio - remove one in the Meshtastic app"), stop, nothing changed |
+| Already there | a second tracker reuses the existing channel and key |
+| Sharing | not shared by default. M6 "Show QR" leaves it out unless you tick it; a friend you share it with sees the dog exactly |
+| Ping | always sent on the tracker channel (a position sent back directly is clamped to the channel it was asked on) |
+
+Steps in the field set-up, as the owner sees them on the Adopt sheet (each a row with a filling ring, ticked when it lands):
+
+1. "Checking your radio" (firmware 2.7.1+, free channel slot)
+2. "Checking the tag" (firmware 2.7.1+, same speed as your radio, free channel slot)
+3. "Making your private tracker channel" (only the first time; a second tracker says "Using your tracker channel")
+4. "Adding it to your radio"
+5. "Adding it to the tag"
+6. "Moving the tag's position to the private channel" (off on LongFast, exact on the tracker channel)
+7. "Trusting your radio" (admin key) and the rest of step 3
+8. "Test: Hunt, Calm, Ping" (the ping must come back exact, not rounded)
+
+Any failure: the plain reason, the saved settings go back on the tag, and a channel added to your radio in this run is removed again if no tracker uses it.
 
 ## 2. Two speeds (set remotely on your trackers only)
 
@@ -72,6 +115,7 @@ row:   (o) Dog - your tracker
 - Tap: the ring fills while waiting for the answer (time out after about 30 s with a plain "No answer"). A fresh fix resets the age readout.
 - Then a cooldown arc refills before the next ping (start at 3 min, matching the firmware's reported limit on position requests; check on the phone). Tapping during cooldown gives a small shake and shows the time left.
 - Never buzzes. Never changes settings.
+- For your trackers, the request goes on the tracker channel (a ping over LongFast would come back rounded).
 
 ## 5. The way back to Calm
 
@@ -111,7 +155,8 @@ When: following a node while your own radio is not connected (never connected th
 
 - The app's protobuf code is hand-written and mostly decode-only. M3 needs a small encoder for MeshPacket, Data, AdminMessage (get/set config, set owner, security admin key) and the position request. Keep it in the same style inside `web/index.html` (no library, single file), and add round-trip tests against known byte strings.
 - Remote admin to the tag goes over the mesh with your radio's key (PKI admin). Confirm on the T1000-E that a remote position-config change does not need a reboot (owner tested earlier: remote changes are fine).
-- Position request for Ping: a position packet to the node with want_response.
+- Position request for Ping: a position packet to the node with want_response, sent on the tracker channel's index for your trackers.
+- The tracker channel needs set_channel (Channel with index, role SECONDARY, settings name/psk/module_settings.position_precision) and get_channel, plus reading the firmware version from my_info / metadata. Add them to the encoder with round-trip tests. The 256-bit key comes from crypto.getRandomValues on the phone.
 
 ## Acceptance tests (Pixel 8a, T1000-E)
 
@@ -126,6 +171,10 @@ When: following a node while your own radio is not connected (never connected th
 - [ ] Ping a friend's node and your tracker: ring, fresh fix, cooldown arc, shake when tapped during cooldown, no buzz.
 - [ ] Last spot: follow the T1000-E, then turn your radio off. Hollow dot at the last spot, "no radio" in the same line, leash shown off, gate guides you there, "At the last spot" inside 15 m, no buzz on arrival. Radio back on: Live again with no tap.
 - [ ] Last spot after a restart: close the app, start it with the radio off; the followed node opens in Last spot. A node with no saved position says "no position yet".
+- [ ] Tracker channel: after Adopt, the T1000-E's position arrives exact on "MF Trackers"; a node on LongFast only (the second radio, without the channel) no longer sees the dog's position.
+- [ ] Ping your tracker: answer is exact (not on a grid). Some firmware versions use the primary channel's precision instead; if the answer is rounded, report the firmware version to the owner.
+- [ ] Adopt with all 8 channel slots full on your radio: plain message, nothing changed. Adopt a second tracker: reuses the channel. Release the last tracker: channel removed from your radio.
+- [ ] Adopt with a tag on a different speed preset (for example LongTurbo, the new US default in firmware 2.8): plain message, nothing changed.
 - [ ] Reduce motion: no breathing, static ring.
 - [ ] Battery: T1000-E battery drop over 1 h in Hunt (report the number).
 - [ ] Extreme values: names with emoji or very long names in the adopt flow; two trackers adopted; adopting the same tag twice.

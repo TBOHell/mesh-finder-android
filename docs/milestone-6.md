@@ -20,7 +20,7 @@ Change the few radio settings you need in the field without opening the Meshtast
 |---|---|---|
 | Long or short name | safe | Save plate, then an 8 s Undo |
 | Add a secondary channel | safe | Add, then an 8 s Undo |
-| Remove a secondary channel | safe | Swipe the row away, then an 8 s Undo. Never the channel an adopted tracker uses |
+| Remove a secondary channel | safe | Swipe the row away, then an 8 s Undo. Never "MF Trackers" while a tracker is adopted (it shows a lock; Release tracker removes it) |
 | Speed preset | risky | Staged, then the key |
 | Region | risky | Staged, then the key |
 | Primary channel name or key | risky | Staged, then the key |
@@ -51,9 +51,9 @@ YOUR RADIO
 +---------------------------+
 ```
 
-- The speed dial lists only presets the radio's firmware reports as supported; deprecated ones are hidden. Labels are plain words, with the Meshtastic name underneath.
+- The speed dial lists only presets the radio's firmware reports as supported; deprecated ones are hidden. Include LongTurbo (firmware 2.8 makes it the default for new US radios; it cannot hear LongFast), so a friend's new radio can be matched. Labels are plain words, with the Meshtastic name underneath.
 - Staged changes show as a small tray above the key. Tapping a staged row reverts it (no popup).
-- **Show QR**: tick which channels to share (default: all except any channel an adopted tracker uses for admin). The QR is the standard Meshtastic channel URL (`https://meshtastic.org/e/#...`, a base64url ChannelSet with channel settings plus LoRa config), so friends can scan it in the Meshtastic app too. Generated offline.
+- **Show QR**: tick which channels to share (default: all except the private tracker channel "MF Trackers" from M3; tick it to let a friend see your trackers exactly). The QR is the standard Meshtastic channel URL (`https://meshtastic.org/e/#...`, a base64url ChannelSet with channel settings plus LoRa config), so friends can scan it in the Meshtastic app too. Generated offline.
 - **Scan QR**: camera view on a tall sheet, plus "Paste a link" for a URL sent by text. A code that isn't a Meshtastic channel link gets a plain line ("Not a Meshtastic channel code") and nothing changes.
 
 ## The key (for Claude Code; match the prototype)
@@ -86,7 +86,7 @@ The whole flow lives on the sheet as a short progress strip (Trackers, Your radi
 
 ## Names
 
-- Long name up to 39 bytes, short name up to 4 characters (Meshtastic's limits). The fields count bytes, not letters, so an emoji uses up more room; show the remaining room as a small filling bar under the field.
+- Long name up to 24 bytes (Meshtastic 2.8 limit; older firmware allowed 39, use 24 everywhere), short name up to 4 characters. The fields count bytes, not letters, so an emoji uses up more room; show the remaining room as a small filling bar under the field.
 - Blank names are not allowed: the Save plate stays disabled, with a quiet hint.
 
 ## Code notes (for Claude Code)
@@ -107,7 +107,7 @@ The whole flow lives on the sheet as a short progress strip (Trackers, Your radi
 - [ ] Hunting: key greyed with the hint; recovery plate still works.
 - [ ] QR: scan a Meshtastic app QR (same speed): channels added, nothing else changes. Scan one with a different speed: speed is staged and waits for the key. Replace all needs the key.
 - [ ] QR made by Mesh Finder scans correctly in the Meshtastic app.
-- [ ] Extreme values: 39-byte name, emoji name, blank, 8 channels, a non-Meshtastic QR, a broken link, a QR from another region.
+- [ ] Extreme values: 24-byte name, 25-byte name (refused), emoji name, blank, 8 channels, a non-Meshtastic QR, a broken link, a QR from another region.
 - [ ] Light and dark; 360x640, 390x844, 412x915; reduce motion.
 
 ## Parked

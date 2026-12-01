@@ -28,7 +28,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 ## Small stuff
 
-- [ ] Get a USB-C hub for the Steam Deck (charge while the phone is plugged in).
+- [x] Get a USB-C hub for the Steam Deck (charge while the phone is plugged in). Done 2026-12-01.
 - [ ] Before sharing the app with friends: remove the INTERNET permission Capacitor adds by default (offline-only rule; nothing uses it). Check the app still loads.
 
 ## Milestones
@@ -122,7 +122,7 @@ Every parked idea comes back in the Mesh Finder Lab build eventually (owner, 202
 - [x] Clone the repo on the Steam Deck (2026-11-30, at ~/AndroidStudioProjects/mesh-finder-android). Opening in Android Studio is milestone 1 step 1.
 - [x] Install the Claude Code plugin in Android Studio and test it (select lines, ask about them).
 - [x] Phone: turn on USB debugging (Pixel 8a, installs over USB since 2026-11-30).
-- [ ] Get a USB-C hub for the Steam Deck (charge while the phone is plugged in).
+- [x] Get a USB-C hub for the Steam Deck (charge while the phone is plugged in). Done 2026-12-01.
 - [x] Confirm the approach: hybrid Capacitor chosen (2026-11-30). App id `io.github.tbohell.meshfinder`, app name `Mesh Finder`.
 - [ ] Milestone 1 (see `docs/milestone-1.md`).
   - [x] Install Node.js 26 LTS on the Deck (in ~/.local, no system changes).

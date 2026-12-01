@@ -6,7 +6,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 ## Now: define the next milestones (design studio)
 
-- [ ] Define M2: tracking while the phone is locked.
+- [x] Define M2: tracking while the phone is locked (2026-12-01, `docs/milestone-2.md`).
 - [ ] Define M3: dog presets (Calm / Follow / Hunt), Ping now.
 - [ ] Define M4: fog circle, breadcrumbs, altitude.
 - [ ] Define M5: Bluetooth hot/cold.
@@ -26,8 +26,16 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 ## Milestones
 
 - [x] M1: the app on the phone with a real radio. Done 2026-11-30 on the Pixel 8a with the T1000-E (v31-v36). Details under Done below.
-- [ ] M2: tracking while the phone is locked. Paused until defined in the design studio (owner, 2026-12-01). Finding so far:
+- [ ] M2: tracking while the phone is in your pocket. Spec: `docs/milestone-2.md` (defined 2026-12-01). Ready for Claude Code.
   - [x] Baseline on the Pixel 8a (2026-12-01, v36, app open, phone locked 3 min): JS timers keep running for about 60 s, then stop completely; phone GPS stops the moment the screen locks. The leash and gone-silent checks run inside the drawing loop, which only runs while the screen is visible, so today no tracking buzz can fire while locked (in the app or in Chrome).
+  - [ ] Move the leash and gone-silent checks out of the drawing loop onto their own 1 s timer (no tuned constants change).
+  - [ ] Foreground service while a node is followed (connected device + location); start on follow, stop on unfollow.
+  - [ ] Spike: does the WebView keep running JS for 10+ min locked with the service up? If not, a small native watcher (leash, gone-silent, radio lost).
+  - [ ] In-pocket rules: gate buzzes off; leash and gone-silent on; own radio lost after 5 tries plays the gone-silent knock once.
+  - [ ] Phone GPS about every 5 s while in the pocket.
+  - [ ] Keep tracking after a swipe-away from recents.
+  - [ ] Notification: collapsed plain line; expanded leash bar in the node's color with the node's dot; past-leash, gone-quiet, no-leash, radio-lost states; silent; no Stop button. Try Android 16 progress style first, bitmap layout as fallback.
+  - [ ] Run the M2 acceptance tests (in the spec), including 1 h battery drop.
 - [ ] M3: Calm / Follow / Hunt presets, Ping now, "still in Hunt" warning.
 - [ ] M4: Fog circle, breadcrumbs, altitude line (the T1000-E has no barometer, so altitude comes from GPS until the X1).
 - [ ] M5: Bluetooth hot/cold.
@@ -42,7 +50,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - Claude as a model inside Android Studio's built-in chat (needs a pay-per-use API key).
 - Separate dog lane; LR2021 FLRC fast mode; custom firmware with self-expiring fast mode.
 - Dog-compass handheld; tape-measure antenna direction finding; UWB.
-- Lock-screen radar overlay; leash anchored to a spot.
+- Lock-screen radar overlay; Android Live Update chip; Stop button that needs unlocking; leash anchored to a spot.
 - Always-watch leash (`prototypes/watch-leash.html`); drag handle on the leash ring; the fun spring on the bezel unroll (`prototypes/unroll.html`); by-distance gate.
 
 ## Done

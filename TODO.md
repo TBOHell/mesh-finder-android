@@ -60,10 +60,15 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] Ping now on every node row and sheet: ring, 30 s timeout, 3 min cooldown arc, shake during cooldown, no buzz.
   - [ ] The way back to Calm: line plus notification until confirmed; after a swipe-away, notification hint and Calm first thing on next start.
   - [ ] Run the M3 acceptance tests (in the spec).
-- [ ] M4: Fog circle, breadcrumbs, altitude line (the T1000-E has no barometer, so altitude comes from GPS until the X1).
+- [ ] M4: Fog circle, breadcrumbs. (The altitude line moved to M7: heights come from the terrain data.)
 - [ ] M5: Bluetooth hot/cold.
 - [ ] M6 (order to decide): "Your radio" field-kit settings inside Mesh Finder: region, speed preset, channels by QR code. Risky changes use a deliberate gesture plus automatic restore if the radio does not check back in within about a minute. Owner decision 2026-12-01: field kit only, no full Meshtastic parity, no fork; Wi-Fi/MQTT/display/modules stay out.
-- [ ] M7 (order to decide, being defined): offline terrain. Elevation data packed inside the app install (never a separate download: you need it most when you can't download). Topo contour lines, elevation only; roads and buildings left out (they change, and cost storage). Owner, 2026-12-01.
+- [ ] M7: offline terrain. Spec: `docs/milestone-7.md` (defined 2026-12-01). Build order to decide.
+  - [ ] Build the Wisconsin region pack (30 m heights) and report its real size to the owner before integrating.
+  - [ ] Topo lines in the map view (adaptive interval, index lines, a few labels), coverage edge hatched "no terrain data".
+  - [ ] Heights: your elevation on the You sheet; "+40 m" relative heights on node rows and sheets; approximate, none outside coverage.
+  - [ ] Safeguards: checksums on first start, finder works without the pack, never buzzes.
+  - [ ] Run the M7 acceptance tests (in the spec).
 
 ## When the MeshTracker X1 arrives (later, owner 2026-12-01)
 
@@ -72,6 +77,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 ## Parked
 
+- Terrain extras: faint topo lines behind the radar, hillshading, more region packs (CO/UT/MT) in later app versions.
 - "Mesh Finder Lab": a second build of the same project (not a fork) for untested and backburner ideas, way later, once the main app is where the owner likes it. First candidate inside it: a simplified chat test. Full Meshtastic settings parity also only ever goes there.
 - Things nearby (owner likes it; on hold 2026-12-01 to focus on the milestones): plain Bluetooth beacons with fixed IDs on keys and packs, warmer/colder, reusing M5. Candidates: Minew E8 (keys), Blue Charm BC04P, RuuviTag Pro 2in1 (packs). Never AirTag/Pebblebee/Find Hub.
 - Claude as a model inside Android Studio's built-in chat (needs a pay-per-use API key).

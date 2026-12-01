@@ -151,8 +151,8 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 /* Following line: slide to release; calm summary + undo */
 .followbox{min-height:84px;margin-top:8px;display:flex;flex-direction:column;justify-content:center}
 .followbox [hidden]{display:none!important}
-.slide{position:relative;height:52px;border-radius:99px;border:1px solid var(--line);background:var(--card);overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.slide .fill{position:absolute;left:0;top:0;bottom:0;width:0;opacity:.22}
+.slide{position:relative;height:52px;border-radius:99px;border:1px solid var(--line);background:var(--card);overflow:visible;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.slide .lead{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}   /* the lead: stretches as you slide, snaps when let go past 88% */
 .slide .knob{position:absolute;top:3px;left:3px;width:44px;height:44px;border-radius:50%;background:var(--frame,var(--bg));border:1px solid var(--line);display:grid;place-items:center;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.15);touch-action:none}
 .slide .knob i{width:16px;height:16px;border-radius:50%}
 .slide .txt{position:absolute;left:58px;right:40px;top:0;bottom:0;display:flex;align-items:center;gap:8px;font-size:16px;white-space:nowrap;overflow:hidden}
@@ -222,9 +222,9 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
   <div id="instBox"><canvas id="inst" role="img" aria-label="Compass bezel around a radar. Hold the ring to enlarge it, or hold the middle to unroll it into the map."></canvas></div>
   <div id="followBox" class="followbox">
     <div id="slide" class="slide" tabindex="0" role="slider" aria-label="Slide to stop following" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
-      <div class="fill"></div>
       <div class="txt"><b id="slName"></b><span id="slDist" class="d"></span></div>
       <div class="chev" aria-hidden="true">›››</div>
+      <svg class="lead" aria-hidden="true"><defs><linearGradient id="leadWhite" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><path class="ln" fill="none" stroke-linecap="round"/><path class="wh" fill="none" stroke-linecap="round" stroke="url(#leadWhite)"/></svg>
       <div class="knob"><i></i></div>
     </div>
     <div id="readLine" class="tline" hidden><p id="targetName"><span>Tap a node to follow it</span></p><span id="dist" class="tdist">—</span></div>
@@ -266,11 +266,13 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
   <p id="followInfo" class="hint left">Nobody yet. Tap a name in the notebook to follow it.</p>
   <div id="extra" class="hint left"></div>
 
+  <div id="releaseBox" hidden><!-- parked with the bead mode (lead snap, 2026-12-01); shown again if BEAD_RELEASE is turned on -->
   <h4 class="msec">Letting go</h4>
   <div class="seg" id="releaseMode" role="group" aria-label="How to stop following">
     <button type="button" data-v="slide" aria-pressed="true">Slide (default)</button><button type="button" data-v="bead" aria-pressed="false">Pull the bead</button>
   </div>
   <p id="releaseHint" class="hint left"></p>
+  </div>
 
   <h4 class="msec">Leash alert</h4>
   <div class="seg" id="exitBuzzes" role="group" aria-label="Long buzzes when the followed node goes past the leash">
@@ -490,13 +492,15 @@ const state = { nodes: new Map(), groups: [], activeGroup: 'all', target: null, 
 let demoTimer = null;
 /* ---------- Settings: tracking gate + radar range (saved separately so Demo can't lose them) ---------- */
 const SKEY = 'meshfinder.settings';
+/* Lead snap (docs/lead-snap.md): the bead way of letting go is parked, not deleted. true brings back its menu and gesture. */
+const BEAD_RELEASE = false;
 const LEASH_STOPS = [0, 160.934, 402.336, 804.672, 1609.344, 3218.688];   /* off, 0.1, 0.25, 0.5, 1, 2 mi */
 const RANGE_STOPS = [0, 160.934, 402.336, 804.672, 1609.344, 3218.688, 8046.72]; // 0 = auto; then 0.1, 0.25, 0.5, 1, 2, 5 mi
 function cleanSettings(o) {
   o = o && typeof o === 'object' ? o : {};
   const num = (v, lo, hi, d, step) => { if (v === null || v === undefined || (typeof v === 'string' && !v.trim()) || typeof v === 'boolean') return d; v = Number(v); if (!Number.isFinite(v)) return d; v = Math.min(hi, Math.max(lo, v)); return step ? Math.round(v / step) * step : v; };
   return { gateMode: 'fixed' /* by-distance gate parked */, gateDeg: num(o.gateDeg, 4, 40, 10, 1), corridorFt: num(o.corridorFt, 50, 1000, 200, 25),
-    rangeIdx: num(o.rangeIdx, 0, RANGE_STOPS.length - 1, 0, 1), rangeBuzz: true, exitBuzzes: num(o.exitBuzzes, 0, 3, 1, 1), releaseMode: o.releaseMode === 'bead' ? 'bead' : 'slide',
+    rangeIdx: num(o.rangeIdx, 0, RANGE_STOPS.length - 1, 0, 1), rangeBuzz: true, exitBuzzes: num(o.exitBuzzes, 0, 3, 1, 1), releaseMode: BEAD_RELEASE && o.releaseMode === 'bead' ? 'bead' : 'slide',   /* lead snap: the slide is the only way; a saved 'bead' acts as the slide */
     unrollStyle: 'bend', unrollFade: true, spring: 0 /* spring parked for now: always settles smoothly, no bounce */, unrollMs: o.v === 2 ? num(o.unrollMs, 150, 650, 400, 50) : 400, coordFmt: ['dd', 'ddm', 'dms', 'mgrs'].includes(o.coordFmt) ? o.coordFmt : 'dd', v: 2 };
 }
 state.settings = (() => { try { return cleanSettings(JSON.parse(localStorage.getItem(SKEY) || 'null')); } catch (e) { return cleanSettings(); } })();
@@ -1872,10 +1876,10 @@ function renderFollowBox(t, now) {
   $('tsub').hidden = !t;
   $('calmBox').hidden = !!t;
   if (t && slideMode) {
-    if (slideUI.for !== t.num) { slideUI.for = t.num; slideUI.set(0, false); }
     const c = nodeColor(t);
+    slideUI.color = c; slideUI.knobDot.style.background = c;
+    if (slideUI.for !== t.num) { slideUI.for = t.num; slideUI.reset(); }   /* a fresh, thick lead for every follow (and after Undo) */
     $('slName').textContent = nodeName(t); $('slDist').textContent = $('dist').textContent;
-    slideUI.knobDot.style.background = c; slideUI.fill.style.background = c;
     $('slide').setAttribute('aria-label', 'Slide right to stop following ' + nodeName(t));
   }
   if (!t) {
@@ -1907,31 +1911,92 @@ function undoStop() {
   const num = calm.last; calm.last = null; calm.until = 0; clearTimeout(calm.undoT);
   setTarget(num);
 }
-const slideUI = { el: $('slide'), knob: $('slide').querySelector('.knob'), knobDot: $('slide').querySelector('.knob i'), fill: $('slide').querySelector('.fill'), txt: $('slide').querySelector('.txt'), drag: null, for: null, kp: 0,
+/* The slide is a lead in the node's color (docs/lead-snap.md, owner's picks 2026-12-01). It thins as you slide;
+   past 60% it pulls back (resistance); from 78% a pale streak shows where it will break; let go past 88% and it snaps
+   (kickback 0.75x), then stopFollowing. Let go earlier and it springs back. No vibration: the snap is UI, not tracking. */
+const LEAD = { BREAK: 0.88, RESIST_FROM: 0.6, RESIST_SPAN: 0.55, RESIST_K: 1.6, THICK_MIN: 1.5, THICK_ADD: 20.5, THICK_POW: 1.8,
+  WHITE_FROM: 0.78, WHITE_CORE: 0.55, WHITE_AT: 0.62, WHITE_HOLD: 0.6, WHITE_ARMED: 0.95, SNAP: 0.75, BACK_MS: 380 };
+const ease = { outCubic: k => 1 - (1 - k) ** 3, outElastic: k => k === 1 ? 1 : 1 - 2 ** (-9 * k) * Math.cos(k * 7), backOut: (t, c) => { t -= 1; return 1 + t * t * ((c + 1) * t + c); } };
+const slideUI = { el: $('slide'), knob: $('slide').querySelector('.knob'), knobDot: $('slide').querySelector('.knob i'), txt: $('slide').querySelector('.txt'),
+  svg: $('slide').querySelector('.lead'), ln: $('slide').querySelector('.lead .ln'), wh: $('slide').querySelector('.lead .wh'), grad: $('leadWhite'),
+  drag: null, for: null, kp: 0, x: 0, anim: 0, snapping: false, color: '#888',
   max() { return Math.max(1, this.el.clientWidth - this.knob.offsetWidth - 6); },
-  set(x, anim) {
-    const m = this.max(); x = Math.max(0, Math.min(m, x)); const p = x / m;
-    const tr = anim && !reduceMotion ? 'transform .25s cubic-bezier(.2,.8,.2,1), width .25s cubic-bezier(.2,.8,.2,1)' : 'none';
-    this.knob.style.transition = this.fill.style.transition = tr;
-    this.knob.style.transform = `translateX(${x}px)`; this.fill.style.width = (x + this.knob.offsetWidth / 2 + 3) + 'px';
+  /* finger travel -> knob position: 1:1 up to 60%, then the lead pulls back (reaches 100% at 115% of the track) */
+  pull(raw) {
+    const m = this.max(), u = raw / m; if (u <= LEAD.RESIST_FROM) return Math.max(0, raw);
+    const t = Math.min(1, (u - LEAD.RESIST_FROM) / LEAD.RESIST_SPAN), k = LEAD.RESIST_K;
+    return m * (LEAD.RESIST_FROM + (1 - LEAD.RESIST_FROM) * (1 - Math.exp(-k * t)) / (1 - Math.exp(-k)));
+  },
+  draw() {
+    const m = this.max(), x = this.x, p = Math.max(0, Math.min(1, x / m));
+    this.knob.style.transform = `translateX(${x}px)`;
     this.txt.style.opacity = String(1 - p * 0.85); this.el.setAttribute('aria-valuenow', String(Math.round(p * 100)));
-    return p;
+    if (this.snapping) return;
+    const ax = this.knob.offsetLeft + this.knob.offsetWidth / 2, cy = this.knob.offsetTop + this.knob.offsetHeight / 2, kx = ax + x;
+    const th = LEAD.THICK_MIN + LEAD.THICK_ADD * (1 - p ** LEAD.THICK_POW), d = kx - ax > 2 ? `M${ax} ${cy} L${kx} ${cy}` : '';
+    this.ln.setAttribute('d', d); this.ln.setAttribute('stroke-width', th.toFixed(2)); this.ln.setAttribute('stroke', this.color); this.ln.setAttribute('opacity', '1');
+    const g = this.grad; g.setAttribute('x1', ax); g.setAttribute('x2', kx); g.setAttribute('y1', cy); g.setAttribute('y2', cy);
+    const wo = this.drag ? Math.max(0, Math.min(1, (p - LEAD.WHITE_FROM) / (LEAD.BREAK - LEAD.WHITE_FROM))) : 0;   /* stress whitening, only while held */
+    this.wh.setAttribute('d', d); this.wh.setAttribute('stroke-width', (th * LEAD.WHITE_CORE).toFixed(2));
+    this.wh.setAttribute('opacity', (wo * (p >= LEAD.BREAK ? LEAD.WHITE_ARMED : LEAD.WHITE_HOLD)).toFixed(2));
+  },
+  set(x, anim) {   /* anim: spring back with an elastic settle; otherwise jump */
+    cancelAnimationFrame(this.anim);
+    const to = Math.max(0, Math.min(this.max(), x));
+    if (!anim || reduceMotion) { this.x = to; this.draw(); return to / this.max(); }
+    this.tween(to, LEAD.BACK_MS, to === 0 ? ease.outElastic : ease.outCubic);
+    return to / this.max();
+  },
+  tween(to, ms, ez, cb) {
+    cancelAnimationFrame(this.anim);
+    if (reduceMotion) { this.x = to; this.draw(); if (cb) cb(); return; }
+    const f0 = this.x, t0 = performance.now();
+    const f = now => { const k = Math.min(1, (now - t0) / ms); this.x = f0 + (to - f0) * ez(k); this.draw(); if (k < 1) this.anim = requestAnimationFrame(f); else if (cb) cb(); };
+    this.anim = requestAnimationFrame(f);
+  },
+  reset() { cancelAnimationFrame(this.anim); this.snapping = false; this.el.style.transform = ''; this.svg.querySelectorAll('.piece').forEach(e => e.remove()); this.drag = null; this.kp = 0; this.x = 0; this.draw(); },
+  /* the break: pieces recoil to the anchor and into the knob, the knob lurches past the end, the slide jolts; then let go */
+  snap() {
+    if (this.snapping) return;
+    const m = this.max(), S = LEAD.SNAP, dur = 480 * (0.7 + 0.3 * S);
+    let gone = false; const done = () => { if (!gone) { gone = true; stopFollowing('slide'); } };
+    this.snapping = true; this.ln.setAttribute('d', ''); this.wh.setAttribute('d', '');
+    if (reduceMotion) { this.x = m; this.draw(); done(); return; }
+    setTimeout(done, dur + 260);   /* on its own timer: the animation only shows it (frames can stall, the let-go must not) */
+    const ax = this.knob.offsetLeft + this.knob.offsetWidth / 2, cy = this.knob.offsetTop + this.knob.offsetHeight / 2;
+    const bp = ax + this.x * LEAD.WHITE_AT, x0 = this.x, t0 = performance.now();
+    const mk = () => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('class', 'piece'); e.setAttribute('fill', 'none'); e.setAttribute('stroke-linecap', 'round'); e.setAttribute('stroke', this.color); this.svg.appendChild(e); return e; };
+    const L = mk(), R = mk();
+    const f = now => {
+      const k = Math.min(1, (now - t0) / dur), e = ease.backOut(k, 1.7 * S), thk = 3 * (1 + e * 0.9);
+      const kick = Math.sin(Math.min(1, k * 1.6) * Math.PI) * 14 * S * (1 - k * 0.6);
+      this.x = Math.min(m + 14 * S, Math.max(x0, m) + kick * (k < 0.6 ? 1 : 0.6)); this.draw();
+      this.el.style.transform = `translateX(${(Math.sin(k * Math.PI * 3) * 3 * S * (1 - k)).toFixed(2)}px)`;
+      const kxNow = ax + this.x, lx = bp - (bp - ax) * e, rx = bp + (kxNow - bp) * e;
+      L.setAttribute('d', `M${ax} ${cy} L${Math.max(ax, lx)} ${cy + (1 - k) * 2 * S}`);
+      R.setAttribute('d', `M${Math.min(rx, kxNow)} ${cy - (1 - k) * 2 * S} L${kxNow} ${cy}`);
+      for (const z of [L, R]) { z.setAttribute('stroke-width', thk.toFixed(2)); z.setAttribute('opacity', String(Math.max(0, 1 - k * 1.05))); }
+      if (k < 1) this.anim = requestAnimationFrame(f);
+      else { L.remove(); R.remove(); this.el.style.transform = ''; this.tween(m, 260, ease.outElastic); }
+    };
+    this.anim = requestAnimationFrame(f);
   } };
 gesture(slideUI.knob, { final: true, drag: { axis: 'x', slop: 0,
-  start() { slideUI.drag = { p: 0 }; },
-  move(c, dx) { if (slideUI.drag) slideUI.drag.p = slideUI.set(dx, false); },
+  start() { if (slideUI.snapping) return; cancelAnimationFrame(slideUI.anim); slideUI.drag = { p: 0, b: slideUI.x }; slideUI.draw(); },
+  move(c, dx) { if (slideUI.drag) slideUI.drag.p = slideUI.set(slideUI.pull(slideUI.drag.b + dx), false); },
   end(c, dx, dy, vx, vy, cancel) { if (cancel) { slideUI.drag = null; slideUI.set(0, true); } else slideEnd(); } } });
 function slideEnd() {
   const d = slideUI.drag; slideUI.drag = null; if (!d) return;
-  if (d.p >= 0.88) { slideUI.set(slideUI.max(), true); setTimeout(() => stopFollowing('slide'), reduceMotion ? 0 : 160); }
+  if (d.p >= LEAD.BREAK) slideUI.snap();
   else { if (d.p > 0.04) log('Slide let go early: still following'); slideUI.set(0, true); }
 }
 slideUI.el.addEventListener('keydown', e => {
-  if (e.key === 'ArrowRight') { e.preventDefault(); slideUI.kp = Math.min(1, slideUI.kp + 0.25); slideUI.set(slideUI.kp * slideUI.max(), true); if (slideUI.kp >= 1) { slideUI.kp = 0; setTimeout(() => stopFollowing('slide'), 200); } }
+  if (slideUI.snapping) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); slideUI.kp = Math.min(1, slideUI.kp + 0.25); if (slideUI.kp >= 1) { slideUI.kp = 0; slideUI.x = slideUI.max(); slideUI.draw(); slideUI.snap(); } else slideUI.tween(slideUI.kp * slideUI.max(), 200, ease.outCubic); }
   if (e.key === 'ArrowLeft' || e.key === 'Escape') { slideUI.kp = 0; slideUI.set(0, true); }
 });
-slideUI.el.addEventListener('blur', () => { if (slideUI.kp) { slideUI.kp = 0; slideUI.set(0, true); } });
-window.addEventListener('resize', () => { if (!slideUI.drag) slideUI.set(0, false); });
+slideUI.el.addEventListener('blur', () => { if (slideUI.kp && !slideUI.snapping) { slideUI.kp = 0; slideUI.set(0, true); } });
+window.addEventListener('resize', () => { if (!slideUI.drag && !slideUI.snapping) slideUI.set(0, false); });
 $('undoBtn').onclick = undoStop;
 
 /* ---------- Text readouts ---------- */
@@ -2360,6 +2425,7 @@ menu.el.querySelector('.sh-close').onclick = () => closeSheet();
 
 /* ---------- Settings controls (the menu sheet goes see-through while you adjust, so you can watch the compass) ---------- */
 function syncSettingsUI() {
+  $('releaseBox').hidden = !BEAD_RELEASE;
   $('releaseMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === state.settings.releaseMode)));
   $('releaseHint').textContent = state.settings.releaseMode === 'bead'
     ? 'Drag the followed node\u2019s bead off the compass ring to stop following. Drop it back on the compass and it snaps home.'

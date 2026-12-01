@@ -11,7 +11,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [x] Lead snap indicator picked (2026-12-01): stress whitening only. Spec written: `docs/lead-snap.md`, feel reference `prototypes/lead-snap.html`.
 
 - [x] Define M2: tracking while the phone is locked (2026-12-01, `docs/milestone-2.md`).
-- [ ] Define M3: dog presets (Calm / Follow / Hunt), Ping now.
+- [x] Define M3: your tracker, fast when it counts (2026-12-01, `docs/milestone-3.md`).
 - [ ] Define M4: fog circle, breadcrumbs, altitude.
 - [ ] Define M5: Bluetooth hot/cold.
 - [ ] Rewrite-from-scratch review of v31-v36.
@@ -52,7 +52,14 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] Notification: collapsed plain line; expanded leash bar in the node's color with the node's dot; past-leash, gone-quiet, no-leash, radio-lost states; silent; no Stop button. Try Android 16 progress style first, bitmap layout as fallback.
   - [ ] Run the M2 acceptance tests (in the spec), including 1 h battery drop.
 - [ ] Lead snap (after M2): build `docs/lead-snap.md`. Stretch-and-snap replaces the fill; kickback snap on release; resistance past 60%; stress whitening past 78%; bead option removed from the menu (code kept behind a flag); check whitening on light node colors.
-- [ ] M3: dog tag speed control. Being defined in the design studio. Includes "Adopt a tracker" (owner, 2026-12-01): a guided flow inside Mesh Finder that connects to the tag over Bluetooth, makes it trust your radio, sets it up as a tracker, and proves remote control works, so the Meshtastic app is not needed. Also presets, Ping now, and the way back to Calm.
+- [ ] M3: your tracker, fast when it counts. Spec: `docs/milestone-3.md` (defined 2026-12-01). Build after M2 and the lead snap.
+  - [ ] Protobuf encoder for MeshPacket, Data, AdminMessage, position request (hand-written, single file) with round-trip tests.
+  - [ ] Adopt a tracker: find, pair, set up (save original settings first), handshake; "your tracker" mark only after the handshake; Release tracker restores.
+  - [ ] Two speeds: Hunt on follow, Calm on unfollow, each confirmed by reading back, retry every 30 s.
+  - [ ] Breathing dot and "Hunt" on the row for your trackers; static ring under reduce motion; tracker battery shown.
+  - [ ] Ping now on every node row and sheet: ring, 30 s timeout, 3 min cooldown arc, shake during cooldown, no buzz.
+  - [ ] The way back to Calm: line plus notification until confirmed; after a swipe-away, notification hint and Calm first thing on next start.
+  - [ ] Run the M3 acceptance tests (in the spec).
 - [ ] M4: Fog circle, breadcrumbs, altitude line (the T1000-E has no barometer, so altitude comes from GPS until the X1).
 - [ ] M5: Bluetooth hot/cold.
 - [ ] M6 (order to decide): "Your radio" field-kit settings inside Mesh Finder: region, speed preset, channels by QR code. Risky changes use a deliberate gesture plus automatic restore if the radio does not check back in within about a minute. Owner decision 2026-12-01: field kit only, no full Meshtastic parity, no fork; Wi-Fi/MQTT/display/modules stay out.

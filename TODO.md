@@ -7,7 +7,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 ## Now: define the next milestones (design studio)
 
 - [x] Lead snap direction decided (2026-12-01): stretch-and-snap (B) becomes the default and only way to stop following; snaps only when you let go past the threshold, so you can hold the strain. The bead mode is removed as an option (parked).
-- [ ] Pick the lead snap feel (clean, whip, kickback or pop; strain cues; snap strength), then write the small spec for Claude Code (after M2).
+- [x] Lead snap feel picked (2026-12-01): kickback snap (B3) at 0.75x strength, strain wobble off, resistance on past 60%, lead starts thicker (about 22 px) so the thinning is obvious.
+- [ ] Pick the "let go now" indicator (notch, stress whitening, label, or all three), then write the small spec for Claude Code (after M2).
 
 - [x] Define M2: tracking while the phone is locked (2026-12-01, `docs/milestone-2.md`).
 - [ ] Define M3: dog presets (Calm / Follow / Hunt), Ping now.

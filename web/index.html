@@ -1178,7 +1178,9 @@ function buzz(pattern, urgent) {
   if (urgent) inst.urgentUntil = t + [].concat(pattern).reduce((a, b) => a + b, 0);
   else if (t - (inst.lastBuzz || 0) < 250) return;
   inst.lastBuzz = t;
-  try { navigator.vibrate && navigator.vibrate(pattern); } catch (e) {}
+  /* in the app: native, so a buzz never waits for a first tap after a restart; in Chrome: the web API */
+  if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) Capacitor.nativePromise('Buzz', 'play', { pattern: [].concat(pattern) }).catch(() => { try { navigator.vibrate(pattern); } catch (e) {} });
+  else try { navigator.vibrate && navigator.vibrate(pattern); } catch (e) {}
 }
 function ripple(ctx, x, y, r, color, num, tNow, reach) {
   const t0 = pulses.get(num); if (t0 == null) return;
@@ -1888,10 +1890,16 @@ function el(tag, props, ...kids) {
   for (const c of kids) if (c != null) e.append(c);
   return e;
 }
+/* the phone's status bar height (0 in a browser tab): in the app the page runs under it, edge to edge */
+function safeTop() {
+  const d = safeTop.el || (safeTop.el = Object.assign(document.createElement('div'), { ariaHidden: 'true' }));
+  if (!d.isConnected) { d.style.cssText = 'position:fixed;top:0;left:0;width:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px)'; document.body.append(d); }
+  return parseFloat(getComputedStyle(d).paddingTop) || 0;
+}
 function placeSheet() {
   const r = $('nbBox').getBoundingClientRect(), t = $('tabs').getBoundingClientRect();
   const left = Math.max(6, r.left - 4), width = Math.min(window.innerWidth - 12, r.width + 8);
-  const top = 8, behindTabs = t.top > 220 && t.top < window.innerHeight - 30;
+  const top = 8 + safeTop(), behindTabs = t.top > 220 && t.top < window.innerHeight - 30;
   /* the sheet lives in a box that ends at the top of the tab row, so it seems to come out from behind the tabs */
   const bottom = behindTabs ? window.innerHeight - t.top - 4 : 0;
   Object.assign(sheet.clip.style, { left: left + 'px', width: width + 'px', top: top + 'px', bottom: bottom + 'px' });

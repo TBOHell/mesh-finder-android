@@ -35,7 +35,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] v35: no status mark on the menu button (bars, then a dot, both felt crowded). The active tab's status stripe flashes amber while looking/connecting/syncing, steady green when connected, grey when off; dimmed instead of flashing under reduce-motion.
   - [x] v35: no orange focus ring after touch (closing a sheet handed focus back to the menu button); rings still show for keyboard users.
   - [x] Try v35 on the phone, then commit and push.
-  - [ ] The menu sheet's top slides under the phone's status bar in the app (edge-to-edge WebView). Respect the safe area.
+  - [x] v36: sheets (menu, You, node, group) start below the phone's status bar in the app (safe area; no change in a browser tab).
+  - [x] v36: native buzzes in the app (BuzzPlugin, Android waveform, usage ALARM). The WebView's navigator.vibrate is ignored until the first tap after a restart, so a leash alert after a restart could stay silent. Chrome still uses navigator.vibrate. Tested: buzzes reach the motor with no tap after a fresh start. Owner decision: keep buzzes on in silent mode and Do Not Disturb.
   - [x] Install on the phone over USB and run the acceptance checklist (2026-11-30, Pixel 8a; results below).
   - Acceptance results:
     - [x] Installs and opens to the v30 notebook; Demo works; compass and phone GPS work; screen stays awake.

@@ -88,6 +88,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
     - [x] Radio back on (2026-12-01): Live again by itself; the line went back to "heard 2 min ago" with no "no radio".
   - [ ] Run the M3 acceptance tests (in the spec).
 - [ ] M4: the direction arc. Spec: `docs/milestone-4.md` (defined 2026-12-01). Build 4th: after M3.
+  - [ ] Part 0 first (added 2026-12-01): old (over 10 min) and out-of-view nodes show only their bezel bead; no radar dot, trail or edge pin; auto range fits fresh nodes only, ceiling 3 mi (never below leash x 1.08); followed node keeps its hollow dot when old and in range; edge pins parked behind a flag.
   - [ ] Spread from fix age, speed (3 m/s your trackers, 1.5 m/s others) and distance; followed node only; nothing under 1 degree.
   - [ ] Band only (Overflow parked); only inside 200 m, fading in from 250 m; damped; information only.
   - [ ] Map view: same spread on the heading tape, or dial only if it clutters (show the owner).
@@ -139,6 +140,7 @@ Every parked idea comes back in the Mesh Finder Lab build eventually (owner, 202
 - Pull the bead off the bezel, with a node-colored thread that thins before it snaps (owner loves it; removed as an option 2026-12-01, kept for later).
 - Beacon motion alerts ("your pack is being moved"), must follow visible-means-armed.
 - Companion messaging app (owner idea, tabled 2026-12-01 for later): one inbox with tabs for texts, Meshtastic, Discord and more. Starting leanings, not decided: a separate app that shares Mesh Finder's radio link (only one app can hold the radio's Bluetooth at a time); texts and Discord through a notification mirror (no logins, offline, no history). Known walls: Discord bans self-bots on personal accounts; reading SMS needs the app to be the default SMS app. Beeper is the existing online version to compare against.
+- Edge pins with chevrons for off-view nodes (removed by M4 part 0, 2026-12-01; code behind a flag).
 - Radio sheet extras (M6, parked 2026-12-01): hop limit and transmit power; "Ask each time" and "Match Meshtastic" QR behaviors; hold-a-plate and lever gestures for applying; writing the channel link to an NFC tag.
 - Always-watch leash (`prototypes/watch-leash.html`); drag handle on the leash ring; the fun spring on the bezel unroll (`prototypes/unroll.html`); by-distance gate.
 

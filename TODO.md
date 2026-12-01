@@ -7,7 +7,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [x] Commit this starter kit to the `mesh-finder-android` repo and push.
 - [x] Clone the repo on the Steam Deck (2026-11-30, at ~/AndroidStudioProjects/mesh-finder-android). Opening in Android Studio is milestone 1 step 1.
 - [x] Install the Claude Code plugin in Android Studio and test it (select lines, ask about them).
-- [ ] Phone: turn on USB debugging; get a USB-C hub for the Steam Deck.
+- [x] Phone: turn on USB debugging (Pixel 8a, installs over USB since 2026-11-30).
+- [ ] Get a USB-C hub for the Steam Deck (charge while the phone is plugged in).
 - [x] Confirm the approach: hybrid Capacitor chosen (2026-11-30). App id `io.github.tbohell.meshfinder`, app name `Mesh Finder`.
 - [ ] Milestone 1 (see `docs/milestone-1.md`).
   - [x] Install Node.js 26 LTS on the Deck (in ~/.local, no system changes).
@@ -62,6 +63,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [ ] Sketch a collar mount that covers or shields the X1's button.
 
 ## Next milestones
+
+- [ ] Before sharing the app with friends: remove the INTERNET permission Capacitor adds by default (offline-only rule; nothing uses it). Check the app still loads.
 
 - [ ] M2: tracking while the phone is locked (foreground service).
 - [ ] M3: Calm / Follow / Hunt presets, Ping now, "still in Hunt" warning.

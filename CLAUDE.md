@@ -69,7 +69,7 @@ Hybrid: the existing web UI runs inside a Capacitor shell; small native pieces d
 
 | Path | What |
 |---|---|
-| `web/index.html` | The app UI, v30 (about 2000 lines, single file) |
+| `web/index.html` | The app UI (single file; see the latest `vNN` tag for the version) |
 | `docs/milestone-1.md` | The current milestone: spec and acceptance checklist |
 | `docs/dog-tracker-plan.md` | Hardware decisions and the dog-tracker plan (MeshTracker X1, presets) |
 | `docs/design-principles.md` | The owner's design principles, full version |

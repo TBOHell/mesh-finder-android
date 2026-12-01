@@ -12,7 +12,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 - [x] Define M2: tracking while the phone is locked (2026-12-01, `docs/milestone-2.md`).
 - [x] Define M3: your tracker, fast when it counts (2026-12-01, `docs/milestone-3.md`).
-- [ ] Define M4: the direction arc on the bezel (being explored, 2026-12-01). Fog circle and breadcrumbs shelved: today's fading trail and dot stay.
+- [x] Define M4: the direction arc (2026-12-01, `docs/milestone-4.md`). Band (default) and Overflow, selectable.
 - [ ] Define M5: Bluetooth hot/cold.
 - [ ] Rewrite-from-scratch review of v31-v36.
 
@@ -60,7 +60,12 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] Ping now on every node row and sheet: ring, 30 s timeout, 3 min cooldown arc, shake during cooldown, no buzz.
   - [ ] The way back to Calm: line plus notification until confirmed; after a swipe-away, notification hint and Calm first thing on next start.
   - [ ] Run the M3 acceptance tests (in the spec).
-- [ ] M4: direction arc on the bezel for the followed node (being defined). Owner keeps today's fading trail and fading dot: more readable on a small, shaking screen while moving.
+- [ ] M4: the direction arc. Spec: `docs/milestone-4.md` (defined 2026-12-01). Build order to decide.
+  - [ ] Spread from fix age, speed (3 m/s your trackers, 1.5 m/s others) and distance; followed node only; nothing under 1 degree.
+  - [ ] Band style (default) and Overflow style; information only, gate and buzzes unchanged.
+  - [ ] Menu setting: Direction arc: Band | Overflow.
+  - [ ] Map view: same spread on the heading tape, or dial only if it clutters (show the owner).
+  - [ ] Run the M4 acceptance tests (in the spec).
 - [ ] M5: Bluetooth hot/cold.
 - [ ] M6 (order to decide): "Your radio" field-kit settings inside Mesh Finder: region, speed preset, channels by QR code. Risky changes use a deliberate gesture plus automatic restore if the radio does not check back in within about a minute. Owner decision 2026-12-01: field kit only, no full Meshtastic parity, no fork; Wi-Fi/MQTT/display/modules stay out.
 - [ ] M7: offline terrain. Spec: `docs/milestone-7.md` (defined 2026-12-01). Build order to decide.

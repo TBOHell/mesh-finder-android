@@ -27,6 +27,10 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] Phone GPS works inside the WebView (fix about +-18 to 25 m). No geolocation plugin needed so far.
   - [x] v33: tap the radar centre for a "You" sheet: position, accuracy, fix age, source, Copy coordinates. Tested on the Pixel 8a; fits 360/390/412 widths.
   - [ ] Keep-awake: check the screen stays on while tracking in the app (WebView wake lock may not work; plugin is installed).
+  - [x] v34 (built, on the phone): coordinate formats in Menu -> Coordinates (decimal, deg min, deg min sec, MGRS/USNG); the You sheet and Copy use the choice. MGRS checked against an independent method to under 1 mm.
+  - [x] v34: radio card at the top of the menu (status, name, Bluetooth signal, radio battery, nodes, last data, one Connect/Disconnect button, Demo as a link); signal-bar status icon on the menu button (green on, amber connecting/reconnecting with pulsing bars, grey off).
+  - [x] Test the v34 radio card while connected to the T1000-E (2026-11-30): works.
+  - [ ] The menu sheet's top slides under the phone's status bar in the app (edge-to-edge WebView). Respect the safe area.
   - [ ] Install on the phone over USB and run the acceptance checklist.
 
 ## Hardware bench tests (MeshTracker X1)

@@ -171,7 +171,24 @@ main>.nb{flex:1 1 auto;display:flex;flex-direction:column;min-height:150px;margi
 .menusq:active{transform:translateY(1px) scale(.96)}
 .menusq[aria-expanded=true]{background:var(--tab)}
 .menusq svg{display:block}
-.menusq .sdot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--status)}
+.sig{display:inline-flex;align-items:flex-end;gap:1.5px;height:10px}
+.sig i{display:block;width:2.5px;border-radius:1px;background:var(--status);opacity:.28}
+.sig i:nth-child(1){height:30%}.sig i:nth-child(2){height:55%}.sig i:nth-child(3){height:80%}.sig i:nth-child(4){height:100%}
+.sig[data-b="1"] i:nth-child(-n+1),.sig[data-b="2"] i:nth-child(-n+2),.sig[data-b="3"] i:nth-child(-n+3),.sig[data-b="4"] i{opacity:1}
+.sig.wait i{animation:sigwait 1.2s ease-in-out infinite}.sig.wait i:nth-child(2){animation-delay:.15s}.sig.wait i:nth-child(3){animation-delay:.3s}.sig.wait i:nth-child(4){animation-delay:.45s}
+@keyframes sigwait{0%,100%{opacity:.28}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.sig.wait i{animation:none;opacity:.6}}
+.menusq .sig{position:absolute;top:4px;right:4px}
+.sig.big{height:26px;gap:3px}.sig.big i{width:6px;border-radius:2px}
+.rcard{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--status);border-radius:14px;padding:12px;margin:6px 0 4px}
+.rc-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.rc-id{min-width:0;display:flex;flex-direction:column}
+.rc-id b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-state{font-size:13px;color:var(--status);font-weight:600}
+.rcard .stats{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 10px}
+.rcard .stats div{background:var(--bg)}
+button.linkbtn{background:none;border:none;color:var(--mute);text-decoration:underline;text-underline-offset:3px;min-height:40px}
+.stats .wide b{white-space:pre;line-height:1.3}
 .menusq:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .menubody .sh-head .pill{flex:none;max-width:45%}.menubody .sh-head h3{flex:0 1 auto}.menubody .sh-head .sh-close{margin-left:auto}
 .menubody .msec:first-of-type{margin-top:6px}
@@ -208,19 +225,25 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
   </div>
 
   <div id="nbBox" class="nb">
-    <div class="tabrow"><button id="btnMenu" type="button" class="menusq" aria-label="Menu" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg><i class="sdot" aria-hidden="true"></i></button><div id="tabs" class="tabs" role="tablist" aria-label="Groups"></div></div>
+    <div class="tabrow"><button id="btnMenu" type="button" class="menusq" aria-label="Menu" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg><span class="sig" id="btnSig" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button><div id="tabs" class="tabs" role="tablist" aria-label="Groups"></div></div>
     <div id="page" class="page" role="tabpanel"><div id="pin" class="pin"></div></div>
   </div>
 </main>
 <div id="menuHome" hidden><div id="menu" class="menubody" aria-label="Menu">
-  <div class="sh-head"><h3>Menu</h3><span id="status" class="pill">Not connected</span><button type="button" class="iconbtn sh-close" aria-label="Close menu">✕</button></div>
-  <h4 class="msec">Radio</h4>
-  <div class="stack">
-    <button id="btnConnect" class="primary">Connect radio</button>
-    <button id="btnDemo">Demo</button>
-  </div>
-  <p id="diag" class="diag"></p>
-  <p class="hint left">Disconnect the Meshtastic app from your radio before connecting here. The radio talks to one app at a time.</p>
+  <div class="sh-head"><h3>Menu</h3><button type="button" class="iconbtn sh-close" aria-label="Close menu">✕</button></div>
+  <section id="radioCard" class="rcard" aria-label="Radio">
+    <div class="rc-top">
+      <span class="sig big" id="rcSig" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <div class="rc-id"><b id="rcName">No radio</b><span id="status" class="rc-state" role="status">Not connected</span></div>
+    </div>
+    <div class="stats" id="rcStats"></div>
+    <div class="stack">
+      <button id="btnConnect" class="primary">Connect radio</button>
+      <button id="btnDemo" type="button" class="linkbtn">Try Demo instead</button>
+    </div>
+    <p id="diag" class="diag"></p>
+    <p id="rcHint" class="hint left">Disconnect the Meshtastic app from your radio before connecting here. The radio talks to one app at a time.</p>
+  </section>
   <div id="demoHead" class="hint left" hidden>
     <label for="headSlider">Pretend the phone is facing <b id="headVal">0° N</b></label>
     <input type="range" id="headSlider" min="0" max="359" step="1" value="0">
@@ -249,6 +272,12 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
     <label for="unrollMs"><span>Hold time</span><b id="unrollMsVal">400 ms</b></label>
     <input type="range" id="unrollMs" min="150" max="650" step="50" value="400">
   </div>
+
+  <h4 class="msec">Coordinates</h4>
+  <div class="seg" id="coordFmt" role="group" aria-label="Coordinate format">
+    <button type="button" data-v="dd" aria-pressed="true">Decimal</button><button type="button" data-v="ddm" aria-pressed="false">Deg Min</button><button type="button" data-v="dms" aria-pressed="false">D M S</button><button type="button" data-v="mgrs" aria-pressed="false">MGRS</button>
+  </div>
+  <p id="coordHint" class="hint left"></p>
 
   <h4 class="msec">Compass</h4>
   <p id="headingNote" class="hint left"></p>
@@ -387,7 +416,43 @@ const MF = (() => {
   function ageClass(s) { return !Number.isFinite(s) ? 'stale' : s < 120 ? 'fresh' : s < 600 ? 'warm' : 'stale'; }
   const DIRS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
   function cardinal(d) { return Number.isFinite(d) ? DIRS[Math.round((((d % 360) + 360) % 360) / 22.5) % 16] : '—'; }
-  return { pb, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal };
+  /* Coordinates in four formats. MGRS (= USNG) uses WGS84 UTM, with the Norway/Svalbard zone exceptions; it has no meaning past 84N / 80S. */
+  function utm(lat, lon) {
+    let zone = Math.floor((lon + 180) / 6) + 1; if (lon >= 180) zone = 60;
+    if (lat >= 56 && lat < 64 && lon >= 3 && lon < 12) zone = 32;
+    if (lat >= 72 && lat < 84) { if (lon >= 0 && lon < 9) zone = 31; else if (lon >= 9 && lon < 21) zone = 33; else if (lon >= 21 && lon < 33) zone = 35; else if (lon >= 33 && lon < 42) zone = 37; }
+    const a = 6378137, f = 1 / 298.257223563, e2 = f * (2 - f), ep2 = e2 / (1 - e2), k0 = 0.9996, D = Math.PI / 180;
+    const phi = lat * D, lam = lon * D, lam0 = ((zone - 1) * 6 - 180 + 3) * D;
+    const sin = Math.sin(phi), cos = Math.cos(phi), tan = Math.tan(phi);
+    const N = a / Math.sqrt(1 - e2 * sin * sin), T = tan * tan, C = ep2 * cos * cos, A = cos * (lam - lam0);
+    const e4 = e2 * e2, e6 = e4 * e2;
+    const M = a * ((1 - e2 / 4 - 3 * e4 / 64 - 5 * e6 / 256) * phi - (3 * e2 / 8 + 3 * e4 / 32 + 45 * e6 / 1024) * Math.sin(2 * phi)
+      + (15 * e4 / 256 + 45 * e6 / 1024) * Math.sin(4 * phi) - (35 * e6 / 3072) * Math.sin(6 * phi));
+    const E = k0 * N * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * A ** 5 / 120) + 500000;
+    let Nn = k0 * (M + N * tan * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * A ** 6 / 720));
+    if (lat < 0) Nn += 10000000;
+    return { zone, E, N: Nn };
+  }
+  function mgrs(lat, lon) {
+    if (!(lat >= -80 && lat <= 84)) return null;
+    const u = utm(lat, lon), band = 'CDEFGHJKLMNPQRSTUVWXX'[Math.floor((lat + 80) / 8)];
+    const cols = ['STUVWXYZ', 'ABCDEFGH', 'JKLMNPQR'][u.zone % 3], rows = 'ABCDEFGHJKLMNPQRSTUV';
+    const col = cols[Math.floor(u.E / 100000) - 1], row = rows[(Math.floor(u.N / 100000) + (u.zone % 2 ? 0 : 5)) % 20];
+    const pad = v => String(Math.floor(v % 100000)).padStart(5, '0');
+    return u.zone + band + ' ' + col + row + ' ' + pad(u.E) + ' ' + pad(u.N);
+  }
+  /* -> { lines: [shown, ...], copy: text for the clipboard } */
+  function fmtCoord(lat, lon, fmt) {
+    const hemi = (v, p, n) => v >= 0 ? p : n;
+    const dm = (v, w) => { const a = Math.abs(v); let d = Math.floor(a), m = Math.round((a - d) * 60 * 1000) / 1000; if (m >= 60) { d++; m = 0; } return String(d).padStart(w, '0') + '° ' + m.toFixed(3).padStart(6, '0') + "'"; };
+    const dms = (v, w) => { const a = Math.abs(v); let d = Math.floor(a), m = Math.floor((a - d) * 60), sec = Math.round(((a - d) * 60 - m) * 600) / 10; if (sec >= 60) { sec = 0; m++; } if (m >= 60) { m = 0; d++; } return String(d).padStart(w, '0') + '° ' + String(m).padStart(2, '0') + "' " + sec.toFixed(1).padStart(4, '0') + '"'; };
+    if (fmt === 'mgrs') { const g = mgrs(lat, lon); if (g) return { lines: [g], copy: g }; fmt = 'dd'; }
+    if (fmt === 'ddm') { const a = dm(lat, 2) + ' ' + hemi(lat, 'N', 'S'), b = dm(lon, 1) + ' ' + hemi(lon, 'E', 'W'); return { lines: [a, b], copy: a + ', ' + b }; }
+    if (fmt === 'dms') { const a = dms(lat, 2) + ' ' + hemi(lat, 'N', 'S'), b = dms(lon, 1) + ' ' + hemi(lon, 'E', 'W'); return { lines: [a, b], copy: a + ', ' + b }; }
+    const a = Math.abs(lat).toFixed(5) + '° ' + hemi(lat, 'N', 'S'), b = Math.abs(lon).toFixed(5) + '° ' + hemi(lon, 'E', 'W');
+    return { lines: [a + '  ' + b], copy: lat.toFixed(5) + ', ' + lon.toFixed(5) };
+  }
+  return { pb, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal, utm, mgrs, fmtCoord };
 })();
 if (typeof module !== 'undefined') module.exports = MF;
 </script>
@@ -420,7 +485,7 @@ function cleanSettings(o) {
   const num = (v, lo, hi, d, step) => { if (v === null || v === undefined || (typeof v === 'string' && !v.trim()) || typeof v === 'boolean') return d; v = Number(v); if (!Number.isFinite(v)) return d; v = Math.min(hi, Math.max(lo, v)); return step ? Math.round(v / step) * step : v; };
   return { gateMode: 'fixed' /* by-distance gate parked */, gateDeg: num(o.gateDeg, 4, 40, 10, 1), corridorFt: num(o.corridorFt, 50, 1000, 200, 25),
     rangeIdx: num(o.rangeIdx, 0, RANGE_STOPS.length - 1, 0, 1), rangeBuzz: true, exitBuzzes: num(o.exitBuzzes, 0, 3, 1, 1), releaseMode: o.releaseMode === 'bead' ? 'bead' : 'slide',
-    unrollStyle: 'bend', unrollFade: true, spring: 0 /* spring parked for now: always settles smoothly, no bounce */, unrollMs: o.v === 2 ? num(o.unrollMs, 150, 650, 400, 50) : 400, v: 2 };
+    unrollStyle: 'bend', unrollFade: true, spring: 0 /* spring parked for now: always settles smoothly, no bounce */, unrollMs: o.v === 2 ? num(o.unrollMs, 150, 650, 400, 50) : 400, coordFmt: ['dd', 'ddm', 'dms', 'mgrs'].includes(o.coordFmt) ? o.coordFmt : 'dd', v: 2 };
 }
 state.settings = (() => { try { return cleanSettings(JSON.parse(localStorage.getItem(SKEY) || 'null')); } catch (e) { return cleanSettings(); } })();
 function saveSettings() { try { localStorage.setItem(SKEY, JSON.stringify(state.settings)); } catch (e) {} }
@@ -434,7 +499,36 @@ function log(msg) {
   const el = $('log'), line = new Date().toLocaleTimeString() + '  ' + msg;
   el.textContent = (line + '\n' + el.textContent).split('\n').slice(0, 80).join('\n');
 }
-function setStatus(text, cls) { const s = $('status'); s.textContent = text; s.className = 'pill ' + (cls || ''); document.documentElement.style.setProperty('--status', cls === 'on' ? 'var(--fresh)' : cls === 'demo' ? 'var(--warm)' : 'var(--stale)'); }
+function setStatus(text, cls) {
+  if (!cls && /…$/.test(text)) cls = 'wait';                  /* Connecting… / Reconnecting (n/5)… */
+  state.link = cls || 'off';
+  const s = $('status'); s.textContent = text.replace(/^Connected: .*/, 'Connected'); s.className = 'rc-state ' + (cls || '');
+  document.documentElement.style.setProperty('--status', cls === 'on' ? 'var(--fresh)' : cls === 'demo' || cls === 'wait' ? 'var(--warm)' : 'var(--stale)');
+  refreshRadio();
+}
+/* signal bars from the Bluetooth link strength (dBm); no reading = full bars when connected, so the colour still says it */
+const sigBars = rssi => !Number.isFinite(rssi) ? 4 : rssi >= -60 ? 4 : rssi >= -70 ? 3 : rssi >= -80 ? 2 : rssi >= -90 ? 1 : 0;
+function refreshRadio() {
+  const link = state.link || 'off', on = link === 'on', demo = link === 'demo';
+  const bars = on ? sigBars(ble.rssi) : demo ? 4 : link === 'wait' ? 4 : 0;
+  for (const id of ['btnSig', 'rcSig']) { const g = $(id); if (!g) continue; g.dataset.b = String(bars); g.classList.toggle('wait', link === 'wait'); }
+  const mb = $('btnMenu'); if (mb) mb.setAttribute('aria-label', 'Menu. Radio: ' + $('status').textContent);
+  $('rcName').textContent = demo ? 'Demo radio' : ble.name || (state.mode === 'radio' ? 'Radio' : 'No radio');
+  const box = $('rcStats'); if (!box) return;
+  const me = state.myNum != null ? state.nodes.get(state.myNum) : null, now = Date.now();
+  const count = [...state.nodes.keys()].filter(k => k !== state.myNum).length;
+  const live = on || link === 'wait';
+  const sigTxt = on && Number.isFinite(ble.rssi) ? ble.rssi + ' dBm' : on ? (NATIVE ? 'reading…' : 'n/a in Chrome') : '—';
+  const batt = me && Number.isFinite(me.batt) ? (me.batt > 100 ? 'plugged in' : Math.round(me.batt) + '%') : '—';
+  const rx = live && ble.lastRx ? (now - ble.lastRx) / 1000 : NaN;
+  box.textContent = '';
+  for (const [k, v, cls] of [['Bluetooth signal', sigTxt], ['Radio battery', live ? batt : '—'], ['Nodes known', String(count)], ['Last data', live ? MF.fmtAge(rx) : '—', live ? MF.ageClass(rx) : '']]) {
+    const b = el('b', { text: v }); if (cls) b.className = cls;
+    box.append(el('div', {}, el('small', { text: k }), b));
+  }
+  box.hidden = link === 'off' && !count;
+  $('rcHint').hidden = on || demo;
+}
 
 function getNode(num) {
   num = num >>> 0;
@@ -587,7 +681,7 @@ const TO_RADIO = 'f75c76d2-129e-4dad-a1dd-7866124401e7';
 const FROM_RADIO = '2c55e69e-4993-11ed-b878-0242ac120002';
 const FROM_NUM = 'ed9da18c-a800-4f66-a670-aa7547e34453';
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
-const ble = { device: null, id: null, name: '', to: null, from: null, num: null, draining: false, again: false, poll: null, wantDisconnect: false, retries: 0, retryTimer: null, retrying: false };
+const ble = { device: null, id: null, name: '', to: null, from: null, num: null, draining: false, again: false, poll: null, wantDisconnect: false, retries: 0, retryTimer: null, retrying: false, rssi: NaN, lastRx: 0 };
 const NO_RADIO_HINT = 'No radio found. A radio talks to one app at a time: if the Meshtastic app is connected to it, disconnect it there first.';
 
 function webLink() {
@@ -612,6 +706,7 @@ function webLink() {
       return new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
     },
     write: bytes => ble.to.writeValue(bytes),
+    rssi: async () => NaN,                                       /* Web Bluetooth can't read the link strength of a connected radio */
     close() { ble.device && ble.device.gatt.disconnect(); }
   };
 }
@@ -652,6 +747,7 @@ function nativeLink() {
     },
     read: async () => unhex((await call('read', ch(FROM_RADIO))).value),
     write: bytes => call('write', Object.assign(ch(TO_RADIO), { value: hex(bytes) })),
+    rssi: async () => Number((await call('readRssi', { deviceId: ble.id })).value),
     close() { if (ble.id) call('disconnect', { deviceId: ble.id }).catch(() => {}); }
   };
 }
@@ -667,6 +763,7 @@ async function drain() {
       for (let i = 0; i < 500; i++) {
         const bytes = await link.read();
         if (!bytes.length) break;
+        ble.lastRx = Date.now();
         handleFromRadio(bytes);
       }
     } while (ble.again);
@@ -679,9 +776,17 @@ async function openGatt() {
   await link.write(MF.wantConfig(1 + Math.floor(Math.random() * 0x7ffffff0)));
   setStatus('Syncing…', 'on');
   await drain();
-  clearInterval(ble.poll); ble.poll = setInterval(drain, 5000);
+  clearInterval(ble.poll); ble.poll = setInterval(pollRadio, 5000);
   ble.retries = 0;
+  readSignal();
   setStatus('Connected: ' + (ble.name || 'radio'), 'on');
+}
+/* every 5 s: fetch anything waiting, then the Bluetooth signal (one radio operation at a time) */
+async function pollRadio() { await drain(); await readSignal(); }
+async function readSignal() {
+  if (ble.draining || state.mode !== 'radio') return;
+  try { const v = await link.rssi(); ble.rssi = Number.isFinite(v) && v < 0 ? v : NaN; } catch (e) { ble.rssi = NaN; }
+  refreshRadio();
 }
 async function connectRadio() {
   if (!link.available()) { $('diag').textContent = 'Bluetooth is not available here. Open this page in Chrome on Android, or use the APK version. Demo mode still works.'; return; }
@@ -725,6 +830,7 @@ function disconnectRadio() {
   ble.wantDisconnect = true; clearInterval(ble.poll);
   clearTimeout(ble.retryTimer); ble.retryTimer = null;
   try { link.close(); } catch (e) {}
+  ble.rssi = NaN; ble.lastRx = 0;
   state.mode = 'off'; setStatus('Not connected'); updateButtons();
 }
 
@@ -1713,6 +1819,7 @@ function render() {
   const cnt = $('allCount'); if (cnt) cnt.textContent = String([...state.nodes.keys()].filter(k => k !== state.myNum).length);
   if (sheet.kind === 'node') refreshNodeStats();
   if (sheet.kind === 'you') refreshYouStats();
+  if (menu.open) refreshRadio();
 }
 /* ---------- Sheets: a page pulled out of the notebook from the row or tab it belongs to ---------- */
 const sheet = { clip: $('sheetClip'), el: $('sheet'), inner: $('sheetIn'), scrim: $('sheetScrim'), kind: null, num: null, gid: null, origin: null, anim: null, drag: null, armed: null, lastFocus: null };
@@ -1862,14 +1969,13 @@ function refreshNodeStats() {
   }
 }
 /* ---------- You: your own position, from the centre of the radar ---------- */
-const fmtLL = (v, pos, neg) => Math.abs(v).toFixed(5) + '° ' + (v >= 0 ? pos : neg);
 function buildYouSheet() {
   sheet.inner.append(sheetHead('You', 'var(--status)'));
   sheet.inner.append(el('div', { class: 'stats', id: 'youStats' }));
   const copy = el('button', { class: 'primary', text: 'Copy coordinates', 'data-autofocus': '' });
   copy.onclick = async () => {
     const me = state.me; if (!me || me.fake) return;
-    const txt = me.lat.toFixed(5) + ', ' + me.lon.toFixed(5);      /* the form maps apps and rescuers accept */
+    const txt = MF.fmtCoord(me.lat, me.lon, state.settings.coordFmt).copy;
     let ok = false;
     try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {
       try { const t = el('textarea', {}); t.value = txt; document.body.append(t); t.select(); ok = document.execCommand('copy'); t.remove(); } catch (e2) {}
@@ -1885,7 +1991,7 @@ function refreshYouStats() {
   const box = $('youStats'); if (!box) return;
   const me = state.me, real = me && !me.fake, age = real && me.t ? (Date.now() - me.t) / 1000 : NaN;
   const rows = real
-    ? [['Position', fmtLL(me.lat, 'N', 'S') + '  ' + fmtLL(me.lon, 'E', 'W'), '', 'wide'],
+    ? [['Position · ' + { dd: 'decimal', ddm: 'deg min', dms: 'deg min sec', mgrs: 'MGRS' }[state.settings.coordFmt], MF.fmtCoord(me.lat, me.lon, state.settings.coordFmt).lines.join('\n'), '', 'wide'],
        ['Accuracy', Number.isFinite(me.acc) ? '±' + MF.fmtDist(me.acc) : '—'], ['Fix', MF.fmtAge(age), MF.ageClass(age)], ['Source', 'Phone GPS']]
     : [['Position', me && me.fake ? 'Demo position (not you)' : 'Waiting for phone GPS…', '', 'wide']];
   box.textContent = '';
@@ -1895,7 +2001,7 @@ function refreshYouStats() {
   }
   const copy = sheet.inner.querySelector('.sh-row button'); if (copy) copy.disabled = !real;
   const hint = $('youHint'); if (hint) hint.textContent = real
-    ? 'Copy gives decimal degrees (latitude, longitude), the form maps apps and rescuers accept. Tap the centre of the compass to open this again.'
+    ? 'Copy gives the position exactly as shown. Change the format in Menu → Coordinates.'
     : 'Your position appears here once the phone has a GPS fix. Outdoors with a clear sky helps.';
 }
 function checkRow(text, color, on, onchange) {
@@ -2111,10 +2217,18 @@ function syncSettingsUI() {
   $('exitHint').textContent = (st.exitBuzzes ? 'When the followed node stays past the leash ring for 5 seconds: ' + (st.exitBuzzes === 1 ? 'one long buzz' : st.exitBuzzes + ' long buzzes') + ', about ' + (exitPattern(st.exitBuzzes).reduce((a, b) => a + b, 0) / 1000).toFixed(1) + ' s. More is harder to miss in a pocket. If it comes back, they stop.'
     : 'Off: no buzz when the followed node goes past the leash. The gate buzzes still work.') + ' Each node has its own leash: hold its name in the notebook and pick one under Leash. If the followed node goes quiet for 5 minutes, you get a knock-knock-knock buzz.';
   $('unrollMs').value = st.unrollMs; $('unrollMsVal').textContent = st.unrollMs + ' ms';
+  $('coordFmt').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === st.coordFmt)));
+  $('coordHint').textContent = COORD_HINT[st.coordFmt] + ' Used in the You sheet (tap the centre of the compass) and by Copy.';
 
 }
 $('exitBuzzes').querySelectorAll('button').forEach(b => b.onclick = () => { state.settings.exitBuzzes = +b.dataset.v; changed('settings'); });
 $('unrollMs').oninput = e => { state.settings = cleanSettings({ ...state.settings, unrollMs: e.target.value }); changed('settings'); };
+const COORD_HINT = {
+  dd: 'Decimal degrees, e.g. 43.02056, -89.51090. What phone maps and most apps use.',
+  ddm: 'Degrees and decimal minutes, e.g. 43° 01.234\' N. Marine, aviation and many handheld GPS units.',
+  dms: 'Degrees, minutes, seconds, e.g. 43° 01\' 14.0" N. Paper maps and older references.',
+  mgrs: 'MGRS / USNG grid, e.g. 16T BN 12345 67890 (1 m). What US search and rescue uses. Falls back to decimal past 84° N / 80° S.' };
+$('coordFmt').querySelectorAll('button').forEach(b => b.onclick = () => { state.settings.coordFmt = b.dataset.v; changed('settings'); if (sheet.kind === 'you') refreshYouStats(); });
 $('releaseMode').querySelectorAll('button').forEach(b => b.onclick = () => {
   if (state.settings.releaseMode === b.dataset.v) return;
   state.settings.releaseMode = b.dataset.v; changed('settings');
@@ -2123,7 +2237,10 @@ $('releaseMode').querySelectorAll('button').forEach(b => b.onclick = () => {
 /* ---------- Buttons ---------- */
 function updateButtons() {
   $('btnConnect').textContent = state.mode === 'radio' ? 'Disconnect' : 'Connect radio';
-  $('btnDemo').textContent = state.mode === 'demo' ? 'Stop demo' : 'Demo';
+  $('btnConnect').className = state.mode === 'radio' ? '' : 'primary';
+  $('btnDemo').textContent = state.mode === 'demo' ? 'Stop demo' : 'Try Demo instead';
+  $('btnDemo').hidden = state.mode === 'radio';
+  refreshRadio();
 }
 $('btnConnect').onclick = () => { closeMenu(); state.mode === 'radio' ? disconnectRadio() : connectRadio(); };
 $('btnDemo').onclick = () => { closeMenu(); state.mode === 'demo' ? stopDemo() : startDemo(); };

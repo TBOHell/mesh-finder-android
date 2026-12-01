@@ -77,6 +77,9 @@ main>.nb{flex:1 1 auto;display:flex;flex-direction:column;min-height:150px;margi
 .tab.on{max-width:180px;background:var(--paper);background-image:none;color:var(--ink);font-weight:600;opacity:1;margin-top:0;min-height:42px}
 .tab.on::before{content:"";position:absolute;left:11px;right:11px;top:0;height:3px;border-radius:0 0 2px 2px;background:var(--status);animation:stripeIn .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes stripeIn{from{transform:scaleX(.2);opacity:.3}}
+/* while looking / connecting / syncing, the tab's status stripe flashes (amber); steady once connected */
+html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),stripewait 1.1s ease-in-out .3s infinite}
+@keyframes stripewait{50%{opacity:.2}}
 .tab.add{font-size:18px;font-weight:700;padding:8px 22px;min-width:56px}
 .tab:focus-visible{outline:3px solid var(--accent);outline-offset:-4px}
 .page{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:var(--paper);border-radius:4px 14px 0 0;touch-action:pan-y;box-shadow:0 -1px 0 var(--edge),0 -4px 14px rgba(0,0,0,.06);padding-bottom:env(safe-area-inset-bottom)}
@@ -93,7 +96,7 @@ main>.nb{flex:1 1 auto;display:flex;flex-direction:column;min-height:150px;margi
 .roster .nm2 small{font-size:12px}
 .roster .d{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .pg-note{font-size:13px;color:var(--mute);margin:8px 0 0}
-@media (prefers-reduced-motion:reduce){.tab{transition:none}.tab.on::before{animation:none}}
+@media (prefers-reduced-motion:reduce){.tab{transition:none}.tab.on::before,html.linkwait .tab.on::before{animation:none}html.linkwait .tab.on::before{opacity:.45}}
 /* Sheets: a page pulled out of the notebook */
 .sheetscrim{position:fixed;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .25s;z-index:29}
 .sheetscrim.on{opacity:.72;pointer-events:auto}
@@ -178,8 +181,14 @@ main>.nb{flex:1 1 auto;display:flex;flex-direction:column;min-height:150px;margi
 .sig.wait i{animation:sigwait 1.2s ease-in-out infinite}.sig.wait i:nth-child(2){animation-delay:.15s}.sig.wait i:nth-child(3){animation-delay:.3s}.sig.wait i:nth-child(4){animation-delay:.45s}
 @keyframes sigwait{0%,100%{opacity:.28}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.sig.wait i{animation:none;opacity:.6}}
-.menusq .sig{position:absolute;top:4px;right:4px}
+.rc-list{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+.rc-dev{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px}
+.rc-dev b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc-dev small{color:var(--mute);font-variant-numeric:tabular-nums}
+.rc-empty{font-size:13px;color:var(--mute);padding:10px 2px}
+.sig.dev i{background:var(--ink)}
 .sig.big{height:26px;gap:3px}.sig.big i{width:6px;border-radius:2px}
+.rcard [hidden]{display:none!important}
 .rcard{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--status);border-radius:14px;padding:12px;margin:6px 0 4px}
 .rc-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .rc-id{min-width:0;display:flex;flex-direction:column}
@@ -190,6 +199,8 @@ main>.nb{flex:1 1 auto;display:flex;flex-direction:column;min-height:150px;margi
 button.linkbtn{background:none;border:none;color:var(--mute);text-decoration:underline;text-underline-offset:3px;min-height:40px}
 .stats .wide b{white-space:pre;line-height:1.3}
 .menusq:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* focus rings are for keyboards: after a touch, focus handed back to a button (e.g. closing a sheet) shows no ring */
+html.touched :focus-visible{outline:none}
 .menubody .sh-head .pill{flex:none;max-width:45%}.menubody .sh-head h3{flex:0 1 auto}.menubody .sh-head .sh-close{margin-left:auto}
 .menubody .msec:first-of-type{margin-top:6px}
 .leashseg button{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px}
@@ -225,7 +236,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
   </div>
 
   <div id="nbBox" class="nb">
-    <div class="tabrow"><button id="btnMenu" type="button" class="menusq" aria-label="Menu" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg><span class="sig" id="btnSig" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button><div id="tabs" class="tabs" role="tablist" aria-label="Groups"></div></div>
+    <div class="tabrow"><button id="btnMenu" type="button" class="menusq" aria-label="Menu" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button><div id="tabs" class="tabs" role="tablist" aria-label="Groups"></div></div>
     <div id="page" class="page" role="tabpanel"><div id="pin" class="pin"></div></div>
   </div>
 </main>
@@ -236,6 +247,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
       <span class="sig big" id="rcSig" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <div class="rc-id"><b id="rcName">No radio</b><span id="status" class="rc-state" role="status">Not connected</span></div>
     </div>
+    <ul id="rcList" class="rc-list" aria-label="Radios nearby" hidden></ul>
     <div class="stats" id="rcStats"></div>
     <div class="stack">
       <button id="btnConnect" class="primary">Connect radio</button>
@@ -511,7 +523,8 @@ const sigBars = rssi => !Number.isFinite(rssi) ? 4 : rssi >= -60 ? 4 : rssi >= -
 function refreshRadio() {
   const link = state.link || 'off', on = link === 'on', demo = link === 'demo';
   const bars = on ? sigBars(ble.rssi) : demo ? 4 : link === 'wait' ? 4 : 0;
-  for (const id of ['btnSig', 'rcSig']) { const g = $(id); if (!g) continue; g.dataset.b = String(bars); g.classList.toggle('wait', link === 'wait'); }
+  const g = $('rcSig'); if (g) { g.dataset.b = String(bars); g.classList.toggle('wait', link === 'wait'); }
+  document.documentElement.classList.toggle('linkwait', link === 'wait');
   const mb = $('btnMenu'); if (mb) mb.setAttribute('aria-label', 'Menu. Radio: ' + $('status').textContent);
   $('rcName').textContent = demo ? 'Demo radio' : ble.name || (state.mode === 'radio' ? 'Radio' : 'No radio');
   const box = $('rcStats'); if (!box) return;
@@ -526,8 +539,10 @@ function refreshRadio() {
     const b = el('b', { text: v }); if (cls) b.className = cls;
     box.append(el('div', {}, el('small', { text: k }), b));
   }
-  box.hidden = link === 'off' && !count;
-  $('rcHint').hidden = on || demo;
+  box.hidden = look.on || (link === 'off' && !count);
+  $('rcHint').hidden = on || demo || (state.mode === 'radio');
+  $('rcHint').textContent = look.on ? 'Looking for Meshtastic radios nearby. Tap yours to connect. If it does not show up, disconnect it in the Meshtastic app first: a radio talks to one app at a time.'
+    : 'Disconnect the Meshtastic app from your radio before connecting here. The radio talks to one app at a time.';
 }
 
 function getNode(num) {
@@ -668,7 +683,7 @@ function handleFromRadio(buf) {
     if (Number.isFinite(msg.batt)) n.batt = msg.batt;
     if (msg.text) log(nodeName(n) + ': ' + msg.text);
   }
-  else if (msg.type === 'configDone') { log('Synced node list (' + state.nodes.size + ' nodes)'); setStatus('Connected', 'on'); }
+  else if (msg.type === 'configDone') { log('Synced node list (' + state.nodes.size + ' nodes)'); if (state.mode === 'radio' && !ble.wantDisconnect) { ble.ready = true; setStatus('Connected', 'on'); updateButtons(); } }
   changed('nodes');
 }
 
@@ -723,18 +738,24 @@ function nativeLink() {
     return out;
   };
   const ch = c => ({ deviceId: ble.id, service: SVC, characteristic: c });
-  let ready = false, dropSub = null, numSub = null;
+  let ready = false, dropSub = null, numSub = null, scanSub = null;
   return {
     available: () => true,
-    async pick() {
-      if (!ready) {
-        await call('initialize');                                  // asks for Bluetooth + location permission the first time
-        await call('setDisplayStrings', { scanning: 'Looking for radios…', cancel: 'Cancel', availableDevices: 'Radios nearby', noDeviceFound: NO_RADIO_HINT }).catch(() => {});
-        ready = true;
-      }
+    async prepare() {
+      if (!ready) { await call('initialize'); ready = true; }    // asks for Bluetooth + location permission the first time
       const on = await call('isEnabled');
       if (!on.value) await call('requestEnable');               // Android's own "Turn on Bluetooth?" prompt
-      const d = await call('requestDevice', { services: [SVC] });
+    },
+    /* list radios in the menu card: every advertisement reports name + signal */
+    async scan(onFound) {
+      if (scanSub) scanSub.remove();
+      scanSub = Capacitor.addListener(P, 'onScanResult', r => {
+        if (r && r.device && r.device.deviceId) onFound({ deviceId: r.device.deviceId, name: r.localName || r.device.name || r.device.deviceId, rssi: Number(r.rssi) });
+      });
+      await call('requestLEScan', { services: [SVC], allowDuplicates: true });
+    },
+    stopScan() { if (scanSub) { scanSub.remove(); scanSub = null; } call('stopLEScan').catch(() => {}); },
+    use(d) {
       ble.id = d.deviceId; ble.name = d.name || '';
       if (dropSub) dropSub.remove();
       dropSub = Capacitor.addListener(P, 'disconnected|' + ble.id, () => onDisconnected());
@@ -771,15 +792,18 @@ async function drain() {
   ble.draining = false;
 }
 async function openGatt() {
+  /* Cancel or Disconnect can arrive at any step: stop there instead of painting "Connected" afterwards */
+  const still = () => { if (ble.wantDisconnect || state.mode !== 'radio') throw new Error('cancelled by user'); };
   setStatus('Connecting…');
-  await link.open();
-  await link.write(MF.wantConfig(1 + Math.floor(Math.random() * 0x7ffffff0)));
-  setStatus('Syncing…', 'on');
-  await drain();
+  await link.open(); still();
+  await link.write(MF.wantConfig(1 + Math.floor(Math.random() * 0x7ffffff0))); still();
+  setStatus('Syncing…', 'wait');
+  await drain(); still();
   clearInterval(ble.poll); ble.poll = setInterval(pollRadio, 5000);
   ble.retries = 0;
   readSignal();
-  setStatus('Connected: ' + (ble.name || 'radio'), 'on');
+  ble.ready = true;
+  setStatus('Connected: ' + (ble.name || 'radio'), 'on'); updateButtons();
 }
 /* every 5 s: fetch anything waiting, then the Bluetooth signal (one radio operation at a time) */
 async function pollRadio() { await drain(); await readSignal(); }
@@ -788,27 +812,61 @@ async function readSignal() {
   try { const v = await link.rssi(); ble.rssi = Number.isFinite(v) && v < 0 ? v : NaN; } catch (e) { ble.rssi = NaN; }
   refreshRadio();
 }
+const look = { on: false, found: new Map(), timer: null, drawT: null };
 async function connectRadio() {
   if (!link.available()) { $('diag').textContent = 'Bluetooth is not available here. Open this page in Chrome on Android, or use the APK version. Demo mode still works.'; return; }
-  stopDemo();
-  try {
-    await link.pick();
-    ble.wantDisconnect = false;
-    state.mode = 'radio';
-    await openGatt();
-    keepAwake();
-  } catch (e) {
+  stopDemo(); $('diag').textContent = '';
+  if (link.scan) return startLooking();
+  try { await link.pick(); } catch (e) { return connectFailed(e); }
+  await useRadio();
+}
+async function startLooking() {
+  try { await link.prepare(); } catch (e) { return connectFailed(e); }
+  look.on = true; look.found.clear();
+  setStatus('Looking for radios…'); updateButtons(); drawFound();
+  try { await link.scan(d => { look.found.set(d.deviceId, d); clearTimeout(look.drawT); look.drawT = setTimeout(drawFound, 300); }); }
+  catch (e) { stopLooking(); return connectFailed(e); }
+  clearTimeout(look.timer); look.timer = setTimeout(() => stopLooking(true), 30000);
+}
+function stopLooking(timedOut) {
+  if (!look.on) return;
+  look.on = false; clearTimeout(look.timer); clearTimeout(look.drawT); link.stopScan();
+  if (timedOut && !look.found.size) $('diag').textContent = NO_RADIO_HINT;
+  look.found.clear(); drawFound();
+  if (state.mode !== 'radio') setStatus('Not connected');
+  updateButtons();
+}
+/* the radios found so far, strongest first, as rows in the radio card */
+function drawFound() {
+  const ul = $('rcList'); if (!ul) return;
+  ul.textContent = ''; ul.hidden = !look.on;
+  if (!look.on) return;
+  const list = [...look.found.values()].sort((a, b) => (b.rssi || -999) - (a.rssi || -999));
+  if (!list.length) { ul.append(el('li', { class: 'rc-empty', text: 'Searching… radios appear here as they are found.' })); return; }
+  for (const d of list) {
+    const bars = el('span', { class: 'sig dev', 'aria-hidden': 'true', 'data-b': String(sigBars(d.rssi)) }, el('i'), el('i'), el('i'), el('i'));
+    ul.append(el('li', {}, el('button', { type: 'button', class: 'rc-dev', onclick: () => pickFound(d) },
+      bars, el('b', { text: d.name }), el('small', { text: Number.isFinite(d.rssi) ? d.rssi + ' dBm' : '' }))));
+  }
+}
+function pickFound(d) { stopLooking(); link.use(d); useRadio(); }
+async function useRadio() {
+  ble.wantDisconnect = false; ble.ready = false;
+  state.mode = 'radio'; updateButtons();
+  try { await openGatt(); keepAwake(); }
+  catch (e) { if (ble.wantDisconnect) return; connectFailed(e); }
+  updateButtons();
+}
+function connectFailed(e) {
     log('Connect failed: ' + e.message);
-    state.mode = 'off'; setStatus('Not connected');
+    state.mode = 'off'; ble.ready = false; setStatus('Not connected'); updateButtons();
     if (/permission/i.test(e.message)) $('diag').textContent = 'Mesh Finder needs Bluetooth and location permission to find your radio. Allow them in Android Settings > Apps > Mesh Finder > Permissions, then tap Connect radio again.';
     else if (/requestEnable/i.test(e.message)) $('diag').textContent = 'Bluetooth is off. Turn it on, then tap Connect radio again.';
     else if (/cancel/i.test(e.message)) $('diag').textContent = 'No radio picked. If yours did not show up: ' + NO_RADIO_HINT.replace('No radio found. ', '');
     else $('diag').textContent = 'Could not connect: ' + e.message + '. Make sure the Meshtastic app is disconnected from this radio first.';
-  }
-  updateButtons();
 }
 async function onDisconnected() {
-  clearInterval(ble.poll);
+  clearInterval(ble.poll); ble.ready = false; updateButtons();
   if (ble.wantDisconnect || state.mode !== 'radio') { setStatus('Not connected'); return; }
   // One retry at a time. A failed attempt can report twice (a "disconnected" event and the
   // rejected connect); without this guard each failure counted double and started two tries.
@@ -822,7 +880,7 @@ async function onDisconnected() {
       if (ble.wantDisconnect || state.mode !== 'radio') return;
       ble.retrying = true;
       try { await openGatt(); ble.retrying = false; }
-      catch (e) { ble.retrying = false; log('Retry failed: ' + e.message); onDisconnected(); }
+      catch (e) { ble.retrying = false; if (ble.wantDisconnect) return; log('Retry failed: ' + e.message); onDisconnected(); }
     }, 2000 * ble.retries);
   } else { setStatus('Lost radio'); log('Gave up reconnecting. Tap Connect radio.'); state.mode = 'off'; updateButtons(); }
 }
@@ -830,7 +888,7 @@ function disconnectRadio() {
   ble.wantDisconnect = true; clearInterval(ble.poll);
   clearTimeout(ble.retryTimer); ble.retryTimer = null;
   try { link.close(); } catch (e) {}
-  ble.rssi = NaN; ble.lastRx = 0;
+  ble.rssi = NaN; ble.lastRx = 0; ble.ready = false;
   state.mode = 'off'; setStatus('Not connected'); updateButtons();
 }
 
@@ -2236,13 +2294,14 @@ $('releaseMode').querySelectorAll('button').forEach(b => b.onclick = () => {
 
 /* ---------- Buttons ---------- */
 function updateButtons() {
-  $('btnConnect').textContent = state.mode === 'radio' ? 'Disconnect' : 'Connect radio';
-  $('btnConnect').className = state.mode === 'radio' ? '' : 'primary';
+  const radio = state.mode === 'radio';
+  $('btnConnect').textContent = look.on ? 'Stop looking' : radio ? (ble.ready ? 'Disconnect' : 'Cancel') : 'Connect radio';
+  $('btnConnect').className = look.on || radio ? '' : 'primary';
   $('btnDemo').textContent = state.mode === 'demo' ? 'Stop demo' : 'Try Demo instead';
-  $('btnDemo').hidden = state.mode === 'radio';
+  $('btnDemo').hidden = radio || look.on;
   refreshRadio();
 }
-$('btnConnect').onclick = () => { closeMenu(); state.mode === 'radio' ? disconnectRadio() : connectRadio(); };
+$('btnConnect').onclick = () => { look.on ? stopLooking() : state.mode === 'radio' ? disconnectRadio() : connectRadio(); };   /* stays in the menu */
 $('btnDemo').onclick = () => { closeMenu(); state.mode === 'demo' ? stopDemo() : startDemo(); };
 $('headSlider').oninput = e => setDemoHeading(e.target.value);
 let clearArmed = null;
@@ -2259,6 +2318,8 @@ $('btnClear').onclick = () => {
 };
 
 /* ---------- Start ---------- */
+document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') document.documentElement.classList.add('touched'); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) document.documentElement.classList.remove('touched'); }, true);
 const issues = [];
 if (!window.isSecureContext) issues.push('This page is not in a secure context, so Bluetooth and GPS are blocked. Open it from an https:// address or as a local file in Chrome.');
 else if (!link.available()) issues.push('No Bluetooth here (use Chrome on Android). Demo still works.');

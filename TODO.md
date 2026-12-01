@@ -6,7 +6,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 - [x] Commit this starter kit to the `mesh-finder-android` repo and push.
 - [x] Clone the repo on the Steam Deck (2026-11-30, at ~/AndroidStudioProjects/mesh-finder-android). Opening in Android Studio is milestone 1 step 1.
-- [ ] Install the Claude Code plugin in Android Studio and test it (select lines, ask about them).
+- [x] Install the Claude Code plugin in Android Studio and test it (select lines, ask about them).
 - [ ] Phone: turn on USB debugging; get a USB-C hub for the Steam Deck.
 - [x] Confirm the approach: hybrid Capacitor chosen (2026-11-30). App id `io.github.tbohell.meshfinder`, app name `Mesh Finder`.
 - [ ] Milestone 1 (see `docs/milestone-1.md`).
@@ -26,10 +26,15 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] On the phone: Demo, compass and buzz patterns work inside the WebView (2026-11-30). No haptics plugin needed.
   - [x] Phone GPS works inside the WebView (fix about +-18 to 25 m). No geolocation plugin needed so far.
   - [x] v33: tap the radar centre for a "You" sheet: position, accuracy, fix age, source, Copy coordinates. Tested on the Pixel 8a; fits 360/390/412 widths.
-  - [ ] Keep-awake: check the screen stays on while tracking in the app (WebView wake lock may not work; plugin is installed).
+  - [x] Keep-awake: the screen stays on while tracking in the app (checked on the Pixel 8a, 2026-11-30).
   - [x] v34 (built, on the phone): coordinate formats in Menu -> Coordinates (decimal, deg min, deg min sec, MGRS/USNG); the You sheet and Copy use the choice. MGRS checked against an independent method to under 1 mm.
   - [x] v34: radio card at the top of the menu (status, name, Bluetooth signal, radio battery, nodes, last data, one Connect/Disconnect button, Demo as a link); signal-bar status icon on the menu button (green on, amber connecting/reconnecting with pulsing bars, grey off).
   - [x] Test the v34 radio card while connected to the T1000-E (2026-11-30): works.
+  - [x] v35 (built, on the phone): radios are listed inside the menu's radio card (name, bars, dBm, strongest first); tap one to connect; the menu stays open. Chrome keeps its own chooser.
+  - [x] v35 fix: during Connecting/Syncing the button says Cancel (it said "Connect radio" but disconnected). Syncing is amber until the node list is in. Cancel stops the connect at any step.
+  - [x] v35: no status mark on the menu button (bars, then a dot, both felt crowded). The active tab's status stripe flashes amber while looking/connecting/syncing, steady green when connected, grey when off; dimmed instead of flashing under reduce-motion.
+  - [x] v35: no orange focus ring after touch (closing a sheet handed focus back to the menu button); rings still show for keyboard users.
+  - [x] Try v35 on the phone, then commit and push.
   - [ ] The menu sheet's top slides under the phone's status bar in the app (edge-to-edge WebView). Respect the safe area.
   - [ ] Install on the phone over USB and run the acceptance checklist.
 

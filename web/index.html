@@ -576,12 +576,80 @@ function handleFromRadio(buf) {
   changed('nodes');
 }
 
-/* ---------- Bluetooth (Web Bluetooth). Swap this block for a Capacitor plugin in the APK. ---------- */
+/* ---------- Bluetooth: one radio link, two backends ----------
+   Chrome: Web Bluetooth. The app (Capacitor): the community BLE plugin, called through the
+   Capacitor bridge so this file stays a single file with no bundler. Everything above the
+   link (drain loop, wantConfig, reconnect, status pill) is shared by both. */
 const SVC = '6ba1b218-15a8-461f-9fa8-5dcae273eafd';
 const TO_RADIO = 'f75c76d2-129e-4dad-a1dd-7866124401e7';
 const FROM_RADIO = '2c55e69e-4993-11ed-b878-0242ac120002';
 const FROM_NUM = 'ed9da18c-a800-4f66-a670-aa7547e34453';
-const ble = { device: null, to: null, from: null, num: null, draining: false, again: false, poll: null, wantDisconnect: false, retries: 0 };
+const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+const ble = { device: null, id: null, name: '', to: null, from: null, num: null, draining: false, again: false, poll: null, wantDisconnect: false, retries: 0 };
+
+function webLink() {
+  return {
+    available: () => !!navigator.bluetooth,
+    async pick() {
+      ble.device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC] }] });
+      ble.name = ble.device.name || '';
+      ble.device.addEventListener('gattserverdisconnected', onDisconnected);
+    },
+    async open() {
+      const server = await ble.device.gatt.connect();
+      const svc = await server.getPrimaryService(SVC);
+      ble.to = await svc.getCharacteristic(TO_RADIO);
+      ble.from = await svc.getCharacteristic(FROM_RADIO);
+      ble.num = await svc.getCharacteristic(FROM_NUM);
+      await ble.num.startNotifications();
+      ble.num.addEventListener('characteristicvaluechanged', drain);
+    },
+    async read() {
+      const v = await ble.from.readValue();
+      return new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
+    },
+    write: bytes => ble.to.writeValue(bytes),
+    close() { ble.device && ble.device.gatt.disconnect(); }
+  };
+}
+
+function nativeLink() {
+  const P = 'BluetoothLe';
+  const call = (method, opts) => Capacitor.nativePromise(P, method, opts || {});
+  // The plugin passes bytes as hex text with no spaces, both ways.
+  const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  const unhex = s => {
+    s = String(s || '').replace(/[^0-9a-f]/gi, '');
+    const out = new Uint8Array(s.length >> 1);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(s.substr(i * 2, 2), 16);
+    return out;
+  };
+  const ch = c => ({ deviceId: ble.id, service: SVC, characteristic: c });
+  let ready = false, dropSub = null, numSub = null;
+  return {
+    available: () => true,
+    async pick() {
+      if (!ready) { await call('initialize'); ready = true; }   // asks for Bluetooth + location permission the first time
+      const on = await call('isEnabled');
+      if (!on.value) await call('requestEnable');               // Android's own "Turn on Bluetooth?" prompt
+      const d = await call('requestDevice', { services: [SVC] });
+      ble.id = d.deviceId; ble.name = d.name || '';
+      if (dropSub) dropSub.remove();
+      dropSub = Capacitor.addListener(P, 'disconnected|' + ble.id, () => onDisconnected());
+    },
+    async open() {
+      await call('connect', { deviceId: ble.id });               // the plugin also asks for a 512-byte MTU here
+      if (numSub) numSub.remove();
+      numSub = Capacitor.addListener(P, 'notification|' + ble.id + '|' + SVC + '|' + FROM_NUM, () => drain());
+      await call('startNotifications', ch(FROM_NUM));
+    },
+    read: async () => unhex((await call('read', ch(FROM_RADIO))).value),
+    write: bytes => call('write', Object.assign(ch(TO_RADIO), { value: hex(bytes) })),
+    close() { if (ble.id) call('disconnect', { deviceId: ble.id }).catch(() => {}); }
+  };
+}
+
+const link = NATIVE ? nativeLink() : webLink();
 
 async function drain() {
   if (ble.draining) { ble.again = true; return; }
@@ -590,9 +658,9 @@ async function drain() {
     do {
       ble.again = false;
       for (let i = 0; i < 500; i++) {
-        const v = await ble.from.readValue();
-        if (!v.byteLength) break;
-        handleFromRadio(new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)));
+        const bytes = await link.read();
+        if (!bytes.length) break;
+        handleFromRadio(bytes);
       }
     } while (ble.again);
   } catch (e) { log('Read error: ' + e.message); }
@@ -600,34 +668,29 @@ async function drain() {
 }
 async function openGatt() {
   setStatus('Connecting…');
-  const server = await ble.device.gatt.connect();
-  const svc = await server.getPrimaryService(SVC);
-  ble.to = await svc.getCharacteristic(TO_RADIO);
-  ble.from = await svc.getCharacteristic(FROM_RADIO);
-  ble.num = await svc.getCharacteristic(FROM_NUM);
-  await ble.num.startNotifications();
-  ble.num.addEventListener('characteristicvaluechanged', drain);
-  await ble.to.writeValue(MF.wantConfig(1 + Math.floor(Math.random() * 0x7ffffff0)));
+  await link.open();
+  await link.write(MF.wantConfig(1 + Math.floor(Math.random() * 0x7ffffff0)));
   setStatus('Syncing…', 'on');
   await drain();
   clearInterval(ble.poll); ble.poll = setInterval(drain, 5000);
   ble.retries = 0;
-  setStatus('Connected: ' + (ble.device.name || 'radio'), 'on');
+  setStatus('Connected: ' + (ble.name || 'radio'), 'on');
 }
 async function connectRadio() {
-  if (!navigator.bluetooth) { $('diag').textContent = 'Bluetooth is not available here. Open this page in Chrome on Android, or use the APK version. Demo mode still works.'; return; }
+  if (!link.available()) { $('diag').textContent = 'Bluetooth is not available here. Open this page in Chrome on Android, or use the APK version. Demo mode still works.'; return; }
   stopDemo();
   try {
-    ble.device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC] }] });
+    await link.pick();
     ble.wantDisconnect = false;
-    ble.device.addEventListener('gattserverdisconnected', onDisconnected);
     state.mode = 'radio';
     await openGatt();
     keepAwake();
   } catch (e) {
     log('Connect failed: ' + e.message);
     state.mode = 'off'; setStatus('Not connected');
-    if (!/cancel/i.test(e.message)) $('diag').textContent = 'Could not connect: ' + e.message + '. Make sure the Meshtastic app is disconnected from this radio first.';
+    if (/permission/i.test(e.message)) $('diag').textContent = 'Mesh Finder needs Bluetooth and location permission to find your radio. Allow them in Android Settings > Apps > Mesh Finder > Permissions, then tap Connect radio again.';
+    else if (/requestEnable/i.test(e.message)) $('diag').textContent = 'Bluetooth is off. Turn it on, then tap Connect radio again.';
+    else if (!/cancel/i.test(e.message)) $('diag').textContent = 'Could not connect: ' + e.message + '. Make sure the Meshtastic app is disconnected from this radio first.';
   }
   updateButtons();
 }
@@ -643,7 +706,7 @@ async function onDisconnected() {
 }
 function disconnectRadio() {
   ble.wantDisconnect = true; clearInterval(ble.poll);
-  try { ble.device && ble.device.gatt.disconnect(); } catch (e) {}
+  try { link.close(); } catch (e) {}
   state.mode = 'off'; setStatus('Not connected'); updateButtons();
 }
 
@@ -2016,7 +2079,7 @@ $('btnClear').onclick = () => {
 /* ---------- Start ---------- */
 const issues = [];
 if (!window.isSecureContext) issues.push('This page is not in a secure context, so Bluetooth and GPS are blocked. Open it from an https:// address or as a local file in Chrome.');
-else if (!navigator.bluetooth) issues.push('No Bluetooth here (use Chrome on Android). Demo still works.');
+else if (!link.available()) issues.push('No Bluetooth here (use Chrome on Android). Demo still works.');
 $('diag').textContent = issues.join(' ');
 refreshColors();
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshColors); } catch (e) {}

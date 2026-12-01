@@ -15,7 +15,9 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] Plugins: bluetooth-le 8.4.0, geolocation 8.2.6, keep-awake 8.0.1. Haptics held back until `navigator.vibrate` is tested.
   - [x] Manifest: VIBRATE added; Bluetooth scan/connect and location come from the plugins.
   - [ ] Open `android/` in Android Studio once and let Gradle sync.
-  - [ ] Bluetooth adapter in `web/index.html` (native path beside Web Bluetooth) as v31.
+  - [x] Bluetooth adapter in `web/index.html` as v31: one radio link, Web Bluetooth in Chrome, BLE plugin in the app. Passes a fake-radio test (connect, sync, reconnect, disconnect) for both. v30 tagged as backup.
+  - [ ] Test the v31 Bluetooth adapter on the phone with the X1 (not yet tried on real hardware).
+  - [ ] Check v31 still connects in Chrome on Android (Web Bluetooth path).
   - [ ] GPS through the plugin when native; keep-awake through the plugin.
   - [ ] On the phone: test `navigator.vibrate` patterns and the compass inside the WebView.
   - [ ] Install on the phone over USB and run the acceptance checklist.

@@ -50,6 +50,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [ ] M3: Calm / Follow / Hunt presets, Ping now, "still in Hunt" warning.
 - [ ] M4: Fog circle, breadcrumbs, altitude line (the T1000-E has no barometer, so altitude comes from GPS until the X1).
 - [ ] M5: Bluetooth hot/cold.
+- [ ] Possible M6: "Things nearby" (owner likes it, 2026-12-01): plain Bluetooth beacons with fixed IDs on keys and packs, shown as warmer/colder, reusing M5. Offline only; no AirTag/Pebblebee/Find Hub (locked to their own apps and need internet). Candidates: Minew E8 (keys), Blue Charm BC04P, RuuviTag Pro 2in1 (packs).
 
 ## When the MeshTracker X1 arrives (later, owner 2026-12-01)
 
@@ -64,6 +65,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - Lock-screen radar overlay; Android Live Update chip; Stop button that needs unlocking; leash anchored to a spot.
 - Native watcher so tracking survives a swipe-away (M2 option A, parked 2026-12-01).
 - Pull the bead off the bezel, with a node-colored thread that thins before it snaps (owner loves it; removed as an option 2026-12-01, kept for later).
+- Beacon motion alerts ("your pack is being moved"), must follow visible-means-armed.
 - Always-watch leash (`prototypes/watch-leash.html`); drag handle on the leash ring; the fun spring on the bezel unroll (`prototypes/unroll.html`); by-distance gate.
 
 ## Done

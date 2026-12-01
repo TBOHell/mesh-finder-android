@@ -5,11 +5,20 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 ## Now
 
 - [x] Commit this starter kit to the `mesh-finder-android` repo and push.
-- [ ] Clone the repo on the Steam Deck and open it in Android Studio.
+- [x] Clone the repo on the Steam Deck (2026-11-30, at ~/AndroidStudioProjects/mesh-finder-android). Opening in Android Studio is milestone 1 step 1.
 - [ ] Install the Claude Code plugin in Android Studio and test it (select lines, ask about them).
 - [ ] Phone: turn on USB debugging; get a USB-C hub for the Steam Deck.
-- [ ] Confirm the approach: hybrid Capacitor (recommended), full native, or a quick wrapper first.
+- [x] Confirm the approach: hybrid Capacitor chosen (2026-11-30). App id `io.github.tbohell.meshfinder`, app name `Mesh Finder`.
 - [ ] Milestone 1 (see `docs/milestone-1.md`).
+  - [x] Install Node.js 26 LTS on the Deck (in ~/.local, no system changes).
+  - [x] Scaffold Capacitor 9 (`webDir: web`), add Android platform; debug APK builds from the command line.
+  - [x] Plugins: bluetooth-le 8.4.0, geolocation 8.2.6, keep-awake 8.0.1. Haptics held back until `navigator.vibrate` is tested.
+  - [x] Manifest: VIBRATE added; Bluetooth scan/connect and location come from the plugins.
+  - [ ] Open `android/` in Android Studio once and let Gradle sync.
+  - [ ] Bluetooth adapter in `web/index.html` (native path beside Web Bluetooth) as v31.
+  - [ ] GPS through the plugin when native; keep-awake through the plugin.
+  - [ ] On the phone: test `navigator.vibrate` patterns and the compass inside the WebView.
+  - [ ] Install on the phone over USB and run the acceptance checklist.
 
 ## Hardware bench tests (MeshTracker X1)
 

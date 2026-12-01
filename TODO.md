@@ -6,6 +6,9 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 ## Now: define the next milestones (design studio)
 
+- [x] Lead snap direction decided (2026-12-01): stretch-and-snap (B) becomes the default and only way to stop following; snaps only when you let go past the threshold, so you can hold the strain. The bead mode is removed as an option (parked).
+- [ ] Pick the lead snap feel (clean, whip, kickback or pop; strain cues; snap strength), then write the small spec for Claude Code (after M2).
+
 - [x] Define M2: tracking while the phone is locked (2026-12-01, `docs/milestone-2.md`).
 - [ ] Define M3: dog presets (Calm / Follow / Hunt), Ping now.
 - [ ] Define M4: fog circle, breadcrumbs, altitude.
@@ -52,6 +55,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - Separate dog lane; LR2021 FLRC fast mode; custom firmware with self-expiring fast mode.
 - Dog-compass handheld; tape-measure antenna direction finding; UWB.
 - Lock-screen radar overlay; Android Live Update chip; Stop button that needs unlocking; leash anchored to a spot.
+- Pull the bead off the bezel, with a node-colored thread that thins before it snaps (owner loves it; removed as an option 2026-12-01, kept for later).
 - Always-watch leash (`prototypes/watch-leash.html`); drag handle on the leash ring; the fun spring on the bezel unroll (`prototypes/unroll.html`); by-distance gate.
 
 ## Done

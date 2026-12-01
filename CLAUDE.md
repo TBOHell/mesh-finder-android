@@ -44,7 +44,7 @@ Full version: `docs/design-principles.md`. The short version:
 - Safest option is the default. Remove before adding.
 - Offline only. No analytics, no network calls, no accounts.
 
-## Architecture (status: recommended, CONFIRM WITH THE OWNER before scaffolding)
+## Architecture (status: confirmed by the owner 2026-11-30; Capacitor 9 shell in place since v31)
 
 Hybrid: the existing web UI runs inside a Capacitor shell; small native pieces do what a WebView can't.
 

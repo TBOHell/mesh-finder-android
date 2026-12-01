@@ -128,6 +128,7 @@ Every parked idea comes back in the Mesh Finder Lab build eventually (owner, 202
 - Native watcher so tracking survives a swipe-away (M2 option A, parked 2026-12-01).
 - Pull the bead off the bezel, with a node-colored thread that thins before it snaps (owner loves it; removed as an option 2026-12-01, kept for later).
 - Beacon motion alerts ("your pack is being moved"), must follow visible-means-armed.
+- Companion messaging app (owner idea, tabled 2026-12-01 for later): one inbox with tabs for texts, Meshtastic, Discord and more. Starting leanings, not decided: a separate app that shares Mesh Finder's radio link (only one app can hold the radio's Bluetooth at a time); texts and Discord through a notification mirror (no logins, offline, no history). Known walls: Discord bans self-bots on personal accounts; reading SMS needs the app to be the default SMS app. Beeper is the existing online version to compare against.
 - Radio sheet extras (M6, parked 2026-12-01): hop limit and transmit power; "Ask each time" and "Match Meshtastic" QR behaviors; hold-a-plate and lever gestures for applying; writing the channel link to an NFC tag.
 - Always-watch leash (`prototypes/watch-leash.html`); drag handle on the leash ring; the fun spring on the bezel unroll (`prototypes/unroll.html`); by-distance gate.
 

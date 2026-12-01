@@ -52,9 +52,10 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] Notification: collapsed plain line; expanded leash bar in the node's color with the node's dot; past-leash, gone-quiet, no-leash, radio-lost states; silent; no Stop button. Try Android 16 progress style first, bitmap layout as fallback.
   - [ ] Run the M2 acceptance tests (in the spec), including 1 h battery drop.
 - [ ] Lead snap (after M2): build `docs/lead-snap.md`. Stretch-and-snap replaces the fill; kickback snap on release; resistance past 60%; stress whitening past 78%; bead option removed from the menu (code kept behind a flag); check whitening on light node colors.
-- [ ] M3: Calm / Follow / Hunt presets, Ping now, "still in Hunt" warning.
+- [ ] M3: dog tag speed control. Being defined in the design studio. Includes "Adopt a tracker" (owner, 2026-12-01): a guided flow inside Mesh Finder that connects to the tag over Bluetooth, makes it trust your radio, sets it up as a tracker, and proves remote control works, so the Meshtastic app is not needed. Also presets, Ping now, and the way back to Calm.
 - [ ] M4: Fog circle, breadcrumbs, altitude line (the T1000-E has no barometer, so altitude comes from GPS until the X1).
 - [ ] M5: Bluetooth hot/cold.
+- [ ] M6 (order to decide): "Your radio" field-kit settings inside Mesh Finder: region, speed preset, channels by QR code. Risky changes use a deliberate gesture plus automatic restore if the radio does not check back in within about a minute. Owner decision 2026-12-01: field kit only, no full Meshtastic parity, no fork; Wi-Fi/MQTT/display/modules stay out.
 
 ## When the MeshTracker X1 arrives (later, owner 2026-12-01)
 
@@ -63,6 +64,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 ## Parked
 
+- "Mesh Finder Lab": a second build of the same project (not a fork) for untested and backburner ideas, way later, once the main app is where the owner likes it. First candidate inside it: a simplified chat test. Full Meshtastic settings parity also only ever goes there.
 - Things nearby (owner likes it; on hold 2026-12-01 to focus on the milestones): plain Bluetooth beacons with fixed IDs on keys and packs, warmer/colder, reusing M5. Candidates: Minew E8 (keys), Blue Charm BC04P, RuuviTag Pro 2in1 (packs). Never AirTag/Pebblebee/Find Hub.
 - Claude as a model inside Android Studio's built-in chat (needs a pay-per-use API key).
 - Separate dog lane; LR2021 FLRC fast mode; custom firmware with self-expiring fast mode.

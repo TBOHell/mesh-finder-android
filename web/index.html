@@ -96,6 +96,31 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .roster .nm2 small{font-size:12px}
 .roster .d{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .pg-note{font-size:13px;color:var(--mute);margin:8px 0 0}
+/* M3: your trackers breathe (slow ring = Calm, quick double ring = Hunt); reduce motion: a static ring, thicker for Hunt */
+.roster i{position:relative}
+.roster i.brC::after,.roster i.brH::after,.roster i.brH::before{content:'';position:absolute;inset:-2px;border-radius:50%;border:1.5px solid var(--c);opacity:0;animation:breath 4s ease-out infinite}
+.roster i.brH::after,.roster i.brH::before{animation-duration:1s}
+.roster i.brH::before{animation-delay:-.5s}
+@keyframes breath{0%{transform:scale(1);opacity:.6}100%{transform:scale(2.1);opacity:0}}
+.mine{font-size:11px;font-weight:700;color:var(--mute);margin-left:6px;white-space:nowrap}
+.spd{font-weight:700;color:var(--ink)}
+/* M3: Ping now - a round button; the ring fills while waiting, then a cooldown arc refills */
+.ping{flex:none;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;display:grid;place-items:center;background:transparent;border:1px solid var(--line);color:var(--ink)}
+.ping svg{width:30px;height:30px;transform:rotate(-90deg);overflow:visible}
+.ping .tr{fill:none;stroke:var(--line);stroke-width:2.5}
+.ping .ar{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round}
+.ping.cool .ar{stroke:var(--mute)}
+.ping.wait .ct{fill:var(--accent)}
+.ping.cool .ct{fill:var(--mute)}   /* resting: the centre greys until the arc has refilled */
+.ping .ct{fill:currentColor}
+.ping.shake{animation:pshake .36s}
+@keyframes pshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.sh-ping{display:flex;align-items:center;gap:10px;margin-top:10px}
+.sh-ping small{color:var(--mute);font-size:13px}
+@media (prefers-reduced-motion:reduce){
+  .roster i.brC::after,.roster i.brH::after{animation:none;opacity:.7;transform:scale(1.6)}
+  .roster i.brH::before{display:none}.roster i.brH::after{border-width:3.5px}
+  .ping.shake{animation:none}}
 @media (prefers-reduced-motion:reduce){.tab{transition:none}.tab.on::before,html.linkwait .tab.on::before{animation:none}html.linkwait .tab.on::before{opacity:.45}}
 /* Sheets: a page pulled out of the notebook */
 .sheetscrim{position:fixed;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .25s;z-index:29}
@@ -339,7 +364,7 @@ const MF = (() => {
       const tag = readVarint(r).n, f = Math.floor(tag / 8), w = tag & 7;
       if (f === 0) throw new Error('bad field 0');
       let e;
-      if (w === 0) { const v = readVarint(r); e = { w, n: v.n, lo: v.lo }; }
+      if (w === 0) { const p0 = r.p, v = readVarint(r); e = { w, n: v.n, lo: v.lo, raw: buf.subarray(p0, r.p) }; }
       else if (w === 1) { if (r.p + 8 > buf.length) throw new Error('truncated'); e = { w, bytes: buf.subarray(r.p, r.p + 8) }; r.p += 8; }
       else if (w === 2) { const len = readVarint(r).n; if (r.p + len > buf.length) throw new Error('truncated'); e = { w, bytes: buf.subarray(r.p, r.p + len) }; r.p += len; }
       else if (w === 5) { if (r.p + 4 > buf.length) throw new Error('truncated'); e = { w, bytes: buf.subarray(r.p, r.p + 4) }; r.p += 4; }
@@ -382,20 +407,100 @@ const MF = (() => {
     }
     if (m[2]) {
       const p = sub(m, 2);
-      const out = { type: 'packet', from: (uint(p, 1) || 0) >>> 0, rxTime: uint(p, 7) || 0, snr: float(p, 8), rssi: int32(p, 12) };
+      const out = { type: 'packet', from: (uint(p, 1) || 0) >>> 0, id: (uint(p, 6) || 0) >>> 0, rxTime: uint(p, 7) || 0, snr: float(p, 8), rssi: int32(p, 12) };
       if (p[4]) {
-        const d = sub(p, 4); out.port = uint(d, 1) || 0;
+        const d = sub(p, 4); out.port = uint(d, 1) || 0; out.requestId = (uint(d, 6) || 0) >>> 0;
         const pl = bytes(d, 2) || new Uint8Array(0);
         if (out.port === 3) out.pos = parsePosition(pb(pl));
         else if (out.port === 4) out.user = parseUser(pb(pl));
         else if (out.port === 67) { const t = pb(pl); if (t[2]) out.batt = uint(sub(t, 2), 1); }
         else if (out.port === 1) out.text = td.decode(pl).slice(0, 240);
+        else if (out.port === PORT.ADMIN) out.admin = parseAdmin(pl);
+        else if (out.port === PORT.ROUTING) { const rt = pb(pl); out.routing = { error: uint(rt, 3) || 0 }; }
       } else out.encrypted = true;
       return out;
     }
     if (m[7]) return { type: 'configDone', id: uint(m, 7) };
     return { type: 'other', fields: Object.keys(m).join(',') };
   }
+  /* ---------- M3: writing messages (encoder) ----------
+     Field numbers follow Meshtastic's protobufs (mesh.proto, admin.proto, config.proto, portnums.proto).
+     Messages are plain maps { fieldNumber: [entry, ...] }, the same shape pb() reads, so a message read from the radio
+     can be changed field by field and written back with everything else (even fields we don't know) left as it was. */
+  const PORT = { TEXT: 1, POSITION: 3, NODEINFO: 4, ROUTING: 5, ADMIN: 6, TELEMETRY: 67 };
+  const CFG = { DEVICE: 0, POSITION: 1, POWER: 2, NETWORK: 3, DISPLAY: 4, LORA: 5, BLUETOOTH: 6, SECURITY: 7 };
+  const CFG_FIELD = { 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8 };   /* config type -> its field in Config */
+  const ROLE = { CLIENT: 0, CLIENT_MUTE: 1, ROUTER: 2, TRACKER: 5, SENSOR: 6, CLIENT_HIDDEN: 8, LOST_AND_FOUND: 9 };
+  const ADMIN = { GET_OWNER: 3, OWNER: 4, GET_CONFIG: 5, CONFIG: 6, SET_OWNER: 32, SET_CONFIG: 34, BEGIN_EDIT: 64, COMMIT_EDIT: 65, PASSKEY: 101 };
+  const te = new TextEncoder();
+  function varint64(v) {   /* negative numbers are written as 64-bit two's complement, like protobuf int32 */
+    let x = BigInt.asUintN(64, BigInt(Math.trunc(v))); const o = [];
+    while (x > 127n) { o.push(Number(x & 127n) | 128); x >>= 7n; }
+    o.push(Number(x)); return Uint8Array.from(o);
+  }
+  const le32 = (v, signed) => { const b = new Uint8Array(4), d = new DataView(b.buffer); signed ? d.setInt32(0, v, true) : d.setUint32(0, v >>> 0, true); return b; };
+  const W = {
+    varint: v => ({ w: 0, raw: varint64(v) }),
+    bool: v => ({ w: 0, raw: varint64(v ? 1 : 0) }),
+    fixed32: v => ({ w: 5, bytes: le32(v, false) }),
+    sfixed32: v => ({ w: 5, bytes: le32(v, true) }),
+    float: v => { const b = new Uint8Array(4); new DataView(b.buffer).setFloat32(0, v, true); return { w: 5, bytes: b }; },
+    bytes: b => ({ w: 2, bytes: b instanceof Uint8Array ? b : Uint8Array.from(b || []) }),
+    str: t => ({ w: 2, bytes: te.encode(String(t)) }),
+    msg: m => ({ w: 2, bytes: pbEncode(m) }),
+  };
+  function pbEncode(m) {
+    const parts = [];
+    for (const f of Object.keys(m).map(Number).sort((a, b) => a - b)) for (const e of m[f]) {
+      parts.push(varint64(f * 8 + e.w));
+      if (e.w === 0) parts.push(e.raw || varint64(e.n));
+      else if (e.w === 2) { parts.push(varint64(e.bytes.length)); parts.push(e.bytes); }
+      else parts.push(e.bytes);   /* w 1 (8 bytes) and w 5 (4 bytes) */
+    }
+    const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0;
+    for (const p of parts) { out.set(p, o); o += p.length; }
+    return out;
+  }
+  /* build a map from [field, entry] pairs; falsy pairs are skipped, so optional fields read naturally */
+  function msg(...pairs) { const m = {}; for (const pr of pairs) if (pr && pr[1]) (m[pr[0]] || (m[pr[0]] = [])).push(pr[1]); return m; }
+  /* a copy of a decoded map with some fields replaced (or removed with null) */
+  function withFields(m, changes) { const o = {}; for (const f in m) o[f] = m[f].slice(); for (const f in changes) { if (changes[f] == null) delete o[f]; else o[f] = [].concat(changes[f]); } return o; }
+
+  /* ToRadio { packet: MeshPacket { to, channel, decoded: Data { portnum, payload, want_response }, id, hop_limit, want_ack, pki_encrypted } } */
+  function toRadioPacket({ to, port, payload, id, wantResponse, wantAck, hopLimit = 3, channel = 0, pki }) {
+    const data = msg([1, W.varint(port)], [2, W.bytes(payload || new Uint8Array(0))], wantResponse && [3, W.bool(true)]);
+    const packet = msg([2, W.fixed32(to)], channel && [3, W.varint(channel)], [4, W.msg(data)], [6, W.fixed32(id)],
+      [9, W.varint(hopLimit)], wantAck && [10, W.bool(true)], pki && [17, W.bool(true)]);
+    return pbEncode(msg([1, W.msg(packet)]));
+  }
+  /* AdminMessage payloads. passkey: the session_passkey from the node's last admin answer (it must come back with every change). */
+  const withKey = (pairs, passkey) => pbEncode(msg(...pairs, passkey && passkey.length && [ADMIN.PASSKEY, W.bytes(passkey)]));
+  const adminGetConfig = (type, passkey) => withKey([[ADMIN.GET_CONFIG, W.varint(type)]], passkey);
+  const adminGetOwner = passkey => withKey([[ADMIN.GET_OWNER, W.bool(true)]], passkey);
+  const adminSetConfig = (type, cfgMap, passkey) => withKey([[ADMIN.SET_CONFIG, W.msg({ [CFG_FIELD[type]]: [W.msg(cfgMap)] })]], passkey);
+  const adminSetOwner = (long, short, passkey) => withKey([[ADMIN.SET_OWNER, W.msg(msg([2, W.str(long)], [3, W.str(short)]))]], passkey);
+  const adminBeginEdit = passkey => withKey([[ADMIN.BEGIN_EDIT, W.bool(true)]], passkey);
+  const adminCommitEdit = passkey => withKey([[ADMIN.COMMIT_EDIT, W.bool(true)]], passkey);
+  /* Ping: ask a node for its position (Data on the position port with want_response; an empty Position is a valid ask) */
+  const positionRequest = (to, id) => toRadioPacket({ to, port: PORT.POSITION, payload: new Uint8Array(0), id, wantResponse: true });
+
+  /* Reading admin answers: session passkey, and the config parts M3 uses (the raw map is kept for writing back) */
+  function parseAdmin(buf) {
+    const m = pb(buf), out = { passkey: bytes(m, ADMIN.PASSKEY) };
+    if (m[ADMIN.CONFIG]) {
+      const c = sub(m, ADMIN.CONFIG);
+      if (c[2]) { const r = sub(c, 2); out.position = { raw: r, broadcastSecs: uint(r, 1) || 0, smart: !!uint(r, 2), gpsUpdate: uint(r, 5) || 0, minDist: uint(r, 10) || 0, minInterval: uint(r, 11) || 0 }; }
+      if (c[1]) { const r = sub(c, 1); out.device = { raw: r, role: uint(r, 1) || 0 }; }
+      if (c[8]) { const r = sub(c, 8); out.security = { raw: r, publicKey: bytes(r, 1), adminKeys: (r[3] || []).map(e => e.bytes) }; }
+    }
+    if (m[ADMIN.OWNER]) out.owner = parseUser(sub(m, ADMIN.OWNER));
+    return out;
+  }
+  /* The two speeds (docs/milestone-3.md). Tuned constants: ask the owner before changing. */
+  const SPEEDS = { calm: { smart: true, minInterval: 60, minDist: 25, gpsUpdate: 60 }, hunt: { smart: true, minInterval: 15, minDist: 10, gpsUpdate: 15 } };
+  /* PositionConfig with a speed applied; every other field stays as the tag had it */
+  const applySpeed = (raw, sp) => withFields(raw, { 2: W.bool(sp.smart), 5: W.varint(sp.gpsUpdate), 10: W.varint(sp.minDist), 11: W.varint(sp.minInterval) });
+
   function varintBytes(n) { const o = []; n = Math.floor(n); while (n > 127) { o.push((n % 128) | 128); n = Math.floor(n / 128); } o.push(n); return o; }
   function wantConfig(id) { return new Uint8Array([0x18, ...varintBytes(id)]); }
 
@@ -466,7 +571,8 @@ const MF = (() => {
     const a = Math.abs(lat).toFixed(5) + '° ' + hemi(lat, 'N', 'S'), b = Math.abs(lon).toFixed(5) + '° ' + hemi(lon, 'E', 'W');
     return { lines: [a + '  ' + b], copy: lat.toFixed(5) + ', ' + lon.toFixed(5) };
   }
-  return { pb, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal, utm, mgrs, fmtCoord };
+  return { pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, SPEEDS, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
+    adminBeginEdit, adminCommitEdit, positionRequest, parseAdmin, applySpeed, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal, utm, mgrs, fmtCoord };
 })();
 if (typeof module !== 'undefined') module.exports = MF;
 </script>
@@ -623,6 +729,7 @@ function update() {
   if (any('groups')) renderTabs(); else if (any('active')) styleTabs();
   if (any('settings') || menu.open) syncSettingsUI();
   render();
+  if (any('target')) demoTrackerSpeed();
   if (any('target', 'nodes')) syncTracking();
   if (!renderPage(d.has('all'))) setTimeout(() => changed('page'), 120);   /* mid page-turn or hold: try again shortly */
 }
@@ -664,6 +771,93 @@ function load() {
   } catch (e) { log('Saved data unreadable, starting fresh'); }
 }
 
+/* ---------- M3: your trackers ----------
+   state.trackers: nodes adopted in Mesh Finder ("your tracker"). Only these are ever changed by the app (adopt flow: step 4).
+   speed: what the tag is confirmed to run, 'calm' or 'hunt'. The demo dog counts as one, so the look can be tried without a tag. */
+state.trackers = new Map();
+const myTracker = n => (n ? state.trackers.get(n.num) : null);
+const BREATH_MS = { calm: 4000, hunt: 1000 };   /* breathing cycle (docs/milestone-3.md) */
+function demoTrackerSpeed() {   /* demo: the dog's tag "confirms" at once; the real round trip comes in step 5 */
+  const tr = state.trackers.get(DEMO_DOG); if (tr && tr.demo) tr.speed = state.target === DEMO_DOG ? 'hunt' : 'calm';
+}
+function breathe(ctx, x, y, r, color, speed, tNow) {
+  ctx.save(); ctx.strokeStyle = color; const a0 = ctx.globalAlpha;
+  if (reduceMotion) { ctx.globalAlpha = a0 * 0.7; ctx.lineWidth = speed === 'hunt' ? 3.5 : 1.5; ctx.beginPath(); ctx.arc(x, y, r + 5, 0, TAU); ctx.stroke(); ctx.restore(); return; }
+  const per = BREATH_MS[speed] || BREATH_MS.calm, rings = speed === 'hunt' ? 2 : 1;
+  for (let i = 0; i < rings; i++) {
+    const e = (tNow / per + i / rings) % 1;
+    ctx.globalAlpha = a0 * (1 - e) * (speed === 'hunt' ? 0.6 : 0.35); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(x, y, r + 2 + e * 9, 0, TAU); ctx.stroke();
+  }
+  ctx.restore();
+}
+const battText = n => Number.isFinite(n.batt) ? (n.batt > 100 ? 'plugged in' : 'battery ' + Math.round(n.batt) + '%') : '';
+
+/* ---------- M3: Ping now ----------
+   Asks a node for its position. The ring fills while waiting (gives up after 30 s: "No answer"), then a cooldown arc
+   refills (3 min: the firmware limits position requests). Tapping during cooldown shakes and says the time left.
+   Never buzzes, never changes settings. Friends' nodes too. */
+const PING_WAIT_MS = 30000, PING_COOL_MS = 3 * 60000;
+const pings = new Map();   /* num -> { phase: 'wait' | 'cool', t0, until, note, noteUntil } */
+const pingState = num => { const p = pings.get(num); if (p && p.phase === 'cool' && Date.now() >= p.until) { pings.delete(num); return null; } return p || null; };
+const mmss = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function pingNote(num, text, ms = 3000) { const p = pings.get(num) || { phase: null }; p.note = text; p.noteUntil = Date.now() + ms; pings.set(num, p); refreshPings(); }
+function ping(num, btn) {
+  const n = state.nodes.get(num); if (!n) return;
+  const p = pingState(num);
+  if (p && p.phase === 'wait') return;
+  if (p && p.phase === 'cool') {
+    if (btn) { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); }
+    return pingNote(num, 'Ping again in ' + mmss(p.until - Date.now()));
+  }
+  const live = state.mode === 'radio' && ble.ready, demo = state.mode === 'demo';
+  if (!live && !demo) return pingNote(num, 'Connect your radio to ping');
+  const t0 = Date.now(), cool = () => { pings.set(num, { phase: 'cool', t0: Date.now(), until: Date.now() + PING_COOL_MS, note: pings.get(num) && pings.get(num).note, noteUntil: pings.get(num) && pings.get(num).noteUntil }); refreshPings(); };
+  pings.set(num, { phase: 'wait', t0, until: t0 + PING_WAIT_MS });
+  log('Ping ' + nodeName(n));
+  const done = ok => { if (ok) log(nodeName(n) + ' answered the ping'); else { log(nodeName(n) + ': no answer to the ping'); } cool(); if (!ok) pingNote(num, 'No answer', 4000); };
+  if (demo) {   /* the demo answers after a moment with a fresh position */
+    setTimeout(() => { if (state.mode !== 'demo' || !state.nodes.has(num)) return; const m = state.nodes.get(num); m.heard = Date.now(); setPosition(num, { lat: m.lat + (Math.random() - 0.5) * 2e-5, lon: m.lon + (Math.random() - 0.5) * 2e-5 }, Date.now()); changed('nodes'); done(true); }, 1500 + Math.random() * 2500);
+  } else sendRequest(num, MF.PORT.POSITION, new Uint8Array(0), PING_WAIT_MS).then(() => done(true), e => done(false));
+  refreshPings();
+}
+function pingButton(num) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'ping'; b.dataset.num = num;
+  b.innerHTML = '<svg viewBox="0 0 30 30" aria-hidden="true"><circle class="tr" cx="15" cy="15" r="12"/><circle class="ar" cx="15" cy="15" r="12" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/><circle class="ct" cx="15" cy="15" r="3.5"/></svg>';
+  gesture(b, { final: true, tap() { ping(num, b); } });
+  return b;
+}
+/* buttons and notes follow the clock: called every second and on any ping change */
+function refreshPings() {
+  const now = Date.now();
+  for (const [k, p] of pings) if ((!p.phase && !(now < p.noteUntil)) || (p.phase === 'cool' && now >= p.until && !(now < p.noteUntil))) pings.delete(k);   /* done: stop ticking */
+  document.querySelectorAll('.ping').forEach(b => {
+    const num = +b.dataset.num, p = pingState(num), n = state.nodes.get(num);
+    const ar = b.querySelector('.ar'); let frac = 0;
+    if (p && p.phase === 'wait') frac = Math.min(1, (now - p.t0) / PING_WAIT_MS);
+    else if (p && p.phase === 'cool') frac = Math.min(1, (now - p.t0) / PING_COOL_MS);
+    b.classList.toggle('cool', !!(p && p.phase === 'cool')); b.classList.toggle('wait', !!(p && p.phase === 'wait'));
+    ar.style.transition = reduceMotion ? 'none' : 'stroke-dashoffset 1s linear';
+    ar.setAttribute('stroke-dashoffset', String(100 - frac * 100));
+    ar.style.opacity = p ? '1' : '0';   /* idle: no arc (its round end would show as a dot) */
+    b.setAttribute('aria-label', !n ? 'Ping' : p && p.phase === 'wait' ? 'Pinging ' + nodeName(n) + ', waiting for an answer' : p && p.phase === 'cool' ? 'Ping ' + nodeName(n) + ' again in ' + mmss(p.until - now) : 'Ping ' + nodeName(n) + ' now');
+  });
+  const sn = $('pingNote'); if (sn && sheet.num != null) { const p = pings.get(sheet.num); sn.textContent = p && p.note && now < p.noteUntil ? p.note : p && p.phase === 'wait' ? 'Waiting for an answer...' : 'Ask for a fresh position'; }
+}
+
+/* ---------- M3: requests that wait for an answer (admin, ping), matched by the packet id ---------- */
+const replies = new Map();
+const newPacketId = () => (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
+function sendRequest(to, port, payload, ms = 30000) {
+  const id = newPacketId();
+  const p = new Promise((res, rej) => {
+    const t = setTimeout(() => { replies.delete(id); rej(new Error('No answer')); }, ms);
+    replies.set(id, m => { if (m.port === MF.PORT.ROUTING && !m.routing.error) return;   /* a delivery ack, not the answer */
+      clearTimeout(t); replies.delete(id); m.routing && m.routing.error ? rej(new Error('Radio error ' + m.routing.error)) : res(m); });
+  });
+  return withRadio(() => link.write(MF.toRadioPacket({ to, port, payload, id, wantResponse: true }))).then(() => p, e => { replies.delete(id); throw e; });
+}
+
 /* ---------- Handling radio messages ---------- */
 function handleFromRadio(buf) {
   let msg;
@@ -679,6 +873,7 @@ function handleFromRadio(buf) {
     if (Number.isFinite(msg.snr)) n.snr = msg.snr;
   }
   else if (msg.type === 'packet') {
+    if (msg.requestId && replies.has(msg.requestId)) replies.get(msg.requestId)(msg);
     if (!msg.from) return;
     const n = getNode(msg.from);
     n.heard = Date.now();
@@ -780,11 +975,19 @@ function nativeLink() {
 
 const link = NATIVE ? nativeLink() : webLink();
 
+/* One Bluetooth operation at a time: Android rejects a write while a read is still running (status 201).
+   Reads (drain, signal) and M3's writes all take turns through this lock. */
+const radioLock = { busy: false, q: [] };
+async function withRadio(fn) {
+  while (radioLock.busy) await new Promise(r => radioLock.q.push(r));
+  radioLock.busy = true;
+  try { return await fn(); } finally { radioLock.busy = false; const next = radioLock.q.shift(); if (next) next(); }
+}
 async function drain() {
   if (ble.draining) { ble.again = true; return; }
   ble.draining = true;
   try {
-    do {
+    await withRadio(async () => { do {
       ble.again = false;
       for (let i = 0; i < 500; i++) {
         const bytes = await link.read();
@@ -792,7 +995,7 @@ async function drain() {
         ble.lastRx = Date.now();
         handleFromRadio(bytes);
       }
-    } while (ble.again);
+    } while (ble.again); });
   } catch (e) { log('Read error: ' + e.message); }
   ble.draining = false;
 }
@@ -814,7 +1017,7 @@ async function openGatt() {
 async function pollRadio() { await drain(); await readSignal(); }
 async function readSignal() {
   if (ble.draining || state.mode !== 'radio') return;
-  try { const v = await link.rssi(); ble.rssi = Number.isFinite(v) && v < 0 ? v : NaN; } catch (e) { ble.rssi = NaN; }
+  try { const v = await withRadio(() => link.rssi()); ble.rssi = Number.isFinite(v) && v < 0 ? v : NaN; } catch (e) { ble.rssi = NaN; }
   refreshRadio();
 }
 const look = { on: false, found: new Map(), timer: null, drawT: null };
@@ -872,6 +1075,7 @@ function connectFailed(e) {
 }
 async function onDisconnected() {
   clearInterval(ble.poll); ble.ready = false; updateButtons();
+  radioLock.busy = false; radioLock.q.splice(0).forEach(r => r());   /* the link is gone: nothing still holds the radio */
   if (ble.wantDisconnect || state.mode !== 'radio') { setStatus('Not connected'); return; }
   // One retry at a time. A failed attempt can report twice (a "disconnected" event and the
   // rejected connect); without this guard each failure counted double and started two tries.
@@ -903,6 +1107,7 @@ function disconnectRadio() {
 }
 
 /* ---------- Demo mode ---------- */
+const DEMO_DOG = 0xd0600001;
 function startDemo() {
   if (state.mode === 'radio') disconnectRadio();
   stopDemo(); ble.lost = false;
@@ -913,6 +1118,7 @@ function startDemo() {
   if (!state.me) state.me = { lat: base.lat, lon: base.lon, acc: 8, fake: true };
   const mk = (num, long, short, dLat, dLon, batt, color) => { const n = getNode(num); n.long = long; n.short = short; n.batt = batt; n.color = color; n.heard = Date.now(); setPosition(num, { lat: base.lat + dLat, lon: base.lon + dLon }, Date.now()); return n; };
   mk(0xd0600001, 'Dog collar', 'DOG', 0.0021, 0.0034, 78, 0);
+  state.trackers.set(DEMO_DOG, { speed: 'hunt', demo: true });   /* M3: the demo dog wears your tracker */
   state.nodes.get(0xd0600001).leash = LEASH_STOPS[3];   /* the demo dog wears a 0.5 mi leash */
   mk(0xa1000001, 'Friend 1 Jeep', 'F1', -0.004, 0.006, 101, 1);
   mk(0xa1000002, 'Friend 2 Truck', 'F2', 0.007, -0.005, 54, 2);
@@ -949,6 +1155,8 @@ function stopDemo() {
   clearTerrain();
   if (state.headingSrc === 'demo') { state.heading = null; state.headingSrc = 'none'; }
   state.nodes.clear(); state.groups = []; state.activeGroup = 'all'; state.target = null;
+  for (const [k, v] of state.trackers) if (v.demo) state.trackers.delete(k);
+  pings.clear();
   if (state.me && state.me.fake) state.me = null;
   state.mode = 'off'; load(); setStatus('Not connected'); updateButtons(); changed('all');
 }
@@ -1505,6 +1713,7 @@ function drawScene(dt) {
       } else { ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col['--card']; ctx.stroke(); }
       if (isT) { ctx.setLineDash(inActive(n.num) ? [] : [3, 3]); ctx.beginPath(); ctx.arc(x, y, r + 4, 0, TAU); ctx.strokeStyle = col['--ink']; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); }
       ctx.globalAlpha = RA * vis(n);
+      { const tk = myTracker(n); if (tk && !out) breathe(ctx, x, y, r, c, tk.speed, pnow); }
       ripple(ctx, x, y, r, c, n.num, pnow, lerp(22, 28, mr));
       const txt = mr > 0.5 ? shortName(n) + '  ' + MF.fmtDist(MF.distance(center, n)) : shortName(n);
       const flip = x > rcx + lerp(Rr * 0.3, g.mapW * 0.2, mr);
@@ -1682,6 +1891,7 @@ function drawScene(dt) {
       else { ctx.fillStyle = nodeColor(n); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col['--card']; ctx.stroke(); }
       if (isT) { ctx.beginPath(); ctx.arc(x, y, r + 4, 0, TAU); ctx.strokeStyle = col['--ink']; ctx.lineWidth = 1.5; ctx.stroke(); }
       ctx.globalAlpha = vis(n) * splitAlpha(rel, m);
+      { const tk = myTracker(n); if (tk) breathe(ctx, x, y, r, nodeColor(n), tk.speed, pnow); }
       ripple(ctx, x, y, r, nodeColor(n), n.num, pnow, 12 + 6 * fb);
       hits.push({ x: hx, y: hy, num: n.num });
       if (fb > 0.3 && mc < 1) {
@@ -2159,6 +2369,7 @@ function buildNodeSheet() {
     for (const g of state.groups) ul.append(checkRow(g.name, null, g.members.has(n.num), on => { on ? g.members.add(n.num) : g.members.delete(n.num); changed('groups'); }));
     sheet.inner.append(ul);
   } else sheet.inner.append(el('p', { class: 'hint left', text: 'No groups yet.' }));
+  if (n.num !== state.myNum) sheet.inner.append(el('div', { class: 'sh-ping' }, pingButton(n.num), el('small', { id: 'pingNote' })));
   const actions = el('div', { class: 'sh-row' },
     el('button', { text: '+ New group with this node', onclick: () => openSheet('group', { mode: 'new', preset: [n.num] }, sheet.origin) }));
   const forget = el('button', { class: 'danger' });
@@ -2180,7 +2391,8 @@ function refreshNodeStats() {
   const dlab = hasPos(n) && state.me ? 'Distance · ' + MF.cardinal(MF.bearing(state.me, n)) : 'Distance';
   const batt = Number.isFinite(n.batt) ? (n.batt > 100 ? 'plugged in' : Math.round(n.batt) + '%') : '—';
   box.textContent = '';
-  for (const [k, v, cls] of [[dlab, dist], ['Heard', MF.fmtAge(age), MF.ageClass(age)], ['Battery', batt]]) {
+  const tk = myTracker(n);
+  for (const [k, v, cls] of [[dlab, dist], ['Heard', MF.fmtAge(age), MF.ageClass(age)], ['Battery', batt]].concat(tk ? [['Speed', tk.speed === 'hunt' ? 'Hunt' : 'Calm']] : [])) {
     const b = el('b', { text: v }); if (cls) b.className = cls;
     box.append(el('div', {}, el('small', { text: k }), b));
   }
@@ -2322,7 +2534,7 @@ function pageRows() {
 function renderPage(force) {
   if (!force && (nb.busy || nb.drag || nb.holding)) return false;
   const g = activeGroupObj(), rows = pageRows(), now = Date.now();
-  const sig = (g ? g.id : 'all') + '|' + rows.map(n => n.num + ':' + n.color + ':' + nodeName(n)).join(',') + '|' + state.target + '|' + (g ? g.name : '');
+  const sig = (g ? g.id : 'all') + '|' + rows.map(n => n.num + ':' + n.color + ':' + nodeName(n) + ':' + (myTracker(n) ? 1 : 0)).join(',') + '|' + state.target + '|' + (g ? g.name : '');
   if (sig !== nb.sig || force) {
     nb.sig = sig; nb.pin.textContent = '';
     const head = document.createElement('div'); head.className = 'pg-head';
@@ -2337,8 +2549,10 @@ function renderPage(force) {
         const li = document.createElement('li'); li.dataset.num = n.num;
         if (n.num === state.target) li.className = 'sel';
         li.innerHTML = '<i></i><div class="nm2"><b></b><small></small></div><span class="d"></span>';
-        li.querySelector('i').style.background = nodeColor(n);
+        li.querySelector('i').style.background = nodeColor(n); li.querySelector('i').style.setProperty('--c', nodeColor(n));
         li.querySelector('b').textContent = nodeName(n);
+        if (myTracker(n)) { const tag = document.createElement('span'); tag.className = 'mine'; tag.textContent = '· your tracker'; li.querySelector('b').append(tag); }
+        if (n.num !== state.myNum) li.append(pingButton(n.num));
         gesture(li, { accept: () => sheet.clip.hidden && !nb.busy ? {} : null,
           progress(c, p) { li.classList.toggle('holding', p > 0); li.style.setProperty('--hp', (p * 100).toFixed(1) + '%'); nb.holding = p > 0; },
           tap() { setTarget(n.num); },
@@ -2362,7 +2576,13 @@ function renderPage(force) {
     const n = state.nodes.get(+li.dataset.num); if (!n) return;
     const age = n.heard ? (now - n.heard) / 1000 : NaN, sm = li.querySelector('small');
     const inN = activeGroupObj() ? 0 : state.groups.filter(x => x.members.has(n.num)).length;
-    sm.textContent = MF.fmtAge(age) + (inN ? ' · in ' + inN + (inN === 1 ? ' group' : ' groups') : ''); sm.className = MF.ageClass(age);
+    const tk = myTracker(n), pn = pings.get(n.num), note = pn && pn.note && now < pn.noteUntil ? pn.note : '';
+    li.querySelector('i').className = tk ? (tk.speed === 'hunt' ? 'brH' : 'brC') : '';
+    sm.textContent = '';
+    if (note) sm.textContent = note;
+    else if (tk) { const sp = document.createElement('span'); sp.className = 'spd'; sp.textContent = tk.speed === 'hunt' ? 'Hunt' : 'Calm'; sm.append(sp, ' · ' + MF.fmtAge(age) + (battText(n) ? ' · ' + battText(n) : '')); }
+    else sm.textContent = MF.fmtAge(age) + (inN ? ' · in ' + inN + (inN === 1 ? ' group' : ' groups') : '');
+    sm.className = note ? '' : MF.ageClass(age);
     li.querySelector('.d').textContent = hasPos(n) && state.me ? MF.fmtDist(MF.distance(state.me, n)) + ' ' + MF.cardinal(MF.bearing(state.me, n)) : hasPos(n) ? 'has GPS' : 'no GPS';
   });
   return true;
@@ -2489,6 +2709,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refr
 new MutationObserver(refreshColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 load(); startSensors(); updateButtons(); changed('all');
 setInterval(render, 1000);
+setInterval(() => { try { refreshPings(); if (pings.size) changed('page'); } catch (e) {} }, 1000);   /* M3: ping rings and notes follow the clock */
 setInterval(() => { try { watchLeash(trackCenter(), performance.now()); syncNote(); } catch (e) { log('Leash watch error: ' + e.message); } }, 1000);   /* M2: not tied to drawing */
 requestAnimationFrame(frame);
 window.__mf = { GEST, gateEdgeAt, drawMap: drawScene, drawScene, SPRINGS, stopFollowing, undoStop, calm, slideUI, cleanSettings, gateHalf, syncSettingsUI, openSheet, closeSheet, sheet, nbGo, tabIndex, pulses, checkGroupName, cleanName, state, setDemoHeading, setFocus, inst, terrain, draw: drawScene };

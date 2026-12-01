@@ -72,3 +72,115 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] v41 (built, on the phone 2026-12-01): the slide's fill is now a lead in the node's color: 22 px thick at rest, 1.5 px at the end; 1:1 to 60%, then pulls back; pale streak from 78%; snaps when let go at 88% or more (kickback 0.75x, jolt), then stop following with the 8 s Undo. Let go earlier: springs back. Keyboard: 4 x ArrowRight snaps. No vibration. Bead menu hidden behind BEAD_RELEASE (parked); a saved 'bead' acts as the slide.
   - [x] Checked on the Pixel 8a (412 px): measured thickness and streak match the spec at 30/60/80/90/100%; let go at 86%: still following; snap, then Undo gives a fresh thick lead; keyboard snap; snap still lets go when frames stall (screen off).
   - [x] Owner felt it on the phone (2026-12-01): "feels and looks good". Light theme + yellow node: the white streak is faint but kept as is (owner did not want the darker-tint fallback).
+- [ ] M3: your tracker, fast when it counts. Spec: `docs/milestone-3.md` (defined 2026-12-01). Build after M2 and the lead snap.
+  - [x] v42 (built): protobuf encoder in web/index.html (MeshPacket, Data, AdminMessage get/set config, set owner, begin/commit edit, session passkey, position request); admin answers and routing acks decoded; read-modify-write keeps fields we don't know. `npm test`: 19/19 against hand-worked byte strings.
+  - [x] Checked against the real radio (2026-12-01, T1000-E !959fee2, read-only): position config read back (broadcast 3600 s, smart on, GPS every 120 s, min distance 10 m, min interval 30 s, plus gps_mode, flags, GPS pin fields kept), 8-byte session passkey, role CLIENT_MUTE, owner "Meshtastic fee2". Field numbers confirmed. Found and fixed: a write during a read failed (status 201); all Bluetooth reads and writes now take turns through one lock. Sync and poll still fine after the change.
+  - [ ] Adopt a tracker: find, pair, set up (save original settings first), handshake; "your tracker" mark only after the handshake; Release tracker restores.
+  - [ ] Two speeds: Hunt on follow, Calm on unfollow, each confirmed by reading back, retry every 30 s.
+  - [x] v42 (built): breathing dot for your trackers on the radar, bezel and notebook row (Calm one ring 4 s, Hunt two rings 1 s); row says "your tracker" and "Hunt/Calm · age · battery"; Speed on the node sheet. Reduce motion: static ring, thicker for Hunt (checked with Remove animations on). Demo dog counts as your tracker (Hunt when followed).
+  - [x] v42 (built): Ping now on every node row and the node sheet (not your own radio): ring fills while waiting, "No answer" after 30 s, 3 min cooldown arc with grey centre, shake + "Ping again in m:ss" during cooldown, "Connect your radio to ping" offline. No buzz. Demo answers in 1.5-4 s. Real ping: second-radio batch.
+  - [ ] The way back to Calm: line plus notification until confirmed; after a swipe-away, notification hint and Calm first thing on next start.
+  - [ ] Run the M3 acceptance tests (in the spec).
+- [ ] M4: the direction arc. Spec: `docs/milestone-4.md` (defined 2026-12-01). Build 4th: after M3.
+  - [ ] Spread from fix age, speed (3 m/s your trackers, 1.5 m/s others) and distance; followed node only; nothing under 1 degree.
+  - [ ] Band only (Overflow parked); only inside 200 m, fading in from 250 m; damped; information only.
+  - [ ] Map view: same spread on the heading tape, or dial only if it clutters (show the owner).
+  - [ ] Run the M4 acceptance tests (in the spec).
+- [ ] M5: the last stretch (combined guess and near mode). Spec: `docs/milestone-5.md` (defined 2026-12-01). Build 5th: after M4. Do not start until the owner has done the nRF Connect test; if it is not done, stop and ask.
+  - [ ] Bench: does the T1000-E advertise Bluetooth while nothing is connected? (decides near mode; GPS-only otherwise)
+  - [ ] Combined guess (particle filter: GPS + Bluetooth + your steps and heading), offline, tunable numbers.
+  - [ ] Gate by distance as the default (full ring within 10 m with hold; buzz rests when wide); Fixed stays as a setting.
+  - [ ] Outer band from 200 m with damping; bead with hold times; GPS dot and ripple; full ring hides the bezel dot and swells the band on fixes; radar dot always.
+  - [ ] Near mode on/off automatically by Bluetooth.
+  - [ ] Run the M5 acceptance tests (in the spec).
+- [ ] M6: your radio (field-kit settings). Spec: `docs/milestone-6.md` (defined 2026-12-01), feel reference `prototypes/radio-key.html`. Build 6th: after M5 (reuses M3's encoder and adopted trackers).
+  - [ ] Encoder additions: set_owner, set_config (LoRa), set_channel, begin/commit edit, ChannelSet for the QR link, with round-trip tests.
+  - [ ] "Your radio" tall sheet: names (byte counter), read-only info, region picker, speed dial with detents, channel list.
+  - [ ] Staging tray with old vs new, the friends-left-behind line, and the turn-the-key gesture (match the prototype; no vibration).
+  - [ ] Moving together: trackers first (stop if no answer), one-restart batch, 2 min listen, automatic switch-back, "Look for Rex on new settings" plate; no-tracker "Go back" plate for 10 min.
+  - [ ] QR: Show (pick channels, standard Meshtastic link) and Scan (camera plus paste); Add by default, Replace all needs the key. Check BarcodeDetector in the Pixel 8a WebView first.
+  - [ ] Hunting lock: key greyed with "Finish the search first"; recovery plate still allowed.
+  - [ ] Run the M6 acceptance tests (in the spec).
+- [ ] M7: offline terrain. Spec: `docs/milestone-7.md` (defined 2026-12-01). Build 7th, last.
+  - [ ] Build the Wisconsin region pack (30 m heights) and report its real size to the owner before integrating.
+  - [ ] Topo lines in the map view (adaptive interval, index lines, a few labels), coverage edge hatched "no terrain data".
+  - [ ] Heights: your elevation on the You sheet; "+40 m" relative heights on node rows and sheets; approximate, none outside coverage.
+  - [ ] Safeguards: checksums on first start, finder works without the pack, never buzzes.
+  - [ ] Run the M7 acceptance tests (in the spec).
+
+## When the MeshTracker X1 arrives (later, owner 2026-12-01)
+
+- [ ] Radio test: connect, gate and leash buzzes.
+- [ ] Bench tests: fixed interval under 15 s; GPS wander; battery in Hunt; buzzer on message; barometer altitude in position packets; Bluetooth signal at distance.
+
+## Parked
+
+- Android 16 progress-style tracking notification (M2 step 4 option 1): Android draws the bar; no end mark or "you" label, Android 16 only. Owner picked the drawn bar.
+
+Every parked idea comes back in the Mesh Finder Lab build eventually (owner, 2026-12-01): a place to play with them and try combinations.
+
+- Direction arc Overflow style (parked 2026-12-01: the gate now means distance). Painted ring and settling bead displays; pie-style gate fill. Noticing a dog sitting still to tighten faster.
+- Hold to beep the tag (near mode), and opt-in Geiger ticks for warmer/colder.
+- Fog circle, breadcrumb dots with heading chevron, Ping hint when the fog is big (shelved 2026-12-01: today's fading trail and dot read better on a shaky phone while moving).
+- Terrain extras: faint topo lines behind the radar, hillshading, more region packs (CO/UT/MT) in later app versions.
+- "Mesh Finder Lab": a second build of the same project (not a fork) for untested and backburner ideas, way later, once the main app is where the owner likes it. First candidate inside it: a simplified chat test. Full Meshtastic settings parity also only ever goes there.
+- Things nearby (owner likes it; on hold 2026-12-01 to focus on the milestones): plain Bluetooth beacons with fixed IDs on keys and packs, warmer/colder, reusing M5. Candidates: Minew E8 (keys), Blue Charm BC04P, RuuviTag Pro 2in1 (packs). Never AirTag/Pebblebee/Find Hub.
+- Claude as a model inside Android Studio's built-in chat (needs a pay-per-use API key).
+- Separate dog lane; LR2021 FLRC fast mode; custom firmware with self-expiring fast mode.
+- Dog-compass handheld; tape-measure antenna direction finding; UWB.
+- Lock-screen radar overlay; Android Live Update chip; Stop button that needs unlocking; leash anchored to a spot.
+- Native watcher so tracking survives a swipe-away (M2 option A, parked 2026-12-01).
+- Pull the bead off the bezel, with a node-colored thread that thins before it snaps (owner loves it; removed as an option 2026-12-01, kept for later).
+- Beacon motion alerts ("your pack is being moved"), must follow visible-means-armed.
+- Companion messaging app (owner idea, tabled 2026-12-01 for later): one inbox with tabs for texts, Meshtastic, Discord and more. Starting leanings, not decided: a separate app that shares Mesh Finder's radio link (only one app can hold the radio's Bluetooth at a time); texts and Discord through a notification mirror (no logins, offline, no history). Known walls: Discord bans self-bots on personal accounts; reading SMS needs the app to be the default SMS app. Beeper is the existing online version to compare against.
+- Radio sheet extras (M6, parked 2026-12-01): hop limit and transmit power; "Ask each time" and "Match Meshtastic" QR behaviors; hold-a-plate and lever gestures for applying; writing the channel link to an NFC tag.
+- Always-watch leash (`prototypes/watch-leash.html`); drag handle on the leash ring; the fun spring on the bezel unroll (`prototypes/unroll.html`); by-distance gate.
+
+## Done
+
+### Milestone 1 history (2026-11-30)
+
+- [x] Commit this starter kit to the `mesh-finder-android` repo and push.
+- [x] Clone the repo on the Steam Deck (2026-11-30, at ~/AndroidStudioProjects/mesh-finder-android). Opening in Android Studio is milestone 1 step 1.
+- [x] Install the Claude Code plugin in Android Studio and test it (select lines, ask about them).
+- [x] Phone: turn on USB debugging (Pixel 8a, installs over USB since 2026-11-30).
+- [x] Get a USB-C hub for the Steam Deck (charge while the phone is plugged in). Done 2026-12-01.
+- [x] Confirm the approach: hybrid Capacitor chosen (2026-11-30). App id `io.github.tbohell.meshfinder`, app name `Mesh Finder`.
+- [ ] Milestone 1 (see `docs/milestone-1.md`).
+  - [x] Install Node.js 26 LTS on the Deck (in ~/.local, no system changes).
+  - [x] Scaffold Capacitor 9 (`webDir: web`), add Android platform; debug APK builds from the command line.
+  - [x] Plugins: bluetooth-le 8.4.0, geolocation 8.2.6, keep-awake 8.0.1. Haptics held back until `navigator.vibrate` is tested.
+  - [x] Manifest: VIBRATE added; Bluetooth scan/connect and location come from the plugins.
+  - [x] Open `android/` in Android Studio once and let Gradle sync (2026-11-30, synced in about 1 min, no issues).
+  - [x] Bluetooth adapter in `web/index.html` as v31: one radio link, Web Bluetooth in Chrome, BLE plugin in the app. Passes a fake-radio test (connect, sync, reconnect, disconnect) for both. v30 tagged as backup.
+  - [x] Test the v31 Bluetooth adapter on the phone (2026-11-30, Pixel 8a + T1000-E): finds the radio, connects, syncs stored nodes. Note: the Meshtastic app must be disconnected first.
+  - [x] Fix: reconnect gave up too early (each failed try counted twice). One retry at a time now; still 5 tries, 2 s steps.
+  - [x] "No radio found" hint in the picker and the menu.
+  - [x] Retest reconnect on the phone (2026-11-30): radio off about 16 s, reconnected on try 2, one try at a time.
+  - [ ] Repeat the radio tests with the MeshTracker X1.
+  - [-] Dropped (owner, 2026-12-01): check v31 still connects in Chrome on Android (Web Bluetooth path). Chrome is disabled on the Pixel; the app is the target.
+  - [x] GPS through the plugin when native: not needed, WebView GPS works (keep-awake: see below).
+  - [x] On the phone: Demo, compass and buzz patterns work inside the WebView (2026-11-30). No haptics plugin needed.
+  - [x] Phone GPS works inside the WebView (fix about +-18 to 25 m). No geolocation plugin needed so far.
+  - [x] v33: tap the radar centre for a "You" sheet: position, accuracy, fix age, source, Copy coordinates. Tested on the Pixel 8a; fits 360/390/412 widths.
+  - [x] Keep-awake: the screen stays on while tracking in the app (checked on the Pixel 8a, 2026-11-30).
+  - [x] v34 (built, on the phone): coordinate formats in Menu -> Coordinates (decimal, deg min, deg min sec, MGRS/USNG); the You sheet and Copy use the choice. MGRS checked against an independent method to under 1 mm.
+  - [x] v34: radio card at the top of the menu (status, name, Bluetooth signal, radio battery, nodes, last data, one Connect/Disconnect button, Demo as a link); signal-bar status icon on the menu button (green on, amber connecting/reconnecting with pulsing bars, grey off).
+  - [x] Test the v34 radio card while connected to the T1000-E (2026-11-30): works.
+  - [x] v35 (built, on the phone): radios are listed inside the menu's radio card (name, bars, dBm, strongest first); tap one to connect; the menu stays open. Chrome keeps its own chooser.
+  - [x] v35 fix: during Connecting/Syncing the button says Cancel (it said "Connect radio" but disconnected). Syncing is amber until the node list is in. Cancel stops the connect at any step.
+  - [x] v35: no status mark on the menu button (bars, then a dot, both felt crowded). The active tab's status stripe flashes amber while looking/connecting/syncing, steady green when connected, grey when off; dimmed instead of flashing under reduce-motion.
+  - [x] v35: no orange focus ring after touch (closing a sheet handed focus back to the menu button); rings still show for keyboard users.
+  - [x] Try v35 on the phone, then commit and push.
+  - [x] v36: sheets (menu, You, node, group) start below the phone's status bar in the app (safe area; no change in a browser tab).
+  - [x] v36: native buzzes in the app (BuzzPlugin, Android waveform, usage ALARM). The WebView's navigator.vibrate is ignored until the first tap after a restart, so a leash alert after a restart could stay silent. Chrome still uses navigator.vibrate. Tested: buzzes reach the motor with no tap after a fresh start. Owner decision: keep buzzes on in silent mode and Do Not Disturb.
+  - [x] Install on the phone over USB and run the acceptance checklist (2026-11-30, Pixel 8a; results below).
+  - Acceptance results:
+    - [x] Installs and opens to the v30 notebook; Demo works; compass and phone GPS work; screen stays awake.
+    - [x] Real radio (T1000-E): connects, nodes appear, reconnects by itself after radio off/on.
+    - [x] Buzz patterns feel right (owner, on the phone).
+    - [x] Light and dark at 360x640, 390x844, 412x915: no sideways scroll, compass and menu card fit, 46 px buttons.
+    - [x] No buzz for any UI action: all 5 buzz calls are inside tracking and need a followed node; 15 UI actions on the phone gave 0 vibrations.
+    - [-] Dropped (owner, 2026-12-01): same web/index.html in Chrome on Android. Chrome is disabled on the Pixel (Firefox has no Web Bluetooth).
+    - [ ] MeshTracker X1: connect, gate/leash buzzes (needs the X1).
+

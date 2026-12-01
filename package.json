@@ -5,7 +5,8 @@
   "description": "Offline Meshtastic tracker: compass/radar instrument and notebook.",
   "scripts": {
     "sync": "cap sync android",
-    "open": "cap open android"
+    "open": "cap open android",
+    "test": "node tests/pb.test.mjs"
   },
   "dependencies": {
     "@capacitor-community/bluetooth-le": "8.4.0",

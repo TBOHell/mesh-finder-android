@@ -36,7 +36,15 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] v35: no orange focus ring after touch (closing a sheet handed focus back to the menu button); rings still show for keyboard users.
   - [x] Try v35 on the phone, then commit and push.
   - [ ] The menu sheet's top slides under the phone's status bar in the app (edge-to-edge WebView). Respect the safe area.
-  - [ ] Install on the phone over USB and run the acceptance checklist.
+  - [x] Install on the phone over USB and run the acceptance checklist (2026-11-30, Pixel 8a; results below).
+  - Acceptance results:
+    - [x] Installs and opens to the v30 notebook; Demo works; compass and phone GPS work; screen stays awake.
+    - [x] Real radio (T1000-E): connects, nodes appear, reconnects by itself after radio off/on.
+    - [x] Buzz patterns feel right (owner, on the phone).
+    - [x] Light and dark at 360x640, 390x844, 412x915: no sideways scroll, compass and menu card fit, 46 px buttons.
+    - [x] No buzz for any UI action: all 5 buzz calls are inside tracking and need a followed node; 15 UI actions on the phone gave 0 vibrations.
+    - [ ] Same web/index.html in Chrome on Android: not run, Chrome is disabled on the Pixel (Firefox is the default and has no Web Bluetooth).
+    - [ ] MeshTracker X1: connect, gate/leash buzzes (needs the X1).
 
 ## Hardware bench tests (MeshTracker X1)
 

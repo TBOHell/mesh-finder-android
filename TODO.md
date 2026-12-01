@@ -15,7 +15,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [x] Define M4: the direction arc (2026-12-01, `docs/milestone-4.md`). One outer band, only inside 200 m (updated with M5).
 - [x] Define M5: the last stretch (2026-12-01, `docs/milestone-5.md`, feel reference `prototypes/near-mode-dial.html`).
 - [x] Define M6: your radio (2026-12-01, `docs/milestone-6.md`, feel reference `prototypes/radio-key.html`).
-- [ ] Pick the build order of M4 to M7.
+- [x] Build order picked (2026-12-01): M2, lead snap, M3, then M4, M5, M6, M7 (dog-finding first). The nRF Connect Bluetooth test must be done before M5 starts.
 - [ ] Rewrite-from-scratch review of v31-v36.
 
 - [ ] Optional: is about 80 s from losing your own radio to the knock acceptable? (5 tries, each waits for a connect timeout; retry count and gaps unchanged.)
@@ -62,19 +62,19 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] Ping now on every node row and sheet: ring, 30 s timeout, 3 min cooldown arc, shake during cooldown, no buzz.
   - [ ] The way back to Calm: line plus notification until confirmed; after a swipe-away, notification hint and Calm first thing on next start.
   - [ ] Run the M3 acceptance tests (in the spec).
-- [ ] M4: the direction arc. Spec: `docs/milestone-4.md` (defined 2026-12-01). Build order to decide.
+- [ ] M4: the direction arc. Spec: `docs/milestone-4.md` (defined 2026-12-01). Build 4th: after M3.
   - [ ] Spread from fix age, speed (3 m/s your trackers, 1.5 m/s others) and distance; followed node only; nothing under 1 degree.
   - [ ] Band only (Overflow parked); only inside 200 m, fading in from 250 m; damped; information only.
   - [ ] Map view: same spread on the heading tape, or dial only if it clutters (show the owner).
   - [ ] Run the M4 acceptance tests (in the spec).
-- [ ] M5: the last stretch (combined guess and near mode). Spec: `docs/milestone-5.md` (defined 2026-12-01). Build after M3 and M4.
+- [ ] M5: the last stretch (combined guess and near mode). Spec: `docs/milestone-5.md` (defined 2026-12-01). Build 5th: after M4. Do not start until the owner has done the nRF Connect test; if it is not done, stop and ask.
   - [ ] Bench: does the T1000-E advertise Bluetooth while nothing is connected? (decides near mode; GPS-only otherwise)
   - [ ] Combined guess (particle filter: GPS + Bluetooth + your steps and heading), offline, tunable numbers.
   - [ ] Gate by distance as the default (full ring within 10 m with hold; buzz rests when wide); Fixed stays as a setting.
   - [ ] Outer band from 200 m with damping; bead with hold times; GPS dot and ripple; full ring hides the bezel dot and swells the band on fixes; radar dot always.
   - [ ] Near mode on/off automatically by Bluetooth.
   - [ ] Run the M5 acceptance tests (in the spec).
-- [ ] M6: your radio (field-kit settings). Spec: `docs/milestone-6.md` (defined 2026-12-01), feel reference `prototypes/radio-key.html`. Build after M3 (reuses its encoder and adopted trackers). Build order to decide.
+- [ ] M6: your radio (field-kit settings). Spec: `docs/milestone-6.md` (defined 2026-12-01), feel reference `prototypes/radio-key.html`. Build 6th: after M5 (reuses M3's encoder and adopted trackers).
   - [ ] Encoder additions: set_owner, set_config (LoRa), set_channel, begin/commit edit, ChannelSet for the QR link, with round-trip tests.
   - [ ] "Your radio" tall sheet: names (byte counter), read-only info, region picker, speed dial with detents, channel list.
   - [ ] Staging tray with old vs new, the friends-left-behind line, and the turn-the-key gesture (match the prototype; no vibration).
@@ -82,7 +82,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] QR: Show (pick channels, standard Meshtastic link) and Scan (camera plus paste); Add by default, Replace all needs the key. Check BarcodeDetector in the Pixel 8a WebView first.
   - [ ] Hunting lock: key greyed with "Finish the search first"; recovery plate still allowed.
   - [ ] Run the M6 acceptance tests (in the spec).
-- [ ] M7: offline terrain. Spec: `docs/milestone-7.md` (defined 2026-12-01). Build order to decide.
+- [ ] M7: offline terrain. Spec: `docs/milestone-7.md` (defined 2026-12-01). Build 7th, last.
   - [ ] Build the Wisconsin region pack (30 m heights) and report its real size to the owner before integrating.
   - [ ] Topo lines in the map view (adaptive interval, index lines, a few labels), coverage edge hatched "no terrain data".
   - [ ] Heights: your elevation on the You sheet; "+40 m" relative heights on node rows and sheets; approximate, none outside coverage.

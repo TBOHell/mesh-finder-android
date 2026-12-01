@@ -2,7 +2,52 @@
 
 Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, add new ones, and move dropped ideas to Parked instead of deleting them.
 
-## Now
+**How we work (owner, 2026-12-01):** big-picture design happens in the claude.ai chat (the design studio). Once a milestone is defined there, Claude Code works through it here step by step. When the items below run out, stop and tell the owner to come back to the design studio. Do not invent new work or start an undefined milestone.
+
+## Now: define the next milestones (design studio)
+
+- [ ] Define M2: tracking while the phone is locked.
+- [ ] Define M3: dog presets (Calm / Follow / Hunt), Ping now.
+- [ ] Define M4: fog circle, breadcrumbs, altitude.
+- [ ] Define M5: Bluetooth hot/cold.
+- [ ] Rewrite-from-scratch review of v31-v36.
+
+## Hardware and decisions (T1000-E is the dog tag for now)
+
+- [ ] Option A (main mesh, recommended) vs Option B (separate dog lane).
+- [ ] Bench-test the T1000-E: fixed interval under 15 s with smart position off; GPS wander over 5 min; battery drop after 1 h at the fastest rate; buzzer sounds when a message arrives; Bluetooth signal with nRF Connect at 5, 20, 50, 80, 125 m.
+- [ ] Sketch a collar mount that covers or shields the T1000-E's button.
+
+## Small stuff
+
+- [ ] Get a USB-C hub for the Steam Deck (charge while the phone is plugged in).
+- [ ] Before sharing the app with friends: remove the INTERNET permission Capacitor adds by default (offline-only rule; nothing uses it). Check the app still loads.
+
+## Milestones
+
+- [x] M1: the app on the phone with a real radio. Done 2026-11-30 on the Pixel 8a with the T1000-E (v31-v36). Details under Done below.
+- [ ] M2: tracking while the phone is locked. Paused until defined in the design studio (owner, 2026-12-01). Finding so far:
+  - [x] Baseline on the Pixel 8a (2026-12-01, v36, app open, phone locked 3 min): JS timers keep running for about 60 s, then stop completely; phone GPS stops the moment the screen locks. The leash and gone-silent checks run inside the drawing loop, which only runs while the screen is visible, so today no tracking buzz can fire while locked (in the app or in Chrome).
+- [ ] M3: Calm / Follow / Hunt presets, Ping now, "still in Hunt" warning.
+- [ ] M4: Fog circle, breadcrumbs, altitude line (the T1000-E has no barometer, so altitude comes from GPS until the X1).
+- [ ] M5: Bluetooth hot/cold.
+
+## When the MeshTracker X1 arrives (later, owner 2026-12-01)
+
+- [ ] Radio test: connect, gate and leash buzzes.
+- [ ] Bench tests: fixed interval under 15 s; GPS wander; battery in Hunt; buzzer on message; barometer altitude in position packets; Bluetooth signal at distance.
+
+## Parked
+
+- Claude as a model inside Android Studio's built-in chat (needs a pay-per-use API key).
+- Separate dog lane; LR2021 FLRC fast mode; custom firmware with self-expiring fast mode.
+- Dog-compass handheld; tape-measure antenna direction finding; UWB.
+- Lock-screen radar overlay; leash anchored to a spot.
+- Always-watch leash (`prototypes/watch-leash.html`); drag handle on the leash ring; the fun spring on the bezel unroll (`prototypes/unroll.html`); by-distance gate.
+
+## Done
+
+### Milestone 1 history (2026-11-30)
 
 - [x] Commit this starter kit to the `mesh-finder-android` repo and push.
 - [x] Clone the repo on the Steam Deck (2026-11-30, at ~/AndroidStudioProjects/mesh-finder-android). Opening in Android Studio is milestone 1 step 1.
@@ -48,36 +93,3 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
     - [-] Dropped (owner, 2026-12-01): same web/index.html in Chrome on Android. Chrome is disabled on the Pixel (Firefox has no Web Bluetooth).
     - [ ] MeshTracker X1: connect, gate/leash buzzes (needs the X1).
 
-## Hardware bench tests (MeshTracker X1)
-
-- [ ] Fixed interval under 15 s with smart position off: allowed?
-- [ ] GPS wander over 5 minutes, tag still.
-- [ ] Battery drop after 1 hour in Hunt.
-- [ ] Buzzer sounds when a message arrives?
-- [ ] Altitude comes through in position packets?
-- [ ] Bluetooth with nRF Connect: advertises when unpaired? Signal at 5, 20, 50, 80, 125 m.
-
-## Decisions
-
-- [ ] Option A (main mesh, recommended) vs Option B (separate dog lane).
-- [ ] Sketch a collar mount that covers or shields the X1's button.
-
-## Next milestones
-
-- [ ] Before sharing the app with friends: remove the INTERNET permission Capacitor adds by default (offline-only rule; nothing uses it). Check the app still loads.
-- [ ] M2: tracking while the phone is locked (foreground service). Started 2026-12-01.
-  - [x] Baseline on the Pixel 8a (2026-12-01, v36, app open, phone locked 3 min): JS timers keep running for about 60 s, then stop completely; phone GPS stops the moment the screen locks. The leash and gone-silent checks run inside the drawing loop, which only runs while the screen is visible, so today no tracking buzz can fire while locked (in the app or in Chrome).
-  - [ ] Move the leash and gone-silent checks out of the drawing loop onto their own 1 s timer (no tuned constants change).
-  - [ ] Spike: foreground service (connected device + location) while a node is followed; keep the WebView renderer awake; repeat the lock test. Fall back to a native leash watcher only if the spike fails.
-  - [ ] Notification design (silent: it never buzzes), prototyped side by side before building.
-- [ ] M3: Calm / Follow / Hunt presets, Ping now, "still in Hunt" warning.
-- [ ] M4: Fog circle, breadcrumbs, altitude line.
-- [ ] M5: Bluetooth hot/cold.
-
-## Parked
-
-- Claude as a model inside Android Studio's built-in chat (needs a pay-per-use API key).
-- Separate dog lane; LR2021 FLRC fast mode; custom firmware with self-expiring fast mode.
-- Dog-compass handheld; tape-measure antenna direction finding; UWB.
-- Lock-screen radar overlay; leash anchored to a spot.
-- Always-watch leash (`prototypes/watch-leash.html`); drag handle on the leash ring; the fun spring on the bezel unroll (`prototypes/unroll.html`); by-distance gate.

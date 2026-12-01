@@ -8,6 +8,7 @@ The owner is an industrial designer who is new to Android Studio. Walk him throu
 
 - **claude.ai chat ("the design studio")**: research, interactive prototypes, design principles, specs, reviews. It cannot build Android apps.
 - **Claude Code in Android Studio ("the workshop", you)**: builds, runs on the phone, tests with the real radio, writes the Android code.
+- **Pace (owner's rule, 2026-12-01):** the big picture is set in the design studio first; step-by-step building and testing happen here after. Work only on items in `TODO.md` that belong to a defined milestone. When those run out, stop and say so plainly ("The list is done; next step is defining M_ in the design studio") instead of inventing new work. A fast, open-ended pace feels frantic to the owner.
 - **This repo is the shared source of truth.** Specs and prototypes arrive in `docs/` and `prototypes/`. `TODO.md` is the single shared to-do list. Keep it current: tick items off, add new ones, never silently delete; move dropped ideas to the Parked section.
 
 ## Reply rules (the owner's standing preferences)

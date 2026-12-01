@@ -113,6 +113,8 @@ main>.nb{flex:1 1 auto;display:flex;flex-direction:column;min-height:150px;margi
 .stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .stats small{display:block;color:var(--mute);font-size:12px}
 .stats b{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.stats .wide{grid-column:1/-1}
+.stats .wide b{font-size:18px}
 .sh-sec{font-size:13px;color:var(--mute);font-weight:600;margin:14px 0 6px}
 .swatches{display:flex;gap:6px;flex-wrap:wrap}
 .swatches button{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:0;background:none;display:grid;place-items:center}
@@ -790,7 +792,7 @@ function startSensors() {
       navigator.geolocation.watchPosition(p => {
         const c = p.coords;
         if (!MF.validLL(c.latitude, c.longitude)) return;
-        state.me = { lat: c.latitude, lon: c.longitude, acc: c.accuracy };
+        state.me = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, t: p.timestamp || Date.now() };
         if (state.headingSrc !== 'compass' && state.headingSrc !== 'demo' && Number.isFinite(c.heading) && c.speed > 1.5) { state.heading = c.heading; state.headingSrc = 'gps'; }
         changed('view');
       }, e => log('Phone GPS: ' + e.message), { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
@@ -1538,6 +1540,14 @@ gesture(inst.el, {
     if (ch && c.x > ch.x && c.x < ch.x + ch.w && c.y > ch.y && c.y < ch.y + ch.h) { state.settings.rangeIdx = 0; inst.rangeLabelT = performance.now(); changed('settings'); return; }   /* back to Auto zoom */
     let best = null, bd = 24;
     for (const h of c.hits || inst.hits) { const d = Math.hypot(h.x - c.x, h.y - c.y); if (d < bd) { bd = d; best = h; } }   /* where the dots were when you touched down */
+    const g = inst.geo, dMe = g && !g.map ? Math.hypot(c.x - g.cx, c.y - g.cy) : Infinity;
+    if (dMe < 24 && dMe <= bd) {   /* the centre is you: tap it for your own position */
+      /* the browser's click for this same tap arrives after the sheet is up and would land on the scrim and close it again: eat that one click */
+      const eat = ev => { ev.stopPropagation(); ev.preventDefault(); };
+      document.addEventListener('click', eat, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener('click', eat, true), 500);
+      openSheet('you', {}, null); return;
+    }
     if (best) { setTarget(best.num); return; }
     if (inst.focus === 'bezel') setFocus(null);   /* the map view only closes with a hold, never a stray tap */
   },
@@ -1702,6 +1712,7 @@ function render() {
   if (inst.band && state.heading != null && t) $('headingNote').textContent += ' Stay in the colored lane: 1 buzz = ' + shortName(t) + ' is to your left, 2 buzzes = to your right.';
   const cnt = $('allCount'); if (cnt) cnt.textContent = String([...state.nodes.keys()].filter(k => k !== state.myNum).length);
   if (sheet.kind === 'node') refreshNodeStats();
+  if (sheet.kind === 'you') refreshYouStats();
 }
 /* ---------- Sheets: a page pulled out of the notebook from the row or tab it belongs to ---------- */
 const sheet = { clip: $('sheetClip'), el: $('sheet'), inner: $('sheetIn'), scrim: $('sheetScrim'), kind: null, num: null, gid: null, origin: null, anim: null, drag: null, armed: null, lastFocus: null };
@@ -1780,6 +1791,7 @@ function buildSheet(opts) {
   menu.btn.setAttribute('aria-expanded', String(sheet.kind === 'menu'));
   if (sheet.kind === 'menu') { sheet.el.style.setProperty('--sheetc', 'var(--status)'); sheet.inner.append(menu.el); syncSettingsUI(); }
   else if (sheet.kind === 'node') buildNodeSheet();
+  else if (sheet.kind === 'you') buildYouSheet();
   else buildGroupSheet(opts);
 }
 function leashHint(n) {
@@ -1848,6 +1860,43 @@ function refreshNodeStats() {
     const b = el('b', { text: v }); if (cls) b.className = cls;
     box.append(el('div', {}, el('small', { text: k }), b));
   }
+}
+/* ---------- You: your own position, from the centre of the radar ---------- */
+const fmtLL = (v, pos, neg) => Math.abs(v).toFixed(5) + '° ' + (v >= 0 ? pos : neg);
+function buildYouSheet() {
+  sheet.inner.append(sheetHead('You', 'var(--status)'));
+  sheet.inner.append(el('div', { class: 'stats', id: 'youStats' }));
+  const copy = el('button', { class: 'primary', text: 'Copy coordinates', 'data-autofocus': '' });
+  copy.onclick = async () => {
+    const me = state.me; if (!me || me.fake) return;
+    const txt = me.lat.toFixed(5) + ', ' + me.lon.toFixed(5);      /* the form maps apps and rescuers accept */
+    let ok = false;
+    try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {
+      try { const t = el('textarea', {}); t.value = txt; document.body.append(t); t.select(); ok = document.execCommand('copy'); t.remove(); } catch (e2) {}
+    }
+    copy.textContent = ok ? 'Copied ✓' : 'Could not copy: ' + txt;
+    clearTimeout(copy._t); copy._t = setTimeout(() => { copy.textContent = 'Copy coordinates'; }, ok ? 2000 : 6000);
+  };
+  sheet.inner.append(el('div', { class: 'sh-row' }, copy));
+  sheet.inner.append(el('p', { class: 'hint left', id: 'youHint' }));
+  refreshYouStats();
+}
+function refreshYouStats() {
+  const box = $('youStats'); if (!box) return;
+  const me = state.me, real = me && !me.fake, age = real && me.t ? (Date.now() - me.t) / 1000 : NaN;
+  const rows = real
+    ? [['Position', fmtLL(me.lat, 'N', 'S') + '  ' + fmtLL(me.lon, 'E', 'W'), '', 'wide'],
+       ['Accuracy', Number.isFinite(me.acc) ? '±' + MF.fmtDist(me.acc) : '—'], ['Fix', MF.fmtAge(age), MF.ageClass(age)], ['Source', 'Phone GPS']]
+    : [['Position', me && me.fake ? 'Demo position (not you)' : 'Waiting for phone GPS…', '', 'wide']];
+  box.textContent = '';
+  for (const [k, v, cls, wide] of rows) {
+    const b = el('b', { text: v }); if (cls) b.className = cls;
+    box.append(el('div', wide ? { class: wide } : {}, el('small', { text: k }), b));
+  }
+  const copy = sheet.inner.querySelector('.sh-row button'); if (copy) copy.disabled = !real;
+  const hint = $('youHint'); if (hint) hint.textContent = real
+    ? 'Copy gives decimal degrees (latitude, longitude), the form maps apps and rescuers accept. Tap the centre of the compass to open this again.'
+    : 'Your position appears here once the phone has a GPS fix. Outdoors with a clear sky helps.';
 }
 function checkRow(text, color, on, onchange) {
   const btn = el('button', { class: 'chk' + (on ? ' on' : ''), 'aria-pressed': String(on) }, el('span', { text: on ? '✓' : '' }));

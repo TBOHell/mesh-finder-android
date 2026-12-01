@@ -22,8 +22,11 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] Retest reconnect on the phone (2026-11-30): radio off about 16 s, reconnected on try 2, one try at a time.
   - [ ] Repeat the radio tests with the MeshTracker X1.
   - [ ] Check v31 still connects in Chrome on Android (Web Bluetooth path).
-  - [ ] GPS through the plugin when native; keep-awake through the plugin.
-  - [ ] On the phone: test `navigator.vibrate` patterns and the compass inside the WebView.
+  - [x] GPS through the plugin when native: not needed, WebView GPS works (keep-awake: see below).
+  - [x] On the phone: Demo, compass and buzz patterns work inside the WebView (2026-11-30). No haptics plugin needed.
+  - [x] Phone GPS works inside the WebView (fix about +-18 to 25 m). No geolocation plugin needed so far.
+  - [x] v33: tap the radar centre for a "You" sheet: position, accuracy, fix age, source, Copy coordinates. Tested on the Pixel 8a; fits 360/390/412 widths.
+  - [ ] Keep-awake: check the screen stays on while tracking in the app (WebView wake lock may not work; plugin is installed).
   - [ ] Install on the phone over USB and run the acceptance checklist.
 
 ## Hardware bench tests (MeshTracker X1)

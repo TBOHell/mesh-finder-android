@@ -65,8 +65,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 ## Next milestones
 
 - [ ] Before sharing the app with friends: remove the INTERNET permission Capacitor adds by default (offline-only rule; nothing uses it). Check the app still loads.
-
-- [ ] M2: tracking while the phone is locked (foreground service).
+- [ ] M2: tracking while the phone is locked (foreground service). Started 2026-12-01.
   - [x] Baseline on the Pixel 8a (2026-12-01, v36, app open, phone locked 3 min): JS timers keep running for about 60 s, then stop completely; phone GPS stops the moment the screen locks. The leash and gone-silent checks run inside the drawing loop, which only runs while the screen is visible, so today no tracking buzz can fire while locked (in the app or in Chrome).
   - [ ] Move the leash and gone-silent checks out of the drawing loop onto their own 1 s timer (no tuned constants change).
   - [ ] Spike: foreground service (connected device + location) while a node is followed; keep the WebView renderer awake; repeat the lock test. Fall back to a native leash watcher only if the spike fails.

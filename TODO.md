@@ -50,7 +50,6 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [ ] M3: Calm / Follow / Hunt presets, Ping now, "still in Hunt" warning.
 - [ ] M4: Fog circle, breadcrumbs, altitude line (the T1000-E has no barometer, so altitude comes from GPS until the X1).
 - [ ] M5: Bluetooth hot/cold.
-- [ ] Possible M6: "Things nearby" (owner likes it, 2026-12-01): plain Bluetooth beacons with fixed IDs on keys and packs, shown as warmer/colder, reusing M5. Offline only; no AirTag/Pebblebee/Find Hub (locked to their own apps and need internet). Candidates: Minew E8 (keys), Blue Charm BC04P, RuuviTag Pro 2in1 (packs).
 
 ## When the MeshTracker X1 arrives (later, owner 2026-12-01)
 
@@ -59,6 +58,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 ## Parked
 
+- Things nearby (owner likes it; on hold 2026-12-01 to focus on the milestones): plain Bluetooth beacons with fixed IDs on keys and packs, warmer/colder, reusing M5. Candidates: Minew E8 (keys), Blue Charm BC04P, RuuviTag Pro 2in1 (packs). Never AirTag/Pebblebee/Find Hub.
 - Claude as a model inside Android Studio's built-in chat (needs a pay-per-use API key).
 - Separate dog lane; LR2021 FLRC fast mode; custom firmware with self-expiring fast mode.
 - Dog-compass handheld; tape-measure antenna direction finding; UWB.

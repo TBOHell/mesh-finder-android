@@ -9,8 +9,8 @@ When the followed node's last fix is getting old, show on the bezel how far off 
 ## Owner decisions (2026-12-01)
 
 1. **Keep today's fading trail and fading dot.** They read better on a small, shaking screen. Fog circle, breadcrumb dots, heading chevron and the ping hint are shelved (they return in the Lab build).
-2. **Two arc styles, selectable: Band (default) and Overflow.** Band reads easiest while the screen shakes.
-3. Feel reference: the A and B options in the design-studio prototype (outer band; overflow past the gate).
+2. **One style: the Band** (outside the bezel). Band reads easiest while the screen shakes.
+3. **Updated 2026-12-01 (with M5): the band only appears inside 200 m**, fading in between 250 and 200 m. Farther out an old fix barely changes your heading. The Overflow style is parked (with the gate's width meaning distance in M5, comparing the band to the gate no longer means much). M5 later upgrades this same band with Bluetooth and the bead.
 
 ## How much could the direction be off
 
@@ -24,42 +24,30 @@ speed   = 3 m/s for your own trackers (the dog), 1.5 m/s (walking) for other nod
 - Nothing is drawn while the spread is 1 degree or less (a fresh fix).
 - The same old fix matters more when the node is close; that is intended.
 
-## The two styles
+## The band
 
-```
-BAND (default)                         OVERFLOW
-      .-~~~~~~~-.   faint band just         gate  ___
-   .-'  [gate]   '-.  outside the bezel   ....[gate]....  faint dashed extension
-  (       (o)       )  from -spread to   only past the gate's edges,
-   '-.           .-'   +spread           only when spread > gate half-width
-```
-
-| | Band | Overflow |
-|---|---|---|
-| Where | Just outside the bezel ring | On the bezel ring, continuing the gate |
-| When | Whenever spread > 1 degree | Only when the spread is wider than the gate |
-| Look | Node color, about 40% opacity, 6 px thick, round ends, about 7 px outside the ring | Node color about 22% plus a dashed overlay about 35%, same thickness as the gate |
-
-- Information only. The gate's real width and every buzz stay exactly as the owner set them.
-- Grows smoothly with age (no jumps); nothing animates on its own, so reduce motion needs nothing special.
-- Map view (unrolled heading tape): show the same spread as a faint band on the tape. If it clutters the tape, dial only; show the owner both.
+- Just outside the bezel ring; node color about 40% opacity, 6 px thick, round ends, about 7 px outside the ring.
+- Only inside 200 m: opacity = clamp((250 - distance) / 50, 0, 1), eased over about 0.8 s, so it never blinks at the edge.
+- Information only. The gate and every buzz stay exactly as set.
+- Damped (owner, 2026-12-01): the band's direction ignores small changes (dead zone max(3 deg, a quarter of the band)) and glides (about 1.2 s, at most 25 deg/s); its width widens in about 1.5 s and tightens in about 3 s. See `docs/milestone-5.md` for the shared damping table.
+- Map view (unrolled heading tape): the same spread as a faint band on the tape, or dial only if it clutters; show the owner both.
 
 ## Setting
 
-Menu: **Direction arc: Band (default) | Overflow**, as a segmented control like the others. Saved with the other settings; unknown saved values fall back to Band.
+None (one style). The earlier Band/Overflow setting is dropped.
 
 ## Acceptance tests (Pixel 8a)
 
 - [ ] Fresh fix: nothing drawn. Age it (Demo, or the T1000-E in Calm): the arc grows smoothly.
-- [ ] Overflow: nothing while the spread fits inside the gate; appears exactly at the gate edges and grows from there. Try gate 4 and 40 degrees.
+- [ ] Walk in from 400 m: the band fades in between 250 and 200 m and never blinks at the edge.
 - [ ] Very close node (under 30 m) and very far node (several km): sensible spreads, capped, no flicker.
 - [ ] Gate buzzes unchanged with either style (same buzz count over the same walk).
 - [ ] Readable while walking fast with the phone held normally (owner judges).
-- [ ] Light and dark, 360/390/412 widths, both styles, every node color (the faint band must stay visible on yellow).
-- [ ] Setting survives a restart; a bad saved value falls back to Band.
+- [ ] Light and dark, 360/390/412 widths, every node color (the faint band must stay visible on yellow).
 
 ## Parked
 
 - An "Off" choice for the arc.
+- The Overflow style (parked 2026-12-01).
 - Using GPS accuracy (yours and the node's) in the spread.
 - Fog circle, breadcrumbs, heading chevron, ping hint (Lab build).

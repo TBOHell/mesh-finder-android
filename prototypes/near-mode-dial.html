@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Near mode dial - feel reference (M5)</title>
+<style>
+:root{--surface-2:#fff;--bg-neutral:#f1efe8;--border-strong:#b4b2a9;--text-primary:#26241f;--text-secondary:#6b6a63;--bg-accent:#e6f1fb;--text-accent:#0c447c;--border-accent:#378add}
+@media (prefers-color-scheme:dark){:root{--surface-2:#1f1f1f;--bg-neutral:#2a2a28;--border-strong:#5f5e5a;--text-primary:#eeeae2;--text-secondary:#a8a69e;--bg-accent:#0c447c;--text-accent:#b5d4f4;--border-accent:#378add}}
+body{margin:0;padding:16px;background:var(--surface-2);color:var(--text-primary);font-family:system-ui,sans-serif;max-width:420px}
+h1{font-size:16px;font-weight:500;margin:0 0 4px}
+p.note{font-size:13px;color:var(--text-secondary);margin:0 0 10px}
+button{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--border-strong);background:transparent;color:var(--text-primary)}
+.ctl{display:flex;align-items:center;gap:6px;margin:8px 0;font-size:13px;color:var(--text-secondary);flex-wrap:wrap}
+.tog[aria-pressed=true]{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+#w{font-size:16px;font-weight:500;text-align:center;color:var(--text-primary);min-height:22px;margin:4px 0 0}
+.ro{font-size:13px;text-align:center;color:var(--text-secondary);min-height:18px}
+canvas{width:100%;aspect-ratio:1/1;display:block;border-radius:12px;background:var(--surface-2)}
+</style>
+</head>
+<body>
+<h1>Near mode dial (owner-approved feel, 2026-12-01)</h1>
+<p class="note">Simulation at 3x speed: moving dog, GPS fix every 15 s, Bluetooth within 80 m, combined guess, damped display. The band only shows inside 200 m (this run starts at 140 m).</p>
+<div class="ctl"><span>Dog:</span><button class="tog dm" data-v="move" aria-pressed="true">Moving</button><button class="tog dm" data-v="still" aria-pressed="false">Still</button><button id="turn">Turn in place</button><button class="tog" id="tru" aria-pressed="false">Show true direction</button></div>
+<canvas id="cv" width="340" height="340"></canvas>
+<div id="w"></div><div class="ro" id="r1"></div><div class="ro" id="r2"></div>
+<div class="ctl"><button id="rst">Restart near (140 m)</button><button id="far">Restart far (400 m)</button></div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),W=340,dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=W*dpr;ctx.scale(dpr,dpr);
+const PINK='#D4537E',AMB='#BA7517',GRAY='#888780',N=500,SPEED=3,RM=matchMedia('(prefers-reduced-motion: reduce)').matches,D2R=Math.PI/180;
+const $=id=>document.getElementById(id),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim()||GRAY;
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const wrapPi=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI,ease=(dt,tau)=>1-Math.exp(-dt/tau);
+let TRUE=false,STILL=false,START=140,you,dog,px,py,pvx,pvy,pw,t,lastFix,gpsAcc,bleAcc,fade,turnT,sweepAcc,heard,D,full,inT,outT,beadOn,beadIn,beadOut,beadA,dotA,bandA,viewR;
+function init(){t=0;you={x:0,y:0,face:0};const a=Math.random()*Math.PI*2;dog={x:Math.cos(a)*START,y:Math.sin(a)*START,vx:0,vy:0,pause:0};
+px=new Float64Array(N);py=new Float64Array(N);pvx=new Float64Array(N);pvy=new Float64Array(N);pw=new Float64Array(N).fill(1/N);lastFix=null;gpsAcc=15;bleAcc=0;fade=0;turnT=0;sweepAcc=0;heard=false;D=null;full=false;inT=0;outT=0;beadOn=false;beadIn=0;beadOut=0;beadA=0;dotA=1;bandA=0;viewR=START;gpsUpdate()}
+const bearing=(ax,ay,bx,by)=>Math.atan2(bx-ax,-(by-ay)),shadow=(f,b)=>10*(1-Math.cos(b-f))/2,predR=(d,sh)=>-50-22*Math.log10(Math.max(1,d))-sh;
+function gpsUpdate(){const fx=dog.x+gauss()*5,fy=dog.y+gauss()*5;lastFix={x:fx,y:fy,t};
+if(!px.some(v=>v!==0)){for(let i=0;i<N;i++){px[i]=fx+gauss()*12;py[i]=fy+gauss()*12;pvx[i]=gauss();pvy[i]=gauss()}return}
+for(let i=0;i<N;i++)pw[i]*=Math.exp(-((px[i]-fx)**2+(py[i]-fy)**2)/(2*81))+1e-12;norm()}
+function bleUpdate(){const d=Math.hypot(dog.x-you.x,dog.y-you.y);heard=d<80;
+if(!heard){for(let i=0;i<N;i++)if(Math.hypot(px[i]-you.x,py[i]-you.y)<50)pw[i]*=0.8;norm();return}
+let s=0;for(let k=0;k<5;k++)s+=predR(d,shadow(you.face,bearing(you.x,you.y,dog.x,dog.y)))+fade+gauss()*5;const r=s/5;
+for(let i=0;i<N;i++){const dp=Math.hypot(px[i]-you.x,py[i]-you.y),pr=predR(dp,shadow(you.face,bearing(you.x,you.y,px[i],py[i])));pw[i]*=Math.exp(-((r-pr)**2)/72)+1e-12}norm()}
+function norm(){let s=0;for(let i=0;i<N;i++)s+=pw[i];if(!(s>0)||!isFinite(s)){const f=lastFix;for(let i=0;i<N;i++){px[i]=f.x+gauss()*15;py[i]=f.y+gauss()*15;pw[i]=1/N}return}
+let e=0;for(let i=0;i<N;i++){pw[i]/=s;e+=pw[i]*pw[i]}if(1/e<N/2){const nx=new Float64Array(N),ny=new Float64Array(N),nvx=new Float64Array(N),nvy=new Float64Array(N);let c=pw[0],j=0;const u0=Math.random()/N;for(let i=0;i<N;i++){const u=u0+i/N;while(u>c&&j<N-1){j++;c+=pw[j]}nx[i]=px[j]+gauss()*0.8;ny[i]=py[j]+gauss()*0.8;nvx[i]=pvx[j]+gauss()*0.3;nvy[i]=pvy[j]+gauss()*0.3}px=nx;py=ny;pvx=nvx;pvy=nvy;pw.fill(1/N)}}
+function est(){let mx=0,my=0;for(let i=0;i<N;i++){mx+=pw[i]*px[i];my+=pw[i]*py[i]}let v=0;for(let i=0;i<N;i++)v+=pw[i]*((px[i]-mx)**2+(py[i]-my)**2);return{x:mx,y:my,s:Math.sqrt(v)}}
+function halfOf(d){const c=20/(20+d),c10=20/30;return Math.max(6,Math.min(170,180*Math.pow(c/c10,1.3)))*D2R}
+function step(dt){t+=dt;
+if(STILL){dog.vx=0;dog.vy=0}else if(dog.pause>0){dog.pause-=dt;dog.vx*=0.8;dog.vy*=0.8}else{dog.vx+=gauss()*1.6*Math.sqrt(dt);dog.vy+=gauss()*1.6*Math.sqrt(dt);const sp=Math.hypot(dog.vx,dog.vy);if(sp>3){dog.vx*=3/sp;dog.vy*=3/sp}if(Math.random()<dt/25)dog.pause=5+Math.random()*12}
+dog.x+=dog.vx*dt;dog.y+=dog.vy*dt;fade=Math.max(-8,Math.min(4,(fade+gauss()*1.2*Math.sqrt(dt))*0.995));
+for(let i=0;i<N;i++){pvx[i]+=gauss()*1.6*Math.sqrt(dt);pvy[i]+=gauss()*1.6*Math.sqrt(dt);const sp=Math.hypot(pvx[i],pvy[i]);if(sp>3.2){pvx[i]*=3.2/sp;pvy[i]*=3.2/sp}px[i]+=pvx[i]*dt+gauss()*0.3*Math.sqrt(dt);py[i]+=pvy[i]*dt+gauss()*0.3*Math.sqrt(dt)}
+const E=est();if(!D)D={x:E.x,y:E.y,s:E.s,brg:bearing(you.x,you.y,E.x,E.y),spread:0.5,half:0.2,dist:Math.hypot(E.x-you.x,E.y-you.y)};
+const k=ease(dt,2.0);D.x+=(E.x-D.x)*k;D.y+=(E.y-D.y)*k;D.s+=(E.s-D.s)*ease(dt,E.s>D.s?1.5:3.0);
+const dist=Math.max(1,Math.hypot(D.x-you.x,D.y-you.y)),tb=bearing(you.x,you.y,D.x,D.y),ts=Math.min(85*D2R,Math.atan(D.s/dist));
+D.dist+=(dist-D.dist)*ease(dt,1.5);
+if(!full){inT=D.dist<=10?inT+dt:0;if(inT>=1.5){full=true;outT=0}}else{outT=D.dist>14?outT+dt:0;if(outT>=3){full=false;inT=0}}
+D.half+=((full?Math.PI:halfOf(D.dist))-D.half)*ease(dt,2.0);D.spread+=(ts-D.spread)*ease(dt,ts>D.spread?1.5:3.0);
+const df=wrapPi(tb-D.brg),dead=Math.max(3*D2R,D.spread*0.25);if(Math.abs(df)>dead){const mv=Math.sign(df)*Math.min(Math.abs(df)*ease(dt,1.2),25*D2R*dt);D.brg=wrapPi(D.brg+mv)}
+if(!beadOn){beadIn=D.spread<8*D2R?beadIn+dt:0;if(beadIn>=2){beadOn=true;beadOut=0}}else{beadOut=D.spread>12*D2R?beadOut+dt:0;if(beadOut>=2){beadOn=false;beadIn=0}}
+beadA+=((beadOn?1:0)-beadA)*ease(dt,0.6);dotA+=((full?0:1)-dotA)*ease(dt,0.5);
+bandA+=(Math.max(0,Math.min(1,(250-D.dist)/50))-bandA)*ease(dt,0.8);
+viewR+=(Math.max(15,Math.min(500,D.dist*1.5))-viewR)*ease(dt,2.0);
+if(turnT>0){turnT-=dt;you.face+=2*Math.PI/6*dt}else{const d=Math.hypot(E.x-you.x,E.y-you.y);if(d>4){const a=bearing(you.x,you.y,E.x,E.y);you.face=a;you.x+=Math.sin(a)*1.4*dt;you.y-=Math.cos(a)*1.4*dt}sweepAcc+=dt;if(heard&&E.s>6&&sweepAcc>20){sweepAcc=0;turnT=6}}
+gpsAcc+=dt;if(gpsAcc>=15){gpsAcc=0;gpsUpdate()}bleAcc+=dt;if(bleAcc>=0.5){bleAcc=0;bleUpdate()}}
+function arcStroke(cx,cy,r,a0,a1,w,col,al,cap){if(al<=0.005)return;ctx.strokeStyle=col;ctx.globalAlpha=al;ctx.lineWidth=w;ctx.lineCap=cap||'butt';ctx.beginPath();if(a1-a0>=Math.PI*2-0.02)ctx.arc(cx,cy,r,0,Math.PI*2);else ctx.arc(cx,cy,r,a0-Math.PI/2,a1-Math.PI/2);ctx.stroke();ctx.globalAlpha=1;ctx.lineCap='butt'}
+const fmtD=d=>d<20?Math.round(d)+' m':d<100?Math.round(d/5)*5+' m':d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km';
+function draw(){ctx.clearRect(0,0,W,W);const cx=W/2,cy=W/2+8,R=118,IR=R-14,bd=css('--border-strong'),tp=css('--text-primary'),tsc=css('--text-secondary'),sf=css('--surface-2');
+ctx.fillStyle=css('--bg-neutral');ctx.beginPath();ctx.arc(cx,cy,R-9,0,7);ctx.fill();
+const sc=(IR-10)/viewR,nice=[5,10,20,25,50,100,200];let rr=5;for(const v of nice)if(v<=viewR*0.55)rr=v;ctx.strokeStyle=bd;ctx.lineWidth=0.5;for(let r=rr;r*sc<IR;r+=rr){ctx.beginPath();ctx.arc(cx,cy,r*sc,0,7);ctx.stroke()}
+ctx.fillStyle=tsc;ctx.font='10px sans-serif';ctx.textAlign='left';ctx.fillText(rr+' m',cx+3,cy-rr*sc-3);
+arcStroke(cx,cy,R,0,Math.PI*2,16,bd,0.45);
+for(let a=0;a<360;a+=30){const r=a*D2R;ctx.strokeStyle=tsc;ctx.globalAlpha=0.6;ctx.lineWidth=a%90?0.6:1.4;ctx.beginPath();ctx.moveTo(cx+Math.sin(r)*(R-8),cy-Math.cos(r)*(R-8));ctx.lineTo(cx+Math.sin(r)*(R+8),cy-Math.cos(r)*(R+8));ctx.stroke();ctx.globalAlpha=1}
+ctx.fillStyle=tsc;ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('N',cx,cy-R-14);
+arcStroke(cx,cy,R,D.brg-D.half,D.brg+D.half,16,PINK,0.7);
+const age=t-lastFix.t,pulse=(full&&age<1.6&&!RM)?1-age/1.6:0;
+arcStroke(cx,cy,R+17,D.brg-D.spread,D.brg+D.spread,6+5*pulse,PINK,(0.5+0.4*pulse)*bandA,'round');
+if(beadA>0.01){ctx.globalAlpha=beadA*bandA;ctx.fillStyle=PINK;ctx.strokeStyle=sf;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(cx+Math.sin(D.brg)*(R+17),cy-Math.cos(D.brg)*(R+17),6+3*beadA,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=1}
+const fb=bearing(you.x,you.y,lastFix.x,lastFix.y),fa=Math.max(0.35,1-age/15*0.65);
+if(dotA>0.02){const fx=cx+Math.sin(fb)*R,fy=cy-Math.cos(fb)*R;if(age<1.4&&!RM&&!full){const kk=age/1.4;ctx.strokeStyle=PINK;ctx.globalAlpha=(1-kk)*dotA;ctx.lineWidth=2;ctx.beginPath();ctx.arc(fx,fy,7+kk*18,0,7);ctx.stroke()}
+ctx.globalAlpha=fa*dotA;ctx.fillStyle=PINK;ctx.strokeStyle=sf;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(fx,fy,7,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=1}
+let rx=(lastFix.x-you.x)*sc,ry=(lastFix.y-you.y)*sc;const rd=Math.hypot(rx,ry);if(rd>IR-8){rx*=(IR-8)/rd;ry*=(IR-8)/rd}
+ctx.globalAlpha=fa;ctx.fillStyle=PINK;ctx.beginPath();ctx.arc(cx+rx,cy+ry,6,0,7);ctx.fill();ctx.globalAlpha=1;
+if(TRUE){const tb=bearing(you.x,you.y,dog.x,dog.y);ctx.strokeStyle=AMB;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(cx+Math.sin(tb)*(R-14),cy-Math.cos(tb)*(R-14));ctx.lineTo(cx+Math.sin(tb)*(R+28),cy-Math.cos(tb)*(R+28));ctx.stroke()}
+ctx.save();ctx.translate(cx,cy);ctx.rotate(you.face);ctx.fillStyle=tp;ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,6);ctx.lineTo(-6,6);ctx.closePath();ctx.fill();ctx.restore();
+ctx.fillStyle=tp;ctx.font='500 16px sans-serif';ctx.fillText(fmtD(D.dist),cx,cy+IR-14);ctx.textAlign='left';
+$('w').textContent=bandA<0.05?'Far: gate and GPS dot only':beadOn?'Got a bead':D.spread<25*D2R?'Getting there':'Rough idea';
+const errD=Math.abs(wrapPi(D.brg-bearing(you.x,you.y,dog.x,dog.y))/D2R);
+$('r1').textContent=full?'Full ring: bezel dot tucked away, GPS fixes pulse through the outer band':`Gate ±${Math.round(D.half/D2R)}°${D.half>60*D2R?' · buzz resting':''}${bandA>0.05?' · band ±'+Math.round(D.spread/D2R)+'°':' · band hidden (over 200 m)'}`;
+$('r2').textContent=`GPS fix ${Math.round(age)} s old · ${heard?'Bluetooth heard':'Bluetooth not heard'}${TRUE?' · band off by '+Math.round(errD)+'°':''}`}
+let last=performance.now();function loop(now){const dt=Math.min(0.1,(now-last)/1000);last=now;for(let k=0;k<SPEED;k++)step(dt);draw();requestAnimationFrame(loop)}
+$('tru').onclick=()=>{TRUE=!TRUE;$('tru').setAttribute('aria-pressed',TRUE)};$('turn').onclick=()=>{turnT=6};
+$('rst').onclick=()=>{START=140;init()};$('far').onclick=()=>{START=400;init()};
+document.querySelectorAll('.dm').forEach(b=>b.onclick=()=>{STILL=b.dataset.v==='still';document.querySelectorAll('.dm').forEach(z=>z.setAttribute('aria-pressed',z===b));init()});
+init();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

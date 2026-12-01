@@ -13,7 +13,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [x] Define M2: tracking while the phone is locked (2026-12-01, `docs/milestone-2.md`).
 - [x] Define M3: your tracker, fast when it counts (2026-12-01, `docs/milestone-3.md`).
 - [x] Define M4: the direction arc (2026-12-01, `docs/milestone-4.md`). Band (default) and Overflow, selectable.
-- [ ] Define M5: near mode (decisions 1, 3, 4 made; exploring 2 and 5).
+- [x] Define M5: the last stretch (2026-12-01, `docs/milestone-5.md`, feel reference `prototypes/near-mode-dial.html`)..
 - [ ] Rewrite-from-scratch review of v31-v36.
 
 - [ ] Optional: is about 80 s from losing your own radio to the knock acceptable? (5 tries, each waits for a connect timeout; retry count and gaps unchanged.)
@@ -62,11 +62,16 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] Run the M3 acceptance tests (in the spec).
 - [ ] M4: the direction arc. Spec: `docs/milestone-4.md` (defined 2026-12-01). Build order to decide.
   - [ ] Spread from fix age, speed (3 m/s your trackers, 1.5 m/s others) and distance; followed node only; nothing under 1 degree.
-  - [ ] Band style (default) and Overflow style; information only, gate and buzzes unchanged.
-  - [ ] Menu setting: Direction arc: Band | Overflow.
+  - [ ] Band only (Overflow parked); only inside 200 m, fading in from 250 m; damped; information only.
   - [ ] Map view: same spread on the heading tape, or dial only if it clutters (show the owner).
   - [ ] Run the M4 acceptance tests (in the spec).
-- [ ] M5: the last stretch (Bluetooth near mode). Being defined. Decided 2026-12-01: near mode starts automatically when the phone hears your followed tracker over Bluetooth; no buzz for warmer/colder. Exploring: gate width scales with distance by default (big = close, small = far) and fills the ring when very close; showing the body-sweep result as a narrowing arc, a painted ring or a settling bead. Hold-to-beep the tag: later (parked).
+- [ ] M5: the last stretch (combined guess and near mode). Spec: `docs/milestone-5.md` (defined 2026-12-01). Build after M3 and M4.
+  - [ ] Bench: does the T1000-E advertise Bluetooth while nothing is connected? (decides near mode; GPS-only otherwise)
+  - [ ] Combined guess (particle filter: GPS + Bluetooth + your steps and heading), offline, tunable numbers.
+  - [ ] Gate by distance as the default (full ring within 10 m with hold; buzz rests when wide); Fixed stays as a setting.
+  - [ ] Outer band from 200 m with damping; bead with hold times; GPS dot and ripple; full ring hides the bezel dot and swells the band on fixes; radar dot always.
+  - [ ] Near mode on/off automatically by Bluetooth.
+  - [ ] Run the M5 acceptance tests (in the spec).
 - [ ] M6 (order to decide): "Your radio" field-kit settings inside Mesh Finder: region, speed preset, channels by QR code. Risky changes use a deliberate gesture plus automatic restore if the radio does not check back in within about a minute. Owner decision 2026-12-01: field kit only, no full Meshtastic parity, no fork; Wi-Fi/MQTT/display/modules stay out.
 - [ ] M7: offline terrain. Spec: `docs/milestone-7.md` (defined 2026-12-01). Build order to decide.
   - [ ] Build the Wisconsin region pack (30 m heights) and report its real size to the owner before integrating.
@@ -84,6 +89,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 Every parked idea comes back in the Mesh Finder Lab build eventually (owner, 2026-12-01): a place to play with them and try combinations.
 
+- Direction arc Overflow style (parked 2026-12-01: the gate now means distance). Painted ring and settling bead displays; pie-style gate fill. Noticing a dog sitting still to tighten faster.
 - Hold to beep the tag (near mode), and opt-in Geiger ticks for warmer/colder.
 - Fog circle, breadcrumb dots with heading chevron, Ping hint when the fog is big (shelved 2026-12-01: today's fading trail and dot read better on a shaky phone while moving).
 - Terrain extras: faint topo lines behind the radar, hillshading, more region packs (CO/UT/MT) in later app versions.

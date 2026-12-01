@@ -8,7 +8,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 - [x] Lead snap direction decided (2026-12-01): stretch-and-snap (B) becomes the default and only way to stop following; snaps only when you let go past the threshold, so you can hold the strain. The bead mode is removed as an option (parked).
 - [x] Lead snap feel picked (2026-12-01): kickback snap (B3) at 0.75x strength, strain wobble off, resistance on past 60%, lead starts thicker (about 22 px) so the thinning is obvious.
-- [ ] Pick the "let go now" indicator (notch, stress whitening, label, or all three), then write the small spec for Claude Code (after M2).
+- [x] Lead snap indicator picked (2026-12-01): stress whitening only. Spec written: `docs/lead-snap.md`, feel reference `prototypes/lead-snap.html`.
 
 - [x] Define M2: tracking while the phone is locked (2026-12-01, `docs/milestone-2.md`).
 - [ ] Define M3: dog presets (Calm / Follow / Hunt), Ping now.
@@ -41,6 +41,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] Keep tracking after a swipe-away from recents.
   - [ ] Notification: collapsed plain line; expanded leash bar in the node's color with the node's dot; past-leash, gone-quiet, no-leash, radio-lost states; silent; no Stop button. Try Android 16 progress style first, bitmap layout as fallback.
   - [ ] Run the M2 acceptance tests (in the spec), including 1 h battery drop.
+- [ ] Lead snap (after M2): build `docs/lead-snap.md`. Stretch-and-snap replaces the fill; kickback snap on release; resistance past 60%; stress whitening past 78%; bead option removed from the menu (code kept behind a flag); check whitening on light node colors.
 - [ ] M3: Calm / Follow / Hunt presets, Ping now, "still in Hunt" warning.
 - [ ] M4: Fog circle, breadcrumbs, altitude line (the T1000-E has no barometer, so altitude comes from GPS until the X1).
 - [ ] M5: Bluetooth hot/cold.

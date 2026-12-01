@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lead snap - feel reference</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--line:#c9c3b6;--text:#26241f;--mute:#8a857a;--frame:#fbfaf6}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1a17;--card:#262420;--line:#4a463f;--text:#eeeae2;--mute:#8f8a80;--frame:#2e2c27}}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;display:flex;flex-direction:column;justify-content:center;padding:16px;box-sizing:border-box}
+h1{font-size:16px;font-weight:500;margin:0 0 4px}
+p{font-size:13px;color:var(--mute);margin:0 0 16px}
+.row{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.row button{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.row button[aria-pressed=true]{outline:2px solid var(--text)}
+.trk{position:relative;height:52px;border-radius:99px;border:1px solid var(--line);background:var(--card);overflow:visible;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.clip{position:absolute;inset:0;border-radius:99px;overflow:hidden}
+.trk svg{position:absolute;inset:-20px -10px;width:calc(100% + 20px);height:calc(100% + 40px);pointer-events:none;overflow:visible}
+.knob{position:absolute;top:3px;left:3px;width:44px;height:44px;border-radius:50%;background:var(--frame);border:1px solid var(--line);display:grid;place-items:center;touch-action:none;cursor:grab;z-index:2;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.knob i{width:16px;height:16px;border-radius:50%}
+.txt{position:absolute;left:58px;right:40px;top:0;bottom:0;display:flex;align-items:center;gap:8px;font-size:16px;white-space:nowrap}
+.txt b{font-weight:600}.txt span{font-weight:700;font-size:21px}
+.chev{position:absolute;right:14px;top:0;bottom:0;display:flex;align-items:center;color:var(--mute);letter-spacing:-2px;font-weight:700}
+.done{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--mute);opacity:0;transition:opacity .25s;pointer-events:none}
+</style>
+</head>
+<body>
+<h1>Lead snap (owner's pick, 2026-12-01)</h1>
+<p>Kickback 0.75x, no wobble, resistance on, stress whitening. Drag to the end, hold, let go past 88% to snap.</p>
+<div class="row" id="cols"></div>
+<div class="trk" id="trk"><div class="clip"><div class="txt" id="txt"><b>Dog</b><span>240 m</span></div><div class="chev">&rsaquo;&rsaquo;&rsaquo;</div><div class="done" id="done">Stopped following Dog &middot; Undo</div></div><svg id="svg"><defs><linearGradient id="sw" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs></svg><div class="knob" id="knob"><i id="dot"></i></div></div>
+<script>
+const PALETTE=['#ff7a1a','#2fa8ff','#2fbf6a','#e046c8','#f2c12e','#8b6cff','#ff4d5e','#20c9b5'];
+const NS='http://www.w3.org/2000/svg',RM=matchMedia('(prefers-reduced-motion: reduce)').matches,S=0.75,TH=0.88;
+let COL=PALETTE[3];
+const $=id=>document.getElementById(id);
+const mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+const backOut=(t,c)=>{t-=1;return 1+t*t*((c+1)*t+c)};
+const trk=$('trk'),knob=$('knob'),svg=$('svg'),grad=$('sw'),OX=10,OY=20,AX=25+OX,CY=26+OY;
+const line=mk('path',{'stroke-linecap':'round',fill:'none'}),white=mk('path',{stroke:'url(#sw)','stroke-linecap':'round',fill:'none'});svg.appendChild(line);svg.appendChild(white);
+function setCol(c){COL=c;line.setAttribute('stroke',c);$('dot').style.background=c;document.querySelectorAll('#cols button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c))}
+PALETTE.forEach(c=>{const b=document.createElement('button');b.dataset.c=c;b.textContent=' ';b.style.background=c;b.style.width='32px';b.setAttribute('aria-label','Node color '+c);b.onclick=()=>setCol(c);$('cols').appendChild(b)});
+let x=0,drag=null,locked=false,anim=null;
+const max=()=>Math.max(1,trk.clientWidth-50);
+const thick=p=>1.5+20.5*(1-Math.pow(p,1.8));
+function draw(){const m=max(),p=Math.min(1,x/m),kx=x+28+OX,armed=!locked&&drag&&p>=TH;knob.style.transform=`translateX(${x}px)`;$('txt').style.opacity=String(1-p*0.85);
+if(locked)return;const th=thick(p),d=kx-AX>2?`M${AX} ${CY} L${kx} ${CY}`:'';
+line.setAttribute('d',d);line.setAttribute('stroke-width',th.toFixed(2));
+grad.setAttribute('x1',AX);grad.setAttribute('x2',kx);grad.setAttribute('y1',CY);grad.setAttribute('y2',CY);
+const wo=drag?Math.max(0,Math.min(1,(p-0.78)/(TH-0.78))):0;white.setAttribute('d',d);white.setAttribute('stroke-width',(th*0.55).toFixed(2));white.setAttribute('opacity',(wo*(armed?0.95:0.6)).toFixed(2))}
+function loop(){draw();if(drag)anim=requestAnimationFrame(loop)}
+function mapDrag(raw){const m=max(),u=raw/m;if(u<=0.6)return Math.max(0,raw);const t=Math.min(1,(u-0.6)/0.55),k=1.6;return m*(0.6+0.4*(1-Math.exp(-k*t))/(1-Math.exp(-k)))}
+function tween(to,ms,ez,cb){cancelAnimationFrame(anim);if(RM){x=to;draw();cb&&cb();return}const f0=x,t0=performance.now();
+(function f(now){const k=Math.min(1,(now-t0)/ms);x=f0+(to-f0)*ez(k);draw();if(k<1)anim=requestAnimationFrame(f);else cb&&cb()})(t0)}
+const outCubic=k=>1-Math.pow(1-k,3),outElastic=k=>k===1?1:1-Math.pow(2,-9*k)*Math.cos(k*7);
+function finish(){setTimeout(()=>{$('done').style.opacity=1;$('txt').style.opacity=0},RM?0:200);setTimeout(reset,2200)}
+function reset(){locked=false;$('done').style.opacity=0;trk.style.transform='';line.setAttribute('opacity',1);tween(0,300,outCubic)}
+function snap(){locked=true;const m=max(),kx=x+28+OX,bp=AX+(kx-AX)*0.62;line.setAttribute('opacity',0);white.setAttribute('opacity',0);
+if(RM){x=m;knob.style.transform=`translateX(${x}px)`;finish();return}
+const t0=performance.now(),dur=480*(0.7+0.3*S);
+const L=mk('path',{stroke:COL,'stroke-linecap':'round',fill:'none'}),R=mk('path',{stroke:COL,'stroke-linecap':'round',fill:'none'});svg.appendChild(L);svg.appendChild(R);
+(function f(now){const k=Math.min(1,(now-t0)/dur),e=backOut(k,1.7*S),thk=3*(1+e*0.9);
+const kick=Math.sin(Math.min(1,k*1.6)*Math.PI)*14*S*(1-k*0.6);x=Math.min(m+14*S,m+kick*(k<0.6?1:0.6));const kxNow=x+28+OX;
+trk.style.transform=`translateX(${(Math.sin(k*Math.PI*3)*3*S*(1-k)).toFixed(2)}px)`;knob.style.transform=`translateX(${x}px)`;
+const lx=bp-(bp-AX)*e,rx=bp+(kxNow-bp)*e;
+L.setAttribute('d',`M${AX} ${CY} L${Math.max(AX,lx)} ${CY+(1-k)*2*S}`);R.setAttribute('d',`M${Math.min(rx,kxNow)} ${CY-(1-k)*2*S} L${kxNow} ${CY}`);
+[L,R].forEach(z=>{z.setAttribute('stroke-width',thk.toFixed(2));z.setAttribute('opacity',String(Math.max(0,1-k*1.05)))});
+if(k<1)requestAnimationFrame(f);else{L.remove();R.remove();tween(m,260,outElastic);trk.style.transform='';finish()}})(t0)}
+knob.addEventListener('pointerdown',e=>{if(locked)return;drag={x0:e.clientX,b:x};knob.setPointerCapture(e.pointerId);cancelAnimationFrame(anim);anim=requestAnimationFrame(loop)});
+knob.addEventListener('pointermove',e=>{if(!drag)return;x=Math.min(max(),mapDrag(drag.b+e.clientX-drag.x0))});
+knob.addEventListener('pointerup',()=>{if(!drag)return;const p=x/max();drag=null;if(p>=TH)snap();else tween(0,380,outElastic)});
+knob.addEventListener('pointercancel',()=>{drag=null;tween(0,300,outCubic)});
+setCol(COL);draw();
+</script>
+</body>
+</html>

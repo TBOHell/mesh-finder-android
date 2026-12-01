@@ -13,7 +13,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [x] Define M2: tracking while the phone is locked (2026-12-01, `docs/milestone-2.md`).
 - [x] Define M3: your tracker, fast when it counts (2026-12-01, `docs/milestone-3.md`).
 - [x] Define M4: the direction arc (2026-12-01, `docs/milestone-4.md`). Band (default) and Overflow, selectable.
-- [ ] Define M5: Bluetooth hot/cold.
+- [ ] Define M5: near mode (decisions 1, 3, 4 made; exploring 2 and 5).
 - [ ] Rewrite-from-scratch review of v31-v36.
 
 - [ ] Optional: is about 80 s from losing your own radio to the knock acceptable? (5 tries, each waits for a connect timeout; retry count and gaps unchanged.)
@@ -66,7 +66,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] Menu setting: Direction arc: Band | Overflow.
   - [ ] Map view: same spread on the heading tape, or dial only if it clutters (show the owner).
   - [ ] Run the M4 acceptance tests (in the spec).
-- [ ] M5: Bluetooth hot/cold.
+- [ ] M5: the last stretch (Bluetooth near mode). Being defined. Decided 2026-12-01: near mode starts automatically when the phone hears your followed tracker over Bluetooth; no buzz for warmer/colder. Exploring: gate width scales with distance by default (big = close, small = far) and fills the ring when very close; showing the body-sweep result as a narrowing arc, a painted ring or a settling bead. Hold-to-beep the tag: later (parked).
 - [ ] M6 (order to decide): "Your radio" field-kit settings inside Mesh Finder: region, speed preset, channels by QR code. Risky changes use a deliberate gesture plus automatic restore if the radio does not check back in within about a minute. Owner decision 2026-12-01: field kit only, no full Meshtastic parity, no fork; Wi-Fi/MQTT/display/modules stay out.
 - [ ] M7: offline terrain. Spec: `docs/milestone-7.md` (defined 2026-12-01). Build order to decide.
   - [ ] Build the Wisconsin region pack (30 m heights) and report its real size to the owner before integrating.
@@ -84,6 +84,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 Every parked idea comes back in the Mesh Finder Lab build eventually (owner, 2026-12-01): a place to play with them and try combinations.
 
+- Hold to beep the tag (near mode), and opt-in Geiger ticks for warmer/colder.
 - Fog circle, breadcrumb dots with heading chevron, Ping hint when the fog is big (shelved 2026-12-01: today's fading trail and dot read better on a shaky phone while moving).
 - Terrain extras: faint topo lines behind the radar, hillshading, more region packs (CO/UT/MT) in later app versions.
 - "Mesh Finder Lab": a second build of the same project (not a fork) for untested and backburner ideas, way later, once the main app is where the owner likes it. First candidate inside it: a simplified chat test. Full Meshtastic settings parity also only ever goes there.

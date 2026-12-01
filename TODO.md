@@ -80,6 +80,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] v42 (built): breathing dot for your trackers on the radar, bezel and notebook row (Calm one ring 4 s, Hunt two rings 1 s); row says "your tracker" and "Hunt/Calm · age · battery"; Speed on the node sheet. Reduce motion: static ring, thicker for Hunt (checked with Remove animations on). Demo dog counts as your tracker (Hunt when followed).
   - [x] v42 (built): Ping now on every node row and the node sheet (not your own radio): ring fills while waiting, "No answer" after 30 s, 3 min cooldown arc with grey centre, shake + "Ping again in m:ss" during cooldown, "Connect your radio to ping" offline. No buzz. Demo answers in 1.5-4 s. Real ping: second-radio batch.
   - [ ] The way back to Calm: line plus notification until confirmed; after a swipe-away, notification hint and Calm first thing on next start.
+  - [ ] Last spot (part 6, added 2026-12-01): follow with no radio connected; hollow dot at the last heard spot, "no radio" in the same line, leash off and shown off, gate guides to the spot, back to Live on reconnect.
   - [ ] Run the M3 acceptance tests (in the spec).
 - [ ] M4: the direction arc. Spec: `docs/milestone-4.md` (defined 2026-12-01). Build 4th: after M3.
   - [ ] Spread from fix age, speed (3 m/s your trackers, 1.5 m/s others) and distance; followed node only; nothing under 1 degree.

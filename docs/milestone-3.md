@@ -6,7 +6,7 @@ Defined with the owner in the design studio, 2026-12-01. Build after M2 and the 
 
 When you follow your own tracker (the dog's T1000-E), Mesh Finder switches it to fast updates by itself, switches it back when you stop, and never leaves it fast without you seeing that. Setting a tracker up happens inside Mesh Finder ("Adopt a tracker"), so the Meshtastic app is not needed.
 
-Four parts: **Adopt a tracker**, **two speeds**, **Ping now**, **the way back to Calm**.
+Five parts: **Adopt a tracker**, **two speeds**, **Ping now**, **the way back to Calm**, **Last spot** (added 2026-12-01).
 
 ## Owner decisions (2026-12-01)
 
@@ -16,6 +16,7 @@ Four parts: **Adopt a tracker**, **two speeds**, **Ping now**, **the way back to
 4. **Ping now** on every node's row and sheet, friends' nodes included. Ring fills while waiting, then a cooldown arc. No buzz.
 5. **App closed while the tag is in Hunt** (swipe-away, M2 option B): the "Tracking stopped" notification adds "Dog's tag may still be fast - open Mesh Finder to reset", and the next app start sets it back to Calm first thing.
 6. **Field kit, not full Meshtastic**: only the settings this needs. No fork. Wi-Fi, MQTT, display and extra modules stay out (offline rule). Full parity and chat are parked for a far-later "Lab" build.
+7. **Last spot** (added 2026-12-01): you can follow a node with no radio connected. The app is honest that it is following a memory, not the dog: hollow dot at the last heard spot, leash off and shown as off, gate still guides you there.
 
 ## 1. Adopt a tracker (one guided flow, once per tag)
 
@@ -78,6 +79,34 @@ row:   (o) Dog - your tracker
 - Confirmed: the line and notification go away.
 - App swiped away while in Hunt: the "Tracking stopped" notification adds "Dog's tag may still be fast - open Mesh Finder to reset". Next app start: send Calm first, show the same line until confirmed.
 
+## 6. Last spot (following with no radio connected)
+
+Why: "go to where the dog was last heard" is the first thing you do when a dog is lost, and that is exactly when your radio may be dead, in the truck, or out of Bluetooth range. Your phone GPS still works, so the dial can guide you to the spot accurately. It just cannot know whether the dog moved since.
+
+When: following a node while your own radio is not connected (never connected this session, or lost and the reconnect tries ran out). It also applies right after app start when the followed node was saved.
+
+```
+  Live (radio connected)          Last spot (no radio)
+   Rex  120 m  heard 12 s ago      Rex  340 m  last heard 18 min ago
+   solid dot, moves                hollow dot, fixed at the last spot
+   leash armed                     no radio - leash off
+```
+
+| Part | Live | Last spot |
+|---|---|---|
+| Dot (radar and bezel) | solid, moves | hollow, fixed where last heard (same look as "gone quiet") |
+| Gate and distance | to the node | to the last spot; your GPS keeps it accurate |
+| Status line | "heard 12 s ago" | "last heard 18 min ago" and "no radio", in one line, never apart |
+| Leash buzz | armed | **off and shown as off** (visible means armed: it cannot warn you, so it must not look like it can) |
+| Gate buzz | on | on, pointing you to the spot |
+| Arriving | | inside 15 m of the spot: the line says "At the last spot" (no buzz) |
+| Radio reconnects | | back to Live by itself, no tap; any fresh fix replaces the spot |
+| Notification (M2) | leash bar | hollow dot, "Last spot - no radio", no leash fill |
+
+- Nothing is sent to the node while there is no radio; Hunt and Ping wait. Ping now is greyed with "Connect your radio".
+- If the tag was in Hunt when your radio dropped, it stays in Hunt (fast fixes waiting for you when the radio comes back). The way back to Calm (part 5) still runs once the radio returns.
+- A node with no saved position cannot be followed in Last spot; its row says "no position yet".
+
 ## Technical notes (for Claude Code)
 
 - The app's protobuf code is hand-written and mostly decode-only. M3 needs a small encoder for MeshPacket, Data, AdminMessage (get/set config, set owner, security admin key) and the position request. Keep it in the same style inside `web/index.html` (no library, single file), and add round-trip tests against known byte strings.
@@ -95,6 +124,8 @@ row:   (o) Dog - your tracker
 - [ ] Swipe the app away while in Hunt: notification says the tag may still be fast; reopen: Calm first thing.
 - [ ] Follow a friend's node: nothing is sent to it; no Hunt.
 - [ ] Ping a friend's node and your tracker: ring, fresh fix, cooldown arc, shake when tapped during cooldown, no buzz.
+- [ ] Last spot: follow the T1000-E, then turn your radio off. Hollow dot at the last spot, "no radio" in the same line, leash shown off, gate guides you there, "At the last spot" inside 15 m, no buzz on arrival. Radio back on: Live again with no tap.
+- [ ] Last spot after a restart: close the app, start it with the radio off; the followed node opens in Last spot. A node with no saved position says "no position yet".
 - [ ] Reduce motion: no breathing, static ring.
 - [ ] Battery: T1000-E battery drop over 1 h in Hunt (report the number).
 - [ ] Extreme values: names with emoji or very long names in the adopt flow; two trackers adopted; adopting the same tag twice.

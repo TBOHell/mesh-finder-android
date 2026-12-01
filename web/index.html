@@ -619,6 +619,7 @@ function update() {
   if (any('groups')) renderTabs(); else if (any('active')) styleTabs();
   if (any('settings') || menu.open) syncSettingsUI();
   render();
+  if (any('target', 'nodes')) syncTracking();
   if (!renderPage(d.has('all'))) setTimeout(() => changed('page'), 120);   /* mid page-turn or hold: try again shortly */
 }
 
@@ -882,7 +883,11 @@ async function onDisconnected() {
       try { await openGatt(); ble.retrying = false; }
       catch (e) { ble.retrying = false; if (ble.wantDisconnect) return; log('Retry failed: ' + e.message); onDisconnected(); }
     }, 2000 * ble.retries);
-  } else { setStatus('Lost radio'); log('Gave up reconnecting. Tap Connect radio.'); state.mode = 'off'; updateButtons(); }
+  } else {
+    setStatus('Lost radio'); log('Gave up reconnecting. Tap Connect radio.'); state.mode = 'off'; updateButtons();
+    /* M2: in the pocket you can't see the status, so say it the way "gone silent" does: you can no longer see the dog */
+    if (pocket.on && state.target != null) { buzz(SILENT_BUZZ, true); log('Radio lost while in the pocket'); }
+  }
 }
 function disconnectRadio() {
   ble.wantDisconnect = true; clearInterval(ble.poll);
@@ -950,16 +955,54 @@ function setDemoHeading(v) {
 }
 
 /* ---------- Phone GPS + compass ---------- */
+function gotFix(c, t) {
+  if (!MF.validLL(c.latitude, c.longitude)) return;
+  state.me = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, t: t || Date.now() };
+  if (state.headingSrc !== 'compass' && state.headingSrc !== 'demo' && Number.isFinite(c.heading) && c.speed > 1.5) { state.heading = c.heading; state.headingSrc = 'gps'; }
+  changed('view');
+}
+let gpsWatch = null;
+function watchGps() {
+  if (gpsWatch != null || !('geolocation' in navigator)) return;
+  gpsWatch = navigator.geolocation.watchPosition(p => gotFix(p.coords, p.timestamp), e => log('Phone GPS: ' + e.message), { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
+}
+function unwatchGps() { if (gpsWatch != null) { try { navigator.geolocation.clearWatch(gpsWatch); } catch (e) {} gpsWatch = null; } }
+
+/* ---------- M2: tracking in the pocket (app only) ----------
+   While a node is followed, an Android service keeps the app alive (and shows the "armed" notification).
+   "In the pocket" = the app is not visible (locked, screen off, another app in front); Android tells us.
+   In the pocket: gate buzzes off; leash and gone-silent stay on (watchLeash, 1 s clock); phone GPS comes
+   from the service about every 5 s instead of the web view's every second. Swiping the app away ends tracking. */
+const pocket = { on: false, svc: false, name: '' };
+const isApp = () => !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+function syncTracking() {
+  if (!isApp()) return;
+  const t = state.target != null ? state.nodes.get(state.target) : null, name = t ? nodeName(t) : '';
+  if (t && (!pocket.svc || name !== pocket.name)) {
+    pocket.svc = true; pocket.name = name;
+    Capacitor.nativePromise('Tracking', 'start', { text: 'Following ' + name }).catch(e => { pocket.svc = false; log('Tracking service: ' + e.message); });
+  } else if (!t && pocket.svc) {
+    pocket.svc = false; pocket.name = '';
+    Capacitor.nativePromise('Tracking', 'stop', {}).catch(() => {});
+  }
+}
+function setPocket(on) {
+  if (on === pocket.on) return;
+  pocket.on = on;
+  if (on) unwatchGps(); else { watchGps(); if (state.mode !== 'off') keepAwake(); }
+  log(on ? 'In the pocket: leash and gone-silent stay on, gate buzzes off' : 'In hand');
+}
+if (isApp()) {
+  try {
+    Capacitor.addListener('Tracking', 'pocket', d => setPocket(!!(d && d.on)));
+    Capacitor.addListener('Tracking', 'fix', d => { if (pocket.on && d) gotFix(d, d.t); });
+  } catch (e) { log('Tracking events unavailable: ' + e.message); }
+}
+
 function startSensors() {
   if ('geolocation' in navigator) {
     try {
-      navigator.geolocation.watchPosition(p => {
-        const c = p.coords;
-        if (!MF.validLL(c.latitude, c.longitude)) return;
-        state.me = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, t: p.timestamp || Date.now() };
-        if (state.headingSrc !== 'compass' && state.headingSrc !== 'demo' && Number.isFinite(c.heading) && c.speed > 1.5) { state.heading = c.heading; state.headingSrc = 'gps'; }
-        changed('view');
-      }, e => log('Phone GPS: ' + e.message), { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
+      watchGps();
     } catch (e) { log('Phone GPS unavailable'); }
   }
   const onOri = e => {
@@ -977,7 +1020,7 @@ let wakeLock = null;
 async function keepAwake() {
   try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); } } catch (e) {}
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.mode !== 'off') keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.mode !== 'off' && !pocket.on) keepAwake(); });
 
 /* ---------- Transitions: one place that plays an element's animation and drops whatever was playing on it before ---------- */
 function stop(el, finish) {   /* finish = run the dropped animation's end step right now */
@@ -1238,10 +1281,10 @@ function trackingUpdate(center, H, pnow) {
     const rel = ((tBrg - H) % 360 + 540) % 360 - 180, slack = Math.max(0.5, inst.gh * 0.06);
     const was = inst.aligned;
     inst.aligned = was ? Math.abs(rel) <= inst.gh + slack : Math.abs(rel) <= inst.gh - slack;
-    if (inst.aligned && !was) { inst.alignT = pnow; inst.band = true; buzz(12); }
+    if (inst.aligned && !was) { inst.alignT = pnow; inst.band = true; if (!pocket.on) buzz(12); }   /* in the pocket the phone points nowhere: gate buzzes off */
     else if (!inst.aligned && was) {
       inst.exitT = pnow; inst.exitSide = rel < 0 ? 'left' : 'right';
-      buzz(rel < 0 ? 40 : [40, 110, 40]);
+      if (!pocket.on) buzz(rel < 0 ? 40 : [40, 110, 40]);
     }
   } else {
     inst.aligned = false;

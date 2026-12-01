@@ -16,6 +16,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [ ] Define M5: Bluetooth hot/cold.
 - [ ] Rewrite-from-scratch review of v31-v36.
 
+- [ ] Optional: is about 80 s from losing your own radio to the knock acceptable? (5 tries, each waits for a connect timeout; retry count and gaps unchanged.)
+
 ## Hardware and decisions (T1000-E is the dog tag for now)
 
 - [ ] Option A (main mesh, recommended) vs Option B (separate dog lane).
@@ -34,16 +36,19 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] Baseline on the Pixel 8a (2026-12-01, v36, app open, phone locked 3 min): JS timers keep running for about 60 s, then stop completely; phone GPS stops the moment the screen locks. The leash and gone-silent checks run inside the drawing loop, which only runs while the screen is visible, so today no tracking buzz can fire while locked (in the app or in Chrome).
   - [x] v37: leash and gone-silent checks moved out of the drawing loop into `watchLeash`, run on their own 1 s clock (and still from the drawing loop, so in-hand timing is unchanged). No tuned constants changed. Simulated test with no drawing at all: leash buzz 5 s after passing the leash, return tick, knock after 5 min; same result with drawing on, no double buzzes.
   - [x] Try v37 on the phone (2026-12-01): Demo feels the same (owner).
-  - [ ] Foreground service while a node is followed (connected device + location); start on follow, stop on unfollow.
+  - [x] v38: foreground service while a node is followed (connected device + location); starts on follow, stops on unfollow (checked: not following = no service, no notification).
   - [x] Spike: does the WebView keep running JS for 10+ min locked with the service up? Yes, with the keep-visible trick (lock test 2). Swipe-away: no.
     - [x] Lock test 1 (2026-12-01, branch `spike/m2-service`): foreground service (connected device + location) + CPU wake lock + renderer kept important. Not enough: timers still stopped after 60 s. Android did not freeze anything; Chromium pauses the hidden page by itself.
     - [x] Lock test 2: same, plus telling the web view its window is still visible after the phone locks. Locked 12 min: the 1 s clock ticked 60 times every minute (largest gap 1.03 s), phone GPS kept coming about every second. Drawing almost stops (2 frames in 5 s), so the in-pocket flag must come from the native side (step 3).
     - [x] Swipe-away test (2026-12-01): the app process and the service survive, but Capacitor destroys the web view ("App destroyed"), so the web code (leash clock, radio link, buzzes) is gone. The service then holds a wake lock with nothing to do and the notification would falsely say tracking is on. Decision 3 cannot be met with the web code alone.
     - [x] Found: since Android 14 the tracking notification can be swiped away while tracking stays armed (breaks "visible means armed"). Plan: post it again when it is swiped away (step 4).
     - [x] Decided (owner, 2026-12-01): option B. Swipe-away ends tracking, visibly (silent "Tracking stopped - app was closed" notification). Option A (native watcher) parked. Spec updated.
-  - [ ] In-pocket rules: gate buzzes off; leash and gone-silent on; own radio lost after 5 tries plays the gone-silent knock once.
-  - [ ] Phone GPS about every 5 s while in the pocket.
-  - [ ] Swipe-away ends tracking visibly: stop the service and wake lock, show "Tracking stopped - app was closed" (option B).
+  - [x] v38: in-pocket rules. Android tells the web side when the app is in the pocket. Gate buzzes off; leash and gone-silent on. Demo test, phone locked 70 s+ (2026-12-01): leash buzz 6 s after the dog passed the leash (1.6 s, alarm), gate swung in/out 4 times with no buzz, return tick, gone-silent knock (2.6 s). Screen stayed off.
+  - [x] v38: own radio lost after 5 tries while in the pocket plays the gone-silent knock once.
+  - [x] Radio-lost knock tested (2026-12-01, T1000-E connected, following another node, phone locked): radio off at 11:53:19, 5 tries (each waits for a connect timeout), gave up and knocked at 11:54:39 (2.6 s, alarm), about 80 s after the drop. Tracking notification stayed up.
+  - [x] v38: phone GPS from the service about every 5 s while in the pocket (13 fixes in 70 s); the web view's 1 s GPS comes back in hand.
+  - [x] v38: swipe-away (or Back closing the app) ends tracking visibly: service and wake lock stop, "Tracking stopped - app was closed" shows.
+  - [x] Swipe-away tested on the phone (2026-12-01, Demo following the dog): service and wake lock stopped, silent "Tracking stopped - App was closed. Tap to open Mesh Finder." notification shown.
   - [ ] Notification: collapsed plain line; expanded leash bar in the node's color with the node's dot; past-leash, gone-quiet, no-leash, radio-lost states; silent; no Stop button. Try Android 16 progress style first, bitmap layout as fallback.
   - [ ] Run the M2 acceptance tests (in the spec), including 1 h battery drop.
 - [ ] Lead snap (after M2): build `docs/lead-snap.md`. Stretch-and-snap replaces the fill; kickback snap on release; resistance past 60%; stress whitening past 78%; bead option removed from the menu (code kept behind a flag); check whitening on light node colors.

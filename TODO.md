@@ -63,12 +63,14 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 ## Parked
 
+- Things nearby (owner likes it; on hold 2026-12-01 to focus on the milestones): plain Bluetooth beacons with fixed IDs on keys and packs, warmer/colder, reusing M5. Candidates: Minew E8 (keys), Blue Charm BC04P, RuuviTag Pro 2in1 (packs). Never AirTag/Pebblebee/Find Hub.
 - Claude as a model inside Android Studio's built-in chat (needs a pay-per-use API key).
 - Separate dog lane; LR2021 FLRC fast mode; custom firmware with self-expiring fast mode.
 - Dog-compass handheld; tape-measure antenna direction finding; UWB.
 - Lock-screen radar overlay; Android Live Update chip; Stop button that needs unlocking; leash anchored to a spot.
 - Native watcher so tracking survives a swipe-away (M2 option A, parked 2026-12-01).
 - Pull the bead off the bezel, with a node-colored thread that thins before it snaps (owner loves it; removed as an option 2026-12-01, kept for later).
+- Beacon motion alerts ("your pack is being moved"), must follow visible-means-armed.
 - Always-watch leash (`prototypes/watch-leash.html`); drag handle on the leash ring; the fun spring on the bezel unroll (`prototypes/unroll.html`); by-distance gate.
 
 ## Done

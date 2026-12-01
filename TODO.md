@@ -14,6 +14,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [x] Define M3: your tracker, fast when it counts (2026-12-01, `docs/milestone-3.md`).
 - [x] Define M4: the direction arc (2026-12-01, `docs/milestone-4.md`). One outer band, only inside 200 m (updated with M5).
 - [x] Define M5: the last stretch (2026-12-01, `docs/milestone-5.md`, feel reference `prototypes/near-mode-dial.html`).
+- [x] Define M6: your radio (2026-12-01, `docs/milestone-6.md`, feel reference `prototypes/radio-key.html`).
+- [ ] Pick the build order of M4 to M7.
 - [ ] Rewrite-from-scratch review of v31-v36.
 
 - [ ] Optional: is about 80 s from losing your own radio to the knock acceptable? (5 tries, each waits for a connect timeout; retry count and gaps unchanged.)
@@ -72,7 +74,14 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] Outer band from 200 m with damping; bead with hold times; GPS dot and ripple; full ring hides the bezel dot and swells the band on fixes; radar dot always.
   - [ ] Near mode on/off automatically by Bluetooth.
   - [ ] Run the M5 acceptance tests (in the spec).
-- [ ] M6 (order to decide): "Your radio" field-kit settings inside Mesh Finder: region, speed preset, channels by QR code. Risky changes use a deliberate gesture plus automatic restore if the radio does not check back in within about a minute. Owner decision 2026-12-01: field kit only, no full Meshtastic parity, no fork; Wi-Fi/MQTT/display/modules stay out.
+- [ ] M6: your radio (field-kit settings). Spec: `docs/milestone-6.md` (defined 2026-12-01), feel reference `prototypes/radio-key.html`. Build after M3 (reuses its encoder and adopted trackers). Build order to decide.
+  - [ ] Encoder additions: set_owner, set_config (LoRa), set_channel, begin/commit edit, ChannelSet for the QR link, with round-trip tests.
+  - [ ] "Your radio" tall sheet: names (byte counter), read-only info, region picker, speed dial with detents, channel list.
+  - [ ] Staging tray with old vs new, the friends-left-behind line, and the turn-the-key gesture (match the prototype; no vibration).
+  - [ ] Moving together: trackers first (stop if no answer), one-restart batch, 2 min listen, automatic switch-back, "Look for Rex on new settings" plate; no-tracker "Go back" plate for 10 min.
+  - [ ] QR: Show (pick channels, standard Meshtastic link) and Scan (camera plus paste); Add by default, Replace all needs the key. Check BarcodeDetector in the Pixel 8a WebView first.
+  - [ ] Hunting lock: key greyed with "Finish the search first"; recovery plate still allowed.
+  - [ ] Run the M6 acceptance tests (in the spec).
 - [ ] M7: offline terrain. Spec: `docs/milestone-7.md` (defined 2026-12-01). Build order to decide.
   - [ ] Build the Wisconsin region pack (30 m heights) and report its real size to the owner before integrating.
   - [ ] Topo lines in the map view (adaptive interval, index lines, a few labels), coverage edge hatched "no terrain data".
@@ -102,6 +111,7 @@ Every parked idea comes back in the Mesh Finder Lab build eventually (owner, 202
 - Native watcher so tracking survives a swipe-away (M2 option A, parked 2026-12-01).
 - Pull the bead off the bezel, with a node-colored thread that thins before it snaps (owner loves it; removed as an option 2026-12-01, kept for later).
 - Beacon motion alerts ("your pack is being moved"), must follow visible-means-armed.
+- Radio sheet extras (M6, parked 2026-12-01): hop limit and transmit power; "Ask each time" and "Match Meshtastic" QR behaviors; hold-a-plate and lever gestures for applying; writing the channel link to an NFC tag.
 - Always-watch leash (`prototypes/watch-leash.html`); drag handle on the leash ring; the fun spring on the bezel unroll (`prototypes/unroll.html`); by-distance gate.
 
 ## Done

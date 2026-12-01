@@ -66,6 +66,11 @@
 - **Why:** A buzz should never be a surprise. If you can see whether it's on and where it is, you trust it. A setting you forgot about (an "always watch" list) turns into an annoyance and teaches you to ignore the buzz.
 - **Example:** The "always watch" leash for several nodes was prototyped and parked: useful, but easy to forget it's on.
 
+### 2.6 Smooth tension for one deliberate action; fraying for consequences
+- **What:** A single, long, deliberate action (like letting go of a followed node) gets tension that builds smoothly and releases in one clean break: the node-colored lead thins as you slide, you can hold the strain, and it snaps only when you let go. Separate breaking strands, like a fraying rope, are reserved as a warning that what you're doing has bad consequences (for example, forgetting a node).
+- **Why:** One action, one smooth build-up, is calm and satisfying. Step-by-step breaks read as damage, so save them for when damage is the message.
+- **Example:** "Stretch and snap" (B) won over "three strands" (C) for stopping following, 2026-12-01.
+
 ---
 
 ## 3. Interaction rules

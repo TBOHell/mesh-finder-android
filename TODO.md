@@ -14,9 +14,13 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] Scaffold Capacitor 9 (`webDir: web`), add Android platform; debug APK builds from the command line.
   - [x] Plugins: bluetooth-le 8.4.0, geolocation 8.2.6, keep-awake 8.0.1. Haptics held back until `navigator.vibrate` is tested.
   - [x] Manifest: VIBRATE added; Bluetooth scan/connect and location come from the plugins.
-  - [ ] Open `android/` in Android Studio once and let Gradle sync.
+  - [x] Open `android/` in Android Studio once and let Gradle sync (2026-11-30, synced in about 1 min, no issues).
   - [x] Bluetooth adapter in `web/index.html` as v31: one radio link, Web Bluetooth in Chrome, BLE plugin in the app. Passes a fake-radio test (connect, sync, reconnect, disconnect) for both. v30 tagged as backup.
-  - [ ] Test the v31 Bluetooth adapter on the phone with the X1 (not yet tried on real hardware).
+  - [x] Test the v31 Bluetooth adapter on the phone (2026-11-30, Pixel 8a + T1000-E): finds the radio, connects, syncs stored nodes. Note: the Meshtastic app must be disconnected first.
+  - [x] Fix: reconnect gave up too early (each failed try counted twice). One retry at a time now; still 5 tries, 2 s steps.
+  - [x] "No radio found" hint in the picker and the menu.
+  - [x] Retest reconnect on the phone (2026-11-30): radio off about 16 s, reconnected on try 2, one try at a time.
+  - [ ] Repeat the radio tests with the MeshTracker X1.
   - [ ] Check v31 still connects in Chrome on Android (Web Bluetooth path).
   - [ ] GPS through the plugin when native; keep-awake through the plugin.
   - [ ] On the phone: test `navigator.vibrate` patterns and the compass inside the WebView.

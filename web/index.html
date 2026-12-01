@@ -585,7 +585,8 @@ const TO_RADIO = 'f75c76d2-129e-4dad-a1dd-7866124401e7';
 const FROM_RADIO = '2c55e69e-4993-11ed-b878-0242ac120002';
 const FROM_NUM = 'ed9da18c-a800-4f66-a670-aa7547e34453';
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
-const ble = { device: null, id: null, name: '', to: null, from: null, num: null, draining: false, again: false, poll: null, wantDisconnect: false, retries: 0 };
+const ble = { device: null, id: null, name: '', to: null, from: null, num: null, draining: false, again: false, poll: null, wantDisconnect: false, retries: 0, retryTimer: null, retrying: false };
+const NO_RADIO_HINT = 'No radio found. A radio talks to one app at a time: if the Meshtastic app is connected to it, disconnect it there first.';
 
 function webLink() {
   return {
@@ -629,7 +630,11 @@ function nativeLink() {
   return {
     available: () => true,
     async pick() {
-      if (!ready) { await call('initialize'); ready = true; }   // asks for Bluetooth + location permission the first time
+      if (!ready) {
+        await call('initialize');                                  // asks for Bluetooth + location permission the first time
+        await call('setDisplayStrings', { scanning: 'Looking for radios…', cancel: 'Cancel', availableDevices: 'Radios nearby', noDeviceFound: NO_RADIO_HINT }).catch(() => {});
+        ready = true;
+      }
       const on = await call('isEnabled');
       if (!on.value) await call('requestEnable');               // Android's own "Turn on Bluetooth?" prompt
       const d = await call('requestDevice', { services: [SVC] });
@@ -690,22 +695,33 @@ async function connectRadio() {
     state.mode = 'off'; setStatus('Not connected');
     if (/permission/i.test(e.message)) $('diag').textContent = 'Mesh Finder needs Bluetooth and location permission to find your radio. Allow them in Android Settings > Apps > Mesh Finder > Permissions, then tap Connect radio again.';
     else if (/requestEnable/i.test(e.message)) $('diag').textContent = 'Bluetooth is off. Turn it on, then tap Connect radio again.';
-    else if (!/cancel/i.test(e.message)) $('diag').textContent = 'Could not connect: ' + e.message + '. Make sure the Meshtastic app is disconnected from this radio first.';
+    else if (/cancel/i.test(e.message)) $('diag').textContent = 'No radio picked. If yours did not show up: ' + NO_RADIO_HINT.replace('No radio found. ', '');
+    else $('diag').textContent = 'Could not connect: ' + e.message + '. Make sure the Meshtastic app is disconnected from this radio first.';
   }
   updateButtons();
 }
 async function onDisconnected() {
   clearInterval(ble.poll);
   if (ble.wantDisconnect || state.mode !== 'radio') { setStatus('Not connected'); return; }
+  // One retry at a time. A failed attempt can report twice (a "disconnected" event and the
+  // rejected connect); without this guard each failure counted double and started two tries.
+  if (ble.retryTimer || ble.retrying) return;
   if (ble.retries < 5) {
     ble.retries++;
     setStatus('Reconnecting (' + ble.retries + '/5)…');
     log('Radio dropped, retrying');
-    setTimeout(() => openGatt().catch(e => { log('Retry failed: ' + e.message); onDisconnected(); }), 2000 * ble.retries);
+    ble.retryTimer = setTimeout(async () => {
+      ble.retryTimer = null;
+      if (ble.wantDisconnect || state.mode !== 'radio') return;
+      ble.retrying = true;
+      try { await openGatt(); ble.retrying = false; }
+      catch (e) { ble.retrying = false; log('Retry failed: ' + e.message); onDisconnected(); }
+    }, 2000 * ble.retries);
   } else { setStatus('Lost radio'); log('Gave up reconnecting. Tap Connect radio.'); state.mode = 'off'; updateButtons(); }
 }
 function disconnectRadio() {
   ble.wantDisconnect = true; clearInterval(ble.poll);
+  clearTimeout(ble.retryTimer); ble.retryTimer = null;
   try { link.close(); } catch (e) {}
   state.mode = 'off'; setStatus('Not connected'); updateButtons();
 }

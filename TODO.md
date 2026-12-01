@@ -28,7 +28,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [x] M1: the app on the phone with a real radio. Done 2026-11-30 on the Pixel 8a with the T1000-E (v31-v36). Details under Done below.
 - [ ] M2: tracking while the phone is in your pocket. Spec: `docs/milestone-2.md` (defined 2026-12-01). Ready for Claude Code.
   - [x] Baseline on the Pixel 8a (2026-12-01, v36, app open, phone locked 3 min): JS timers keep running for about 60 s, then stop completely; phone GPS stops the moment the screen locks. The leash and gone-silent checks run inside the drawing loop, which only runs while the screen is visible, so today no tracking buzz can fire while locked (in the app or in Chrome).
-  - [ ] Move the leash and gone-silent checks out of the drawing loop onto their own 1 s timer (no tuned constants change).
+  - [x] v37: leash and gone-silent checks moved out of the drawing loop into `watchLeash`, run on their own 1 s clock (and still from the drawing loop, so in-hand timing is unchanged). No tuned constants changed. Simulated test with no drawing at all: leash buzz 5 s after passing the leash, return tick, knock after 5 min; same result with drawing on, no double buzzes.
+  - [x] Try v37 on the phone (2026-12-01): Demo feels the same (owner).
   - [ ] Foreground service while a node is followed (connected device + location); start on follow, stop on unfollow.
   - [ ] Spike: does the WebView keep running JS for 10+ min locked with the service up? If not, a small native watcher (leash, gone-silent, radio lost).
   - [ ] In-pocket rules: gate buzzes off; leash and gone-silent on; own radio lost after 5 tries plays the gone-silent knock once.

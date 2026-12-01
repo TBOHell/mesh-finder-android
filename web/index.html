@@ -1191,11 +1191,12 @@ function ripple(ctx, x, y, r, color, num, tNow, reach) {
   ctx.beginPath(); ctx.arc(x, y, r + 3 + reach * grow, 0, TAU); ctx.stroke();
   ctx.restore();
 }
-/* Tracking, shared by the round compass and the map view: gate in/out buzzes and leaving the radar.
-   Returns the followed node's bearing (or null). */
-function trackingUpdate(center, H, pnow) {
+/* Where distances are measured from: your phone, or (no phone GPS yet) the first node on the radar. Same rule the radar draws with. */
+const trackCenter = () => { const sh = state.me ? null : shownNodes(); return state.me || (sh && sh[0] ? { lat: sh[0].lat, lon: sh[0].lon } : null); };
+/* The leash and gone-silent watch. It needs no drawing, so it also runs on its own 1 s clock (below):
+   it keeps working when the screen isn't drawn (phone locked, app hidden). Calling it twice is harmless. */
+function watchLeash(center, pnow) {
   const tgt = state.target != null ? state.nodes.get(state.target) : null;
-  let tBrg = null;
   /* the leash: a ring you set by pinching; past it for 5 s straight = long buzzes (the wait ignores GPS jitter at the edge) */
   const leash = tgt && LEASH_STOPS.includes(tgt.leash) ? tgt.leash : 0, nB = state.settings.exitBuzzes, nowMs = Date.now();
   if (center && leash && tgt && hasPos(tgt)) {
@@ -1222,6 +1223,13 @@ function trackingUpdate(center, H, pnow) {
     const quiet = nowMs - tgt.heard >= SILENT_MS, key2 = tgt.num + '|' + tgt.heard;
     if (quiet && inst.silentKey !== key2) { inst.silentKey = key2; buzz(SILENT_BUZZ, true); log(nodeName(tgt) + ' has not been heard for 5 minutes'); }
   }
+}
+/* Tracking, shared by the round compass and the map view: leash watch, then the gate in/out buzzes (gate needs the drawn heading).
+   Returns the followed node's bearing (or null). */
+function trackingUpdate(center, H, pnow) {
+  watchLeash(center, pnow);
+  const tgt = state.target != null ? state.nodes.get(state.target) : null;
+  let tBrg = null;
   if (center && tgt && hasPos(tgt) && state.heading != null) {
     if (inst.bandFor !== tgt.num) { inst.bandFor = tgt.num; inst.band = true; inst.aligned = false; inst.exitT = null; }   /* the gate shows as soon as you follow, so its edges can be set right away */
     tBrg = MF.bearing(center, tgt);
@@ -2337,6 +2345,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refr
 new MutationObserver(refreshColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 load(); startSensors(); updateButtons(); changed('all');
 setInterval(render, 1000);
+setInterval(() => { try { watchLeash(trackCenter(), performance.now()); } catch (e) { log('Leash watch error: ' + e.message); } }, 1000);   /* M2: not tied to drawing */
 requestAnimationFrame(frame);
 window.__mf = { GEST, gateEdgeAt, drawMap: drawScene, drawScene, SPRINGS, stopFollowing, undoStop, calm, slideUI, cleanSettings, gateHalf, syncSettingsUI, openSheet, closeSheet, sheet, nbGo, tabIndex, pulses, checkGroupName, cleanName, state, setDemoHeading, setFocus, inst, terrain, draw: drawScene };
 }

@@ -110,6 +110,7 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .ping .tr{fill:none;stroke:var(--line);stroke-width:2.5}
 .ping .ar{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round}
 .ping.cool .ar{stroke:var(--mute)}
+.ping.off{opacity:.45}   /* no radio: nothing can be sent */
 .ping.wait .ct{fill:var(--accent)}
 .ping.cool .ct{fill:var(--mute)}   /* resting: the centre greys until the arc has refilled */
 .ping .ct{fill:currentColor}
@@ -253,7 +254,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
       <div class="knob"><i></i></div>
     </div>
     <div id="readLine" class="tline" hidden><p id="targetName"><span>Tap a node to follow it</span></p><span id="dist" class="tdist">—</span></div>
-    <div id="tsub" class="sub tsub" hidden><span id="brg">—</span> · heard <span id="age" class="age">—</span></div>
+    <div id="tsub" class="sub tsub" hidden><span id="brg">—</span> · <span id="heardLbl">heard</span> <span id="age" class="age">—</span><span id="noRadio" hidden> · no radio</span></div>
     <div id="calmBox" class="calm">
       <div class="calmtxt"><span class="calmtag">Calm</span><span id="calmText">Tap a node to follow it</span></div>
       <button id="undoBtn" class="undo" type="button" hidden><span id="undoText"></span><span class="drain"></span></button>
@@ -386,13 +387,17 @@ const MF = (() => {
   function validLL(lat, lon) {
     return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0);
   }
+  /* A rough position's raw numbers are exact multiples of a power of two (the grid). Used when the precision tag is missing,
+     e.g. positions saved before v43. An exact fix lands on a multiple of 256 in both numbers about once in 65,000 fixes. */
+  const gridLike = (li, lo) => (li !== 0 || lo !== 0) && li % 256 === 0 && lo % 256 === 0;
   function parsePosition(m) {
     const li = int32(m, 1), lo = int32(m, 2);
     if (li === undefined && lo === undefined) return null;
     const lat = (li || 0) / 1e7, lon = (lo || 0) / 1e7;
     if (!validLL(lat, lon)) return null;
-    const alt = int32(m, 3);
-    return { lat, lon, alt: Number.isFinite(alt) ? alt : undefined, time: uint(m, 4) || 0 };
+    const alt = int32(m, 3), bits = uint(m, 23) || 0;
+    /* approx: the channel's position precision rounded it to a grid cell (privacy setting), so it is not where the node is */
+    return { lat, lon, alt: Number.isFinite(alt) ? alt : undefined, time: uint(m, 4) || 0, bits, approx: (bits > 0 && bits < 32) || gridLike(li || 0, lo || 0) };
   }
   function parseUser(m) { return { id: str(m, 1), long: str(m, 2).slice(0, 40), short: str(m, 3).slice(0, 8) }; }
 
@@ -571,7 +576,7 @@ const MF = (() => {
     const a = Math.abs(lat).toFixed(5) + '° ' + hemi(lat, 'N', 'S'), b = Math.abs(lon).toFixed(5) + '° ' + hemi(lon, 'E', 'W');
     return { lines: [a + '  ' + b], copy: lat.toFixed(5) + ', ' + lon.toFixed(5) };
   }
-  return { pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, SPEEDS, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
+  return { gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, SPEEDS, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
     adminBeginEdit, adminCommitEdit, positionRequest, parseAdmin, applySpeed, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal, utm, mgrs, fmtCoord };
 })();
 if (typeof module !== 'undefined') module.exports = MF;
@@ -677,12 +682,22 @@ function nodeColor(n) {
 /* Feedback: a ripple each time a node reports a fresh position */
 const pulses = new Map(), RIPPLE_MS = 1100;
 const reduceMotion = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+/* Rough positions (channel precision, see MF.gridLike) never replace an exact fix younger than this, and never join the trail:
+   mixing them drew lines jumping between the real spot and the grid point (seen 2026-12-01 with a second radio). */
+const APPROX_KEEP_MS = 30 * 60000;
 function setPosition(num, pos, when) {
   if (!pos || !MF.validLL(pos.lat, pos.lon)) return;
   const n = getNode(num);
+  const t = Number.isFinite(when) ? when : Date.now();
+  if (pos.approx) {
+    if (n.exactT && t - n.exactT < APPROX_KEEP_MS && hasPos(n)) return;   /* keep the exact fix */
+    pulses.set(n.num, performance.now());
+    n.lat = pos.lat; n.lon = pos.lon; n.approx = true; if (pos.alt !== undefined) n.alt = pos.alt;
+    return;
+  }
+  n.exactT = t; n.approx = false;
   pulses.set(n.num, performance.now());
   n.lat = pos.lat; n.lon = pos.lon; if (pos.alt !== undefined) n.alt = pos.alt;
-  const t = Number.isFinite(when) ? when : Date.now();
   const lp = n.trail[n.trail.length - 1];
   if (!lp || MF.distance(lp, pos) > 3 || t - lp.t > 60000) {
     n.trail.push({ lat: pos.lat, lon: pos.lon, t });
@@ -709,7 +724,8 @@ function checkGroupName(raw, exceptId) {
   if (!exceptId && state.groups.length >= MAX_GROUPS) return { err: 'That’s the limit of ' + MAX_GROUPS + ' groups. Delete one first.' };
   return { name };
 }
-function setTarget(num) { if (typeof calm !== 'undefined') { calm.last = null; calm.until = 0; } state.target = num; const n = state.nodes.get(num); if (n) nodeColor(n); changed('target'); }
+function setTarget(num) {
+  { const n = state.nodes.get(num); if (n && state.mode === 'off' && !hasPos(n)) { if (typeof pingNote === 'function') pingNote(num, 'No position yet'); return; } }   /* Last spot needs a spot */ if (typeof calm !== 'undefined') { calm.last = null; calm.until = 0; } state.target = num; const n = state.nodes.get(num); if (n) nodeColor(n); changed('target'); }
 
 /* ---------- One update step: actions only change data and say what changed; this saves it and redraws everything that shows it ----------
    'nodes' heard/moved/renamed/recolored · 'groups' made/renamed/edited · 'active' which tab · 'target' who is followed
@@ -751,7 +767,7 @@ function load() {
     if (!d) return;
     for (const n of d.nodes || []) {
       if (!Number.isFinite(n.num)) continue;
-      n.trail = Array.isArray(n.trail) ? n.trail.filter(p => MF.validLL(p.lat, p.lon) && Number.isFinite(p.t)).slice(-TRAIL_MAX) : [];
+      n.trail = Array.isArray(n.trail) ? n.trail.filter(p => MF.validLL(p.lat, p.lon) && Number.isFinite(p.t) && !MF.gridLike(Math.round(p.lat * 1e7), Math.round(p.lon * 1e7))).slice(-TRAIL_MAX) : [];   /* v43: drop rough points saved earlier */
       n.long = String(n.long || '').slice(0, 40); n.short = String(n.short || '').slice(0, 8);
       n.leash = LEASH_STOPS.includes(n.leash) ? n.leash : 0;
       state.nodes.set(n.num >>> 0, n);
@@ -775,6 +791,11 @@ function load() {
    state.trackers: nodes adopted in Mesh Finder ("your tracker"). Only these are ever changed by the app (adopt flow: step 4).
    speed: what the tag is confirmed to run, 'calm' or 'hunt'. The demo dog counts as one, so the look can be tried without a tag. */
 state.trackers = new Map();
+/* M3 part 6, Last spot: following with no radio connected (never connected, or the reconnect tries ran out). The app is
+   following a memory: hollow dot at the last heard spot, leash off and shown off, gate still guides you there. */
+const lastSpot = () => state.target != null && state.mode === 'off';
+const LAST_SPOT_ARRIVE_M = 15;   /* inside this, the line says "At the last spot" (no buzz) */
+const radioLive = () => state.mode === 'radio' && ble.ready;
 const myTracker = n => (n ? state.trackers.get(n.num) : null);
 const BREATH_MS = { calm: 4000, hunt: 1000 };   /* breathing cycle (docs/milestone-3.md) */
 function demoTrackerSpeed() {   /* demo: the dog's tag "confirms" at once; the real round trip comes in step 5 */
@@ -811,7 +832,7 @@ function ping(num, btn) {
     return pingNote(num, 'Ping again in ' + mmss(p.until - Date.now()));
   }
   const live = state.mode === 'radio' && ble.ready, demo = state.mode === 'demo';
-  if (!live && !demo) return pingNote(num, 'Connect your radio to ping');
+  if (!live && !demo) return pingNote(num, 'Connect your radio');
   const t0 = Date.now(), cool = () => { pings.set(num, { phase: 'cool', t0: Date.now(), until: Date.now() + PING_COOL_MS, note: pings.get(num) && pings.get(num).note, noteUntil: pings.get(num) && pings.get(num).noteUntil }); refreshPings(); };
   pings.set(num, { phase: 'wait', t0, until: t0 + PING_WAIT_MS });
   log('Ping ' + nodeName(n));
@@ -836,6 +857,7 @@ function refreshPings() {
     const ar = b.querySelector('.ar'); let frac = 0;
     if (p && p.phase === 'wait') frac = Math.min(1, (now - p.t0) / PING_WAIT_MS);
     else if (p && p.phase === 'cool') frac = Math.min(1, (now - p.t0) / PING_COOL_MS);
+    b.classList.toggle('off', !radioLive() && state.mode !== 'demo');
     b.classList.toggle('cool', !!(p && p.phase === 'cool')); b.classList.toggle('wait', !!(p && p.phase === 'wait'));
     ar.style.transition = reduceMotion ? 'none' : 'stroke-dashoffset 1s linear';
     ar.setAttribute('stroke-dashoffset', String(100 - frac * 100));
@@ -1211,7 +1233,11 @@ function noteLook() {
   const leash = LEASH_STOPS.includes(t.leash) ? t.leash : 0;
   const d = center && hasPos(t) ? MF.distance(center, t) : NaN, hasD = Number.isFinite(d);
   const heard = t.heard ? 'heard ' + MF.fmtAge((nowMs - t.heard) / 1000) : 'not heard yet';
-  const past = leash && hasD && d > leash;
+  const past = leash && hasD && d > leash, ls = lastSpot();
+  if (ls) return {   /* Last spot: a memory, no leash */
+    title: 'Following ' + noteName(nodeName(t)) + (hasD ? ' \u00b7 ' + MF.fmtDist(d) + ' ' + MF.cardinal(MF.bearing(center, t)) : ''),
+    text: hasD && d <= LAST_SPOT_ARRIVE_M ? 'At the last spot - no radio' : 'Last spot - no radio', leash: '', frac: -1,
+    color: nodeColor(t), hollow: true, faded: false, key: ['last', hasD && d <= LAST_SPOT_ARRIVE_M, nodeName(t), nodeColor(t)].join('|') };
   return {
     title: 'Following ' + noteName(nodeName(t)) + (hasD ? ' \u00b7 ' + MF.fmtDist(d) + ' ' + MF.cardinal(MF.bearing(center, t)) : ''),
     text: lost ? (ble.lost ? 'Radio lost' : 'Radio lost - reconnecting') : past ? 'past leash by ' + MF.fmtDist(d - leash) : heard,   /* short: it sits in the header when expanded */
@@ -1484,7 +1510,7 @@ const trackCenter = () => { const sh = state.me ? null : shownNodes(); return st
 function watchLeash(center, pnow) {
   const tgt = state.target != null ? state.nodes.get(state.target) : null;
   /* the leash: a ring you set by pinching; past it for 5 s straight = long buzzes (the wait ignores GPS jitter at the edge) */
-  const leash = tgt && LEASH_STOPS.includes(tgt.leash) ? tgt.leash : 0, nB = state.settings.exitBuzzes, nowMs = Date.now();
+  const leash = tgt && LEASH_STOPS.includes(tgt.leash) && !lastSpot() ? tgt.leash : 0, nB = state.settings.exitBuzzes, nowMs = Date.now();   /* Last spot: it cannot warn, so it is off */
   if (center && leash && tgt && hasPos(tgt)) {
     const key = tgt.num + '|' + leash, dT = MF.distance(center, tgt), past = inst.outside ? dT > leash * 0.97 : dT > leash;
     if (inst.outKey !== key) { inst.outKey = key; inst.outside = past; inst.pastSince = null; inst.outAlerted = past; }   /* setting the leash never buzzes */
@@ -1710,7 +1736,8 @@ function drawScene(dt) {
         const L = Math.hypot(x - rcx, y - rcy) || 1, ux = (x - rcx) / L, uy = (y - rcy) / L, px = -uy, py = ux, tx = x + ux * (r + 2), ty = y + uy * (r + 2);
         ctx.beginPath(); ctx.moveTo(tx + px * 5, ty + py * 5); ctx.lineTo(tx + ux * 6, ty + uy * 6); ctx.lineTo(tx - px * 5, ty - py * 5);
         ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
-      } else { ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col['--card']; ctx.stroke(); }
+      } else if (isT && lastSpot()) { ctx.fillStyle = col['--radar']; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = c; ctx.stroke(); }   /* Last spot: a memory, hollow */
+      else { ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col['--card']; ctx.stroke(); }
       if (isT) { ctx.setLineDash(inActive(n.num) ? [] : [3, 3]); ctx.beginPath(); ctx.arc(x, y, r + 4, 0, TAU); ctx.strokeStyle = col['--ink']; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); }
       ctx.globalAlpha = RA * vis(n);
       { const tk = myTracker(n); if (tk && !out) breathe(ctx, x, y, r, c, tk.speed, pnow); }
@@ -1722,13 +1749,14 @@ function drawScene(dt) {
     }
     /* the leash ring: dashed, with a pulse where the followed node crossed it */
     if (leashM) {
-      const lr = leashM * scale, lc2 = tgt ? nodeColor(tgt) : col['--accent'];
-      ctx.globalAlpha = RA * (inst.pinch ? 0.95 : 0.7); ctx.setLineDash([6, 5]); ctx.strokeStyle = lc2; ctx.lineWidth = inst.pinch ? 2.5 : 1.8;
+      const off = lastSpot(), lr = leashM * scale, lc2 = off ? col['--mute'] : tgt ? nodeColor(tgt) : col['--accent'];   /* Last spot: grey, says off */
+      ctx.globalAlpha = RA * (inst.pinch ? 0.95 : off ? 0.45 : 0.7); ctx.setLineDash(off ? [2, 6] : [6, 5]); ctx.strokeStyle = lc2; ctx.lineWidth = inst.pinch ? 2.5 : 1.8;
       ctx.beginPath(); ctx.arc(rcx, rcy, lr, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
       const edgeR = lerp(Rr - 4, Math.min(g.mapW / 2, g.mapBot - rcy) - 6, mr);
       ctx.globalAlpha = RA;
-      if (lr < edgeR) label(ctx, 'leash ' + MF.fmtDist(leashM), rcx - lr + 6, rcy - 10, 11, lc2, col['--radar'], 'left');
-      else label(ctx, 'leash ' + MF.fmtDist(leashM) + ' ↗', rcx + edgeR * 0.62, rcy - edgeR * 0.72, 11, lc2, col['--radar'], 'center');   /* zoomed in past it: say it's out there */
+      const lt2 = off ? 'leash off · no radio' : 'leash ' + MF.fmtDist(leashM);
+      if (lr < edgeR) label(ctx, lt2, rcx - lr + 6, rcy - 10, 11, lc2, col['--radar'], 'left');
+      else label(ctx, (off ? 'leash off' : lt2) + ' ↗', rcx + edgeR * 0.62, rcy - edgeR * 0.72, 11, lc2, col['--radar'], 'center');   /* zoomed in past it: say it's out there */
       const since = pnow - (inst.outT || -1e9);
       if (tgt && inst.outAlerted && since < 900) {
         const ang = (inst.outBrg - H - 90) * D2R;
@@ -1887,7 +1915,7 @@ function drawScene(dt) {
       }
       if (a <= 0.01) continue;
       ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
-      if (side && mc > 0.5) { ctx.fillStyle = col['--bezel']; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = nodeColor(n); ctx.stroke(); }
+      if ((side && mc > 0.5) || (isT && lastSpot())) { ctx.fillStyle = col['--bezel']; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = nodeColor(n); ctx.stroke(); }
       else { ctx.fillStyle = nodeColor(n); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col['--card']; ctx.stroke(); }
       if (isT) { ctx.beginPath(); ctx.arc(x, y, r + 4, 0, TAU); ctx.strokeStyle = col['--ink']; ctx.lineWidth = 1.5; ctx.stroke(); }
       ctx.globalAlpha = vis(n) * splitAlpha(rel, m);
@@ -2224,6 +2252,9 @@ function render() {
     $('dist').textContent = t && !hasPos(t) ? 'No GPS fix' : !state.me && t ? 'Waiting for phone GPS' : '—';
     $('brg').textContent = '—';
   }
+  const ls = lastSpot() && t;
+  $('heardLbl').textContent = ls ? 'last heard' : 'heard'; $('noRadio').hidden = !ls;   /* one line, never apart */
+  if (ls && hasPos(t) && state.me && MF.distance(state.me, t) <= LAST_SPOT_ARRIVE_M) $('brg').textContent = 'At the last spot';
   const age = t && t.heard ? (now - t.heard) / 1000 : NaN;
   const ag = $('age'); ag.textContent = t ? MF.fmtAge(age) : '—'; ag.className = 'age ' + MF.ageClass(age);
   renderFollowBox(t, now);
@@ -2583,7 +2614,7 @@ function renderPage(force) {
     else if (tk) { const sp = document.createElement('span'); sp.className = 'spd'; sp.textContent = tk.speed === 'hunt' ? 'Hunt' : 'Calm'; sm.append(sp, ' · ' + MF.fmtAge(age) + (battText(n) ? ' · ' + battText(n) : '')); }
     else sm.textContent = MF.fmtAge(age) + (inN ? ' · in ' + inN + (inN === 1 ? ' group' : ' groups') : '');
     sm.className = note ? '' : MF.ageClass(age);
-    li.querySelector('.d').textContent = hasPos(n) && state.me ? MF.fmtDist(MF.distance(state.me, n)) + ' ' + MF.cardinal(MF.bearing(state.me, n)) : hasPos(n) ? 'has GPS' : 'no GPS';
+    li.querySelector('.d').textContent = hasPos(n) && state.me ? MF.fmtDist(MF.distance(state.me, n)) + ' ' + MF.cardinal(MF.bearing(state.me, n)) : hasPos(n) ? 'has GPS' : 'no position yet';
   });
   return true;
 }

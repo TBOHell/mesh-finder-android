@@ -61,6 +61,13 @@ const owner = MF.parseAdmin(MF.pbEncode({ 4: [MF.W.msg(MF.msg([2, MF.W.str('Dog 
 eq('owner with emoji', [owner.owner.long, owner.owner.short], ['Dog 🐕 collar', 'DOG']);
 eq('set owner', hex(MF.adminSetOwner('Dog', 'DG')), '82 02 09 12 03 44 6f 67 1a 02 44 47');
 
+// 7b. Rough positions (channel precision): tagged by precision_bits (23), or recognised by grid-exact numbers (seen on the T1000-E)
+const posPkt = fields => MF.parseFromRadio(fromRadio(0x959fee2, 3, MF.pbEncode(fields), 0)).pos;
+const rough = posPkt({ 1: [MF.W.sfixed32(430178304)], 2: [MF.W.sfixed32(-895221760)], 23: [MF.W.varint(16)] });
+const roughNoTag = posPkt({ 1: [MF.W.sfixed32(430178304)], 2: [MF.W.sfixed32(-895221760)] });
+const exact = posPkt({ 1: [MF.W.sfixed32(430206470)], 2: [MF.W.sfixed32(-895108830)], 23: [MF.W.varint(32)] });
+eq('rough position flagged (tag, grid, exact)', [rough.approx, rough.bits, roughNoTag.approx, exact.approx], [true, 16, true, false]);
+
 // 8. A message read from the radio and written back is byte-identical (decode -> encode round trip)
 const sample = MF.pbEncode({ 1: [MF.W.varint(-5)], 2: [MF.W.sfixed32(-890000000)], 3: [MF.W.float(1.5)], 4: [MF.W.str('héllo')], 8: [MF.W.bytes([0, 255])], 8: [MF.W.bytes([1]), MF.W.bytes([2])] });
 eq('round trip identical', hex(MF.pbEncode(MF.pb(sample))), hex(sample));

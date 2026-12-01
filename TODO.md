@@ -51,7 +51,12 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] v38: phone GPS from the service about every 5 s while in the pocket (13 fixes in 70 s); the web view's 1 s GPS comes back in hand.
   - [x] v38: swipe-away (or Back closing the app) ends tracking visibly: service and wake lock stop, "Tracking stopped - app was closed" shows.
   - [x] Swipe-away tested on the phone (2026-12-01, Demo following the dog): service and wake lock stopped, silent "Tracking stopped - App was closed. Tap to open Mesh Finder." notification shown.
-  - [ ] Notification: collapsed plain line; expanded leash bar in the node's color with the node's dot; past-leash, gone-quiet, no-leash, radio-lost states; silent; no Stop button. Try Android 16 progress style first, bitmap layout as fallback.
+  - [x] Notification (v39, built): both bar styles shown side by side on the phone; owner picked the drawn bar (2026-12-01). Android 16 progress style parked.
+  - [x] v39: moved out of "Silent" (v38's low-importance channel was folded into the silent row): new "Following" channel, normal importance, no sound, no vibration, no pop-up.
+  - [x] v39: collapsed = colored dot + "Following Dog · 0.22 mi NE" / "heard just now". Expanded = same title + leash bar (you, fill in node color, dot, end mark, "leash 0.50 mi"), status in the header line. The Pixel cuts a custom expanded view off after about two lines, so the status moved to the header.
+  - [x] v39 states checked on the phone, dark and light: past leash (bar full, "past leash by 600 ft"), gone quiet (hollow dot, faded fill), radio lost ("Radio lost - reconnecting", hollow dot), dog at 0 ft, long names (shortened to 18 characters so the distance stays). No leash = no bar.
+  - [x] v39: swiped away while following: comes straight back (tested).
+  - [ ] Lock screen: the Pixel shows notifications there as small icons only (phone setting, not the app). Owner to decide whether to change it: Settings > Notifications > Notifications on lock screen.
   - [ ] Run the M2 acceptance tests (in the spec), including 1 h battery drop.
 - [ ] Lead snap (after M2): build `docs/lead-snap.md`. Stretch-and-snap replaces the fill; kickback snap on release; resistance past 60%; stress whitening past 78%; bead option removed from the menu (code kept behind a flag); check whitening on light node colors.
 - [ ] M3: your tracker, fast when it counts. Spec: `docs/milestone-3.md` (defined 2026-12-01). Build after M2 and the lead snap.
@@ -95,6 +100,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [ ] Bench tests: fixed interval under 15 s; GPS wander; battery in Hunt; buzzer on message; barometer altitude in position packets; Bluetooth signal at distance.
 
 ## Parked
+
+- Android 16 progress-style tracking notification (M2 step 4 option 1): Android draws the bar; no end mark or "you" label, Android 16 only. Owner picked the drawn bar.
 
 Every parked idea comes back in the Mesh Finder Lab build eventually (owner, 2026-12-01): a place to play with them and try combinations.
 

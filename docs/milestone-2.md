@@ -65,6 +65,8 @@ EXPANDED (option B: the leash bar)
 
 Prototype both on the phone side by side if the first one looks wrong, then let the owner pick.
 
+**Decided 2026-12-01 (owner):** the drawn bar (2). Built in v39. Found on the Pixel 8a: a custom expanded view is cut off after about two lines, so expanded shows the title and the bar, and the status line ("heard 12 s ago", "past leash by 40 ft", "Radio lost") moves up into the header. The channel is normal importance with no sound or vibration, because low importance put it in the folded "Silent" row.
+
 ## Technical approach (for Claude Code)
 
 1. **Move the leash and gone-silent checks out of the drawing loop** onto their own 1 s timer, so they don't depend on the screen being drawn. No tuned constants change. (Already planned in `TODO.md`.)

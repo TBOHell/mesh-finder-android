@@ -697,7 +697,7 @@ const TO_RADIO = 'f75c76d2-129e-4dad-a1dd-7866124401e7';
 const FROM_RADIO = '2c55e69e-4993-11ed-b878-0242ac120002';
 const FROM_NUM = 'ed9da18c-a800-4f66-a670-aa7547e34453';
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
-const ble = { device: null, id: null, name: '', to: null, from: null, num: null, draining: false, again: false, poll: null, wantDisconnect: false, retries: 0, retryTimer: null, retrying: false, rssi: NaN, lastRx: 0 };
+const ble = { lost: false, device: null, id: null, name: '', to: null, from: null, num: null, draining: false, again: false, poll: null, wantDisconnect: false, retries: 0, retryTimer: null, retrying: false, rssi: NaN, lastRx: 0 };
 const NO_RADIO_HINT = 'No radio found. A radio talks to one app at a time: if the Meshtastic app is connected to it, disconnect it there first.';
 
 function webLink() {
@@ -801,7 +801,7 @@ async function openGatt() {
   setStatus('Syncing…', 'wait');
   await drain(); still();
   clearInterval(ble.poll); ble.poll = setInterval(pollRadio, 5000);
-  ble.retries = 0;
+  ble.retries = 0; ble.lost = false;
   readSignal();
   ble.ready = true;
   setStatus('Connected: ' + (ble.name || 'radio'), 'on'); updateButtons();
@@ -816,7 +816,7 @@ async function readSignal() {
 const look = { on: false, found: new Map(), timer: null, drawT: null };
 async function connectRadio() {
   if (!link.available()) { $('diag').textContent = 'Bluetooth is not available here. Open this page in Chrome on Android, or use the APK version. Demo mode still works.'; return; }
-  stopDemo(); $('diag').textContent = '';
+  stopDemo(); $('diag').textContent = ''; ble.lost = false;
   if (link.scan) return startLooking();
   try { await link.pick(); } catch (e) { return connectFailed(e); }
   await useRadio();
@@ -884,6 +884,7 @@ async function onDisconnected() {
       catch (e) { ble.retrying = false; if (ble.wantDisconnect) return; log('Retry failed: ' + e.message); onDisconnected(); }
     }, 2000 * ble.retries);
   } else {
+    ble.lost = true;
     setStatus('Lost radio'); log('Gave up reconnecting. Tap Connect radio.'); state.mode = 'off'; updateButtons();
     /* M2: in the pocket you can't see the status, so say it the way "gone silent" does: you can no longer see the dog */
     if (pocket.on && state.target != null) { buzz(SILENT_BUZZ, true); log('Radio lost while in the pocket'); }
@@ -900,7 +901,7 @@ function disconnectRadio() {
 /* ---------- Demo mode ---------- */
 function startDemo() {
   if (state.mode === 'radio') disconnectRadio();
-  stopDemo();
+  stopDemo(); ble.lost = false;
   saveNow();
   state.mode = 'demo';
   state.nodes.clear(); state.groups = []; state.activeGroup = 'all';
@@ -973,18 +974,48 @@ function unwatchGps() { if (gpsWatch != null) { try { navigator.geolocation.clea
    "In the pocket" = the app is not visible (locked, screen off, another app in front); Android tells us.
    In the pocket: gate buzzes off; leash and gone-silent stay on (watchLeash, 1 s clock); phone GPS comes
    from the service about every 5 s instead of the web view's every second. Swiping the app away ends tracking. */
-const pocket = { on: false, svc: false, name: '' };
+const pocket = { on: false, svc: false, name: '', note: '', noteKey: '', noteT: 0 };
 const isApp = () => !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 function syncTracking() {
   if (!isApp()) return;
   const t = state.target != null ? state.nodes.get(state.target) : null, name = t ? nodeName(t) : '';
   if (t && (!pocket.svc || name !== pocket.name)) {
-    pocket.svc = true; pocket.name = name;
+    pocket.svc = true; pocket.name = name; pocket.note = ''; pocket.noteKey = '';
     Capacitor.nativePromise('Tracking', 'start', { text: 'Following ' + name }).catch(e => { pocket.svc = false; log('Tracking service: ' + e.message); });
   } else if (!t && pocket.svc) {
     pocket.svc = false; pocket.name = '';
     Capacitor.nativePromise('Tracking', 'stop', {}).catch(() => {});
   }
+}
+/* M2 step 4: what the tracking notification shows. Built from the same state as the app.
+   Direction is a compass word: in a pocket the phone points nowhere. Frac is how far along the leash (-1: no bar). */
+const noteName = n => { const c = [...n]; return c.length > 18 ? c.slice(0, 17).join('').trimEnd() + '\u2026' : n; };   /* keeps the distance on the line */
+function noteLook() {
+  const t = state.target != null ? state.nodes.get(state.target) : null;
+  if (!t) return null;
+  const center = state.me, nowMs = Date.now();   /* only from your own phone: "0 ft" from another node would mislead */
+  const lost = ble.lost || (state.mode === 'radio' && !ble.ready && ble.retries > 0);
+  const quiet = !!t.heard && nowMs - t.heard >= SILENT_MS;
+  const leash = LEASH_STOPS.includes(t.leash) ? t.leash : 0;
+  const d = center && hasPos(t) ? MF.distance(center, t) : NaN, hasD = Number.isFinite(d);
+  const heard = t.heard ? 'heard ' + MF.fmtAge((nowMs - t.heard) / 1000) : 'not heard yet';
+  const past = leash && hasD && d > leash;
+  return {
+    title: 'Following ' + noteName(nodeName(t)) + (hasD ? ' \u00b7 ' + MF.fmtDist(d) + ' ' + MF.cardinal(MF.bearing(center, t)) : ''),
+    text: lost ? (ble.lost ? 'Radio lost' : 'Radio lost - reconnecting') : past ? 'past leash by ' + MF.fmtDist(d - leash) : heard,   /* short: it sits in the header when expanded */
+    leash: leash ? MF.fmtDist(leash) : '', frac: leash && hasD ? Math.round(Math.min(1, d / leash) * 100) / 100 : -1,
+    color: nodeColor(t), hollow: !!(lost || quiet), faded: quiet,
+    key: [lost, ble.lost, quiet, past, leash, hasD, nodeName(t), nodeColor(t)].join('|')   /* a change here is posted at once */
+  };
+}
+/* Sent only when something shown changed; small changes (age, distance) at most every 5 s. The notification itself is silent. */
+function syncNote() {
+  if (!pocket.svc) return;
+  const L = noteLook(); if (!L) return;
+  const s = JSON.stringify(L), now = Date.now();
+  if (s === pocket.note || (L.key === pocket.noteKey && now - pocket.noteT < 5000)) return;
+  pocket.note = s; pocket.noteKey = L.key; pocket.noteT = now;
+  Capacitor.nativePromise('Tracking', 'update', L).catch(() => {});
 }
 function setPocket(on) {
   if (on === pocket.on) return;
@@ -2388,7 +2419,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refr
 new MutationObserver(refreshColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 load(); startSensors(); updateButtons(); changed('all');
 setInterval(render, 1000);
-setInterval(() => { try { watchLeash(trackCenter(), performance.now()); } catch (e) { log('Leash watch error: ' + e.message); } }, 1000);   /* M2: not tied to drawing */
+setInterval(() => { try { watchLeash(trackCenter(), performance.now()); syncNote(); } catch (e) { log('Leash watch error: ' + e.message); } }, 1000);   /* M2: not tied to drawing */
 requestAnimationFrame(frame);
 window.__mf = { GEST, gateEdgeAt, drawMap: drawScene, drawScene, SPRINGS, stopFollowing, undoStop, calm, slideUI, cleanSettings, gateHalf, syncSettingsUI, openSheet, closeSheet, sheet, nbGo, tabIndex, pulses, checkGroupName, cleanName, state, setDemoHeading, setFocus, inst, terrain, draw: drawScene };
 }

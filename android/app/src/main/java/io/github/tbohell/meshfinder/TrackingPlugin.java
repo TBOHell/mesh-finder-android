@@ -88,6 +88,23 @@ public class TrackingPlugin extends Plugin {
         call.resolve();
     }
 
+    /** M2 step 4: what the notification shows. Sent by the web side only when something visible changed. */
+    @PluginMethod
+    public void update(PluginCall call) {
+        TrackingService.Look l = new TrackingService.Look();
+        l.title = call.getString("title", "Mesh Finder");
+        l.text = call.getString("text", "");
+        l.leash = call.getString("leash", "");
+        Double f = call.getDouble("frac");
+        l.frac = f != null ? f.floatValue() : -1f;
+        try { l.color = android.graphics.Color.parseColor(call.getString("color", "#3B82F6")); } catch (IllegalArgumentException e) { /* keep default */ }
+        l.hollow = Boolean.TRUE.equals(call.getBoolean("hollow", false));
+        l.faded = Boolean.TRUE.equals(call.getBoolean("faded", false));
+        TrackingService.look = l;
+        TrackingService.refresh(getContext());
+        call.resolve();
+    }
+
     // ---- app visibility ----
 
     @Override

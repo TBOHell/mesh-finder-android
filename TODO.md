@@ -22,6 +22,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 ## Hardware and decisions (T1000-E is the dog tag for now)
 
+- [ ] Second-radio test batch (owner's plan, 2026-12-01: run near the end, in one go). First the owner finds the other node and puts it on the same channel as the T1000-E. Then run M2's leash walk (H), dog gone silent (G) and 1 h battery drop (I), plus any later second-radio tests.
+
 - [ ] Option A (main mesh, recommended) vs Option B (separate dog lane).
 - [ ] Bench-test the T1000-E: fixed interval under 15 s with smart position off; GPS wander over 5 min; battery drop after 1 h at the fastest rate; buzzer sounds when a message arrives; Bluetooth signal with nRF Connect at 5, 20, 50, 80, 125 m.
 - [ ] Sketch a collar mount that covers or shields the T1000-E's button.
@@ -57,7 +59,15 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] v39 states checked on the phone, dark and light: past leash (bar full, "past leash by 600 ft"), gone quiet (hollow dot, faded fill), radio lost ("Radio lost - reconnecting", hollow dot), dog at 0 ft, long names (shortened to 18 characters so the distance stays). No leash = no bar.
   - [x] v39: swiped away while following: comes straight back (tested).
   - [ ] Lock screen: the Pixel shows notifications there as small icons only (phone setting, not the app). Owner to decide whether to change it: Settings > Notifications > Notifications on lock screen.
-  - [ ] Run the M2 acceptance tests (in the spec), including 1 h battery drop.
+  - [ ] Run the M2 acceptance tests (in the spec).
+    - [x] Stop following (2026-12-01, v39): notification, service and tracking wake lock all gone the same second.
+    - [x] Not following: no notification, no service, no tracking wake lock.
+    - [x] Tracking notification swiped away: comes straight back.
+    - [x] Gate (2026-12-01): ticks in hand (Demo, 15:34:15-17); back right after unlocking (15:34:26, 15:34:53); no gate buzz at all while locked following CRARY silo (15:52-15:55, two circles). Together with v38's Demo run (4 gate crossings locked, no buzz). Note: the CRARY run gave no in-hand ticks either (node 150 mi away, narrow gate), so the "back in hand" part rests on the Demo run.
+    - [x] Swipe the app away (2026-12-01, v40, following CRARY silo): task removed 15:55:01, tracking stopped; tapping "Tracking stopped" reopened the app 15:55:04 still following, service and tracking notification back.
+    - [x] Own radio off (2026-12-01, v39, following, phone locked): dropped 3:46:35, notification "Radio lost - reconnecting", 5 tries, gave up 3:47:55 with the knock (alarm), notification "Radio lost". 80 s, same as v38.
+    - Moved to the second-radio batch (owner, 2026-12-01): leash walk (H), dog gone silent (G), 1 h battery drop (I).
+  - [x] v40: the knock means one thing (owner, 2026-12-01): a node you could hear went quiet while you follow it. Following a node that is already quiet, or connecting the radio while following one, no longer knocks (it did in v39). Simulated: old node no knock; knock 5 min after last heard; again after heard and quiet again. On the phone: followed CRARY silo (last heard months ago) with the radio connected, no knock.
 - [ ] Lead snap (after M2): build `docs/lead-snap.md`. Stretch-and-snap replaces the fill; kickback snap on release; resistance past 60%; stress whitening past 78%; bead option removed from the menu (code kept behind a flag); check whitening on light node colors.
 - [ ] M3: your tracker, fast when it counts. Spec: `docs/milestone-3.md` (defined 2026-12-01). Build after M2 and the lead snap.
   - [ ] Protobuf encoder for MeshPacket, Data, AdminMessage, position request (hand-written, single file) with round-trip tests.

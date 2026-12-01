@@ -1292,10 +1292,14 @@ function watchLeash(center, pnow) {
       inst.outside = past;
     }
   } else { inst.outside = false; inst.outKey = null; inst.pastSince = null; inst.outAlerted = false; }
-  /* gone silent: the followed node hasn't been heard for 5 minutes (e.g. out of mesh range in the woods) */
+  /* gone silent: the followed node hasn't been heard for 5 minutes (e.g. out of mesh range in the woods).
+     The knock means one thing: a node you could hear went quiet while you followed it. Following a node that is
+     already quiet never knocks (owner, 2026-12-01); it knocks once per loss, and again only after it is heard again. */
   if (tgt && tgt.heard && state.mode !== 'off') {   /* only while listening to a radio (or the demo), never just because the app was closed */
-    const quiet = nowMs - tgt.heard >= SILENT_MS, key2 = tgt.num + '|' + tgt.heard;
-    if (quiet && inst.silentKey !== key2) { inst.silentKey = key2; buzz(SILENT_BUZZ, true); log(nodeName(tgt) + ' has not been heard for 5 minutes'); }
+    const quiet = nowMs - tgt.heard >= SILENT_MS;
+    if (inst.silentFor !== tgt.num) { inst.silentFor = tgt.num; inst.heardAlive = false; }
+    if (!quiet) inst.heardAlive = true;
+    else if (inst.heardAlive) { inst.heardAlive = false; buzz(SILENT_BUZZ, true); log(nodeName(tgt) + ' has not been heard for 5 minutes'); }
   }
 }
 /* Tracking, shared by the round compass and the map view: leash watch, then the gate in/out buzzes (gate needs the drawn heading).

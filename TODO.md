@@ -76,6 +76,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] Breathing dot and "Hunt" on the row for your trackers; static ring under reduce motion; tracker battery shown.
   - [ ] Ping now on every node row and sheet: ring, 30 s timeout, 3 min cooldown arc, shake during cooldown, no buzz.
   - [ ] The way back to Calm: line plus notification until confirmed; after a swipe-away, notification hint and Calm first thing on next start.
+  - [ ] Last spot (part 6, added 2026-12-01): follow with no radio connected; hollow dot at the last heard spot, "no radio" in the same line, leash off and shown off, gate guides to the spot, back to Live on reconnect.
   - [ ] Run the M3 acceptance tests (in the spec).
 - [ ] M4: the direction arc. Spec: `docs/milestone-4.md` (defined 2026-12-01). Build 4th: after M3.
   - [ ] Spread from fix age, speed (3 m/s your trackers, 1.5 m/s others) and distance; followed node only; nothing under 1 degree.

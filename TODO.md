@@ -38,6 +38,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [x] v43: rough positions (channel position precision, grid-exact numbers) no longer replace an exact fix younger than 30 min and never join the trail; saved trails cleaned on load (fixed the green lines jumping from the centre, seen with the second radio 2026-12-01). 30 min is a number Claude picked; tell the owner before changing.
 
 - [x] Get a USB-C hub for the Steam Deck (charge while the phone is plugged in). Done 2026-12-01.
+- [ ] App icon from the owner's new logo (2026-12-01, `assets/logo/mesh-finder-logo-1024.png`; size check `assets/logo/logo-size-check.png`). Launcher: adaptive icon, logo as the foreground scaled so the whole mark sits inside the visible circle, background the logo's dark navy. Status bar: needs a flat one-color version (the texture turns to static at 24 px); design studio makes it first. Waiting on the owner's OK before building.
 - [ ] Before sharing the app with friends: remove the INTERNET permission Capacitor adds by default (offline-only rule; nothing uses it). Check the app still loads.
 
 ## Milestones

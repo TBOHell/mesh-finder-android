@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prototype: trail smoothing</title><style>
+:root{--surface-1:#f4f3ef;--surface-2:#fff;--bg-neutral:#ecebe6;--border:rgba(0,0,0,.1);--border-strong:rgba(0,0,0,.2);--text-primary:#22221f;--text-secondary:#6b6a64;--radius:8px}
+@media (prefers-color-scheme:dark){:root{--surface-1:#1c1c1a;--surface-2:#262624;--bg-neutral:#30302d;--border:rgba(255,255,255,.1);--border-strong:rgba(255,255,255,.2);--text-primary:#eceae4;--text-secondary:#a3a198}}
+body{margin:0;padding:16px;background:var(--surface-1);color:var(--text-primary);font:15px/1.5 system-ui,sans-serif}
+button{font:inherit;color:inherit;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:var(--radius);min-height:40px;padding:0 12px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}</style></head><body>
+<h2 class="sr-only">Trail smoothing options side by side on the same simulated hunt-mode track: raw, averaged, thinned, and thinned plus rounded.</h2>
+<style>
+.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tc{border:0.5px solid var(--border);border-radius:12px;padding:8px;background:var(--surface-2)}
+.tc.pick{border:1.5px solid #1D9E75}
+.tt{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:500}
+.tt small{font-size:11px;font-weight:400;color:var(--text-secondary)}
+.tn{font-size:12px;color:var(--text-secondary);line-height:1.4;margin-top:4px;min-height:34px}
+.tag{font-size:11px;padding:1px 6px;border-radius:6px;background:#E1F5EE;color:#085041;font-weight:400}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px;font-size:13px;color:var(--text-secondary)}
+svg{display:block;width:100%;height:auto;border-radius:8px}
+</style>
+<div class="tg" id="tg"></div>
+<div class="ctl"><button id="nw">New walk</button><label><input type="checkbox" id="ry"> Show the raw fixes under each</label></div>
+<script>
+const OPTS=[
+ {k:'raw',name:'Raw',note:'Every fix joined. GPS wobble and sniffing stops become scribble.'},
+ {k:'avg',name:'Average',note:'Each point eased toward the last. Smoother, but cuts corners and lags behind.'},
+ {k:'thin',name:'Thin',note:'Keep a point only 15 m from the last kept one (about 2.5x GPS wobble). Clears clusters; corners stay sharp.'},
+ {k:'round',name:'Thin + round',note:'Thin, then round the corners. Reads like a path. The end always meets the dot.',pick:true}];
+let raw=[];
+function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function walk(){
+  const pts=[];let x=110,y=210,h=-0.8,t=0;
+  for(let i=0;i<100;i++){
+    const phase=[0,1,0,2,1,0][Math.floor(i/17)%6];   // 0 walk, 1 sniff, 2 trot
+    const sp=phase===1?0.1:phase===2?2:0.8;   // m/s, one fix every 15 s
+    if(phase!==1)h+=gauss()*0.3;
+    const cx=150-x,cy=150-y;if(Math.hypot(cx,cy)>85)h+=0.7*Math.sin(Math.atan2(cy,cx)-h);
+    x+=Math.cos(h)*sp*15;y+=Math.sin(h)*sp*15;
+    pts.push({x:x+gauss()*6,y:y+gauss()*6,t:t+=15});
+  }
+  return pts;
+}
+function avg(p){const o=[];let a=null;for(const q of p){a=a?{x:a.x+0.35*(q.x-a.x),y:a.y+0.35*(q.y-a.y)}:{...q};o.push({...a})}return o}
+function thin(p,min=15){if(!p.length)return[];const o=[p[0]];for(const q of p.slice(1)){const l=o[o.length-1];if(Math.hypot(q.x-l.x,q.y-l.y)>=min)o.push(q)}const last=p[p.length-1];if(o[o.length-1]!==last)o.push(last);return o}
+function chaikin(p,it=2){let o=p;for(let k=0;k<it;k++){if(o.length<3)return o;const n=[o[0]];for(let i=0;i<o.length-1;i++){const a=o[i],b=o[i+1];n.push({x:.75*a.x+.25*b.x,y:.75*a.y+.25*b.y},{x:.25*a.x+.75*b.x,y:.25*a.y+.75*b.y})}n.push(o[o.length-1]);o=n}return o}
+function line(p){return p.map(q=>q.x.toFixed(1)+','+q.y.toFixed(1)).join(' ')}
+function draw(o){
+  let p=o.k==='raw'?raw:o.k==='avg'?avg(raw):o.k==='thin'?thin(raw):chaikin(thin(raw));
+  const kept=o.k==='raw'?raw.length:o.k==='avg'?raw.length:thin(raw).length;
+  const end=raw[raw.length-1];
+  let s=`<svg viewBox="0 0 300 300" role="img" aria-label="${o.name} trail"><rect width="300" height="300" fill="var(--bg-neutral)"/>`;
+  if(document.getElementById('ry').checked)for(const q of raw)s+=`<circle cx="${q.x}" cy="${q.y}" r="1.6" fill="var(--text-secondary)" opacity=".5"/>`;
+  const n=p.length,chunks=6;
+  for(let c=0;c<chunks;c++){const a=Math.floor(c*(n-1)/chunks),b=Math.floor((c+1)*(n-1)/chunks)+1;s+=`<polyline points="${line(p.slice(a,b))}" fill="none" stroke="#D4537E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="${(0.15+0.75*(c+1)/chunks).toFixed(2)}"/>`}
+  const tail=p[p.length-1];
+  if(o.k==='avg')s+=`<line x1="${tail.x}" y1="${tail.y}" x2="${end.x}" y2="${end.y}" stroke="#D85A30" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+  s+=`<circle cx="${end.x}" cy="${end.y}" r="7" fill="#D4537E" stroke="var(--surface-2)" stroke-width="2"/></svg>`;
+  return `<div class="tc${o.pick?' pick':''}"><div class="tt"><span>${o.name}</span>${o.pick?'<span class="tag">my pick</span>':`<small>${kept} points</small>`}</div>${s}<div class="tn">${o.note}${o.k==='avg'?' (dashed: gap to the real dot)':''}</div></div>`;
+}
+function render(){document.getElementById('tg').innerHTML=OPTS.map(draw).join('')}
+function fresh(){raw=walk();render()}
+document.getElementById('nw').onclick=fresh;document.getElementById('ry').onchange=render;
+fresh();
+</script>
+
+</body></html>

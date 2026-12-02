@@ -62,6 +62,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - Next fix agrees with the old trail instead: the unconfirmed fix was a glitch. It is dropped and the trail carries on.
   - No buzz, no message; the leash and gate use the dot as today. Tuned numbers (15, 45, 30 m) are Claude's picks; tell the owner before changing.
   - Tests: Demo with a fake jump of 2 km in 10 s (no line, then reset or drop); a fast but real run (dog at 12 m/s) never resets; a long GPS gap (5 min, 400 m away) joins normally.
+- [ ] Owner request (2026-12-01, on a walk): trail smoothing; Hunt makes so many points the trail turns to scribble. Options side by side in `prototypes/trail-smoothing.html` (Raw, Average, Thin, Thin + round; Claude's pick: Thin + round). Waiting for the owner to pick; not for Claude Code until decided. Whatever is picked: display only (raw fixes kept), the trail's end always meets the dot, and it works with the impossible-jump rule above.
 - [ ] Owner screenshot (2026-12-01): a long press on the Edit button selected its text and opened Android's Copy / Share bar. No UI text should be selectable: `user-select: none` (and `-webkit-touch-callout: none`) on everything except text fields. Check buttons, tabs, rows, the node line under the radar.
 - [ ] Before sharing the app with friends: remove the INTERNET permission Capacitor adds by default (offline-only rule; nothing uses it). Check the app still loads.
 

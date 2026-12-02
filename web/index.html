@@ -989,13 +989,16 @@ function refreshPings() {
 
 /* ---------- M3: requests that wait for an answer (admin, ping), matched by the packet id ---------- */
 const replies = new Map();
+/* Meshtastic's routing errors in plain words (the number stays in the message for the log) */
+const ROUTING_WORDS = { 1: 'no route to the node', 3: 'timed out', 5: 'no answer after retries', 6: 'no shared channel', 8: 'the node had nothing to answer with, for a ping usually no GPS fix',
+  9: 'the radio is resting (duty cycle)', 33: 'not allowed', 34: 'could not encrypt for the node', 35: 'the radio does not know the node’s key yet', 37: 'the node does not trust your radio', 38: 'too many requests, wait a little' };
 const newPacketId = () => (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
 function sendRequest(to, port, payload, ms = 30000, opts = {}) {
   const id = newPacketId();
   const p = new Promise((res, rej) => {
     const t = setTimeout(() => { replies.delete(id); rej(new Error('No answer')); }, ms);
     replies.set(id, m => { if (m.port === MF.PORT.ROUTING && !m.routing.error) return;   /* a delivery ack, not the answer */
-      clearTimeout(t); replies.delete(id); m.routing && m.routing.error ? rej(new Error('Radio error ' + m.routing.error)) : res(m); });
+      clearTimeout(t); replies.delete(id); m.routing && m.routing.error ? rej(new Error('Radio error ' + m.routing.error + (ROUTING_WORDS[m.routing.error] ? ' (' + ROUTING_WORDS[m.routing.error] + ')' : ''))) : res(m); });
   });
   return withRadio(() => link.write(MF.toRadioPacket({ to, port, payload, id, wantResponse: true, pki: opts.pki, channel: opts.channel || 0 }))).then(() => p, e => { replies.delete(id); throw e; });
 }
@@ -1150,7 +1153,13 @@ async function adoptReal(R) {
     const tpos = (await adminGet(tag, k => MF.adminGetConfig(MF.CFG.POSITION, k))).position;
     const tsec = (await adminGet(tag, k => MF.adminGetConfig(MF.CFG.SECURITY, k))).security;
     const towner = (await adminGet(tag, k => MF.adminGetOwner(k))).owner; live();
-    ctx.tagSaved = { device: mapToB64(tdev.raw), position: mapToB64(tpos.raw), security: mapToB64(tsec.raw), ch0: mapToB64(tch[0].raw.settings),
+    /* A tag half set up by an earlier failed try must not have that state saved as its "original" (seen 2026-12-01):
+       reuse that try's saved settings, or stop if there are none. */
+    const prev = state.trackers.get(tag), mineKey = (tsec.adminKeys || []).some(b => keyEq(b, sec.publicKey));
+    const halfDone = mineKey || tdev.role === MF.ROLE.TRACKER || trackSlot(tch) >= 0;
+    if (halfDone && !(prev && prev.original)) throw new Error('This tag looks half set up by an earlier try, and its own settings were not saved. Set it back in the Meshtastic app (role, position, channels), then try again. Nothing was changed.');
+    if (halfDone) log('Adopt: using the settings saved on the earlier try (the tag is half set up)');
+    ctx.tagSaved = halfDone ? prev.original : { device: mapToB64(tdev.raw), position: mapToB64(tpos.raw), security: mapToB64(tsec.raw), ch0: mapToB64(tch[0].raw.settings),
       chSlot: tSlot, chSlotWas: { role: tch[tSlot].role, settings: mapToB64(tch[tSlot].raw.settings) },
       otherCh: tch.filter(c => c.index > 0 && c.index !== tSlot && c.role !== MF.CH_ROLE.DISABLED && c.precision > 0).map(c => ({ index: c.index, role: c.role, settings: mapToB64(c.raw.settings) })) };
     R(2, 'ok', 'firmware ' + tmeta.metadata.firmware.split('.').slice(0, 3).join('.') + ' · ' + (towner.long || 'no name'));
@@ -1207,8 +1216,17 @@ async function adoptReal(R) {
     R(8, 'run', 'Hunt'); await setTagSpeed(tag, 'hunt'); live();
     R(8, 'run', 'Calm'); await setTagSpeed(tag, 'calm'); live();
     R(8, 'run', 'Ping');
-    const pa = await retry(() => sendRequest(tag, MF.PORT.POSITION, new Uint8Array(0), 30000, { channel: ctx.radioSlot }), 2, 2000);
-    if (!pa.pos) throw new Error('The tag answered the ping without a position (no GPS fix yet?). Take it outside and try again.');
+    /* after its restart the tag may need a while to get a GPS fix (indoors: minutes). Keep asking for about 2.5 min
+       before giving up (seen 2026-12-02: every adopt indoors failed on the ping and was undone). */
+    let pa = null;
+    for (let i = 0; i < 5 && !pa; i++) {
+      try { const a = await sendRequest(tag, MF.PORT.POSITION, new Uint8Array(0), 30000, { channel: ctx.radioSlot }); if (a.pos) pa = a; else throw new Error('Radio error 8'); }
+      catch (e) {
+        if (!/error 8|No answer/.test(e.message)) throw e;
+        if (i < 4) { R(8, 'run', 'waiting for the tag’s GPS fix (near a window helps)'); await sleep(30000); live(); }
+      }
+    }
+    if (!pa) throw new Error('The tag has no GPS fix yet, so it could not answer the ping. Take it outside or near a window, then try again.');
     if (pa.pos.approx) throw new Error('The ping came back rounded, not exact. Firmware ' + tmeta.metadata.firmware + ' may use LongFast’s precision for answers.');
     R(8, 'ok', 'exact');
     const n = getNode(tag);
@@ -1218,13 +1236,16 @@ async function adoptReal(R) {
     adopt.done = true; adoptMsg(nodeName(n) + ' is your tracker. Following it switches it to Hunt; letting go, back to Calm.');
   } catch (e) {
     if (e instanceof AdoptStop) return;
+    { const r = adopt.rows.find(x => x && x.st === 'run'); log('Adopt failed' + (r && r.note ? ' at "' + r.note + '"' : '') + ': ' + e.message); }
     adopt.failed = true;
     const i = adopt.rows.findIndex(r => r && (r.st === 'run' || r.st === 'wait')); if (i >= 0) R(i, 'fail');
     let undo = '';
     try {
       if (ctx.tagTouched && !ctx.committed && adopt.onTag) { await restoreTag(adopt.tagNum, ctx.tagSaved, false); undo = ' The tag’s settings were put back (checked).'; }
       if (adopt.onTag) await adoptBackToRadio(ctx.radioDev);
-      if (ctx.addedRadioSlot >= 0 && ![...state.trackers.values()].some(t => !t.demo)) {
+      const radioSlot = ctx.addedRadioSlot >= 0 ? ctx.addedRadioSlot : ctx.radioSlot;
+      if (adopt.onTag === false && radioSlot > 0 && ![...state.trackers.values()].some(t => !t.demo && !t.broken && t.num !== adopt.tagNum)) {
+        ctx.addedRadioSlot = radioSlot;
         await setConfirmed(state.myNum, k => MF.adminSetChannel({ index: ctx.addedRadioSlot, role: MF.CH_ROLE.DISABLED, name: '', psk: new Uint8Array(0) }, k),
           async () => (await adminGet(state.myNum, k => MF.adminGetChannel(ctx.addedRadioSlot, k))).channel.role === MF.CH_ROLE.DISABLED, false, 'removing the channel');
         undo += ' The tracker channel was taken off your radio (checked).'; }
@@ -1260,7 +1281,14 @@ async function restoreTag(tag, saved, remote) {
     return;
   }
   for (const [what, set, check] of steps) await setConfirmed(tag, set, check, true, 'its ' + what);
-  await adminSet(tag, k => MF.adminSetConfig(MF.CFG.SECURITY, b64ToMap(saved.security), k), true);   /* last: cannot be read back after */
+  /* last: your radio's key off the tag. Confirmed when the tag reports it gone, or refuses your radio from then on (error 37);
+     the first real Release lost this message over the mesh (2026-12-01), so it is re-sent like every other change. */
+  const mine = (await adminGet(state.myNum, k => MF.adminGetConfig(MF.CFG.SECURITY, k))).security.publicKey;
+  const same = (a, b) => a && b && a.length === b.length && a.every((x, i) => x === b[i]);
+  await setConfirmed(tag, k => MF.adminSetConfig(MF.CFG.SECURITY, b64ToMap(saved.security), k), async () => {
+    try { return !(await adminGet(tag, k => MF.adminGetConfig(MF.CFG.SECURITY, k), true)).security.adminKeys.some(b => same(b, mine)); }
+    catch (e) { return /error 37/.test(e.message); }
+  }, true, 'removing your radio\u2019s key');
 }
 /* Release: the tag gets its own settings back; the channel leaves your radio when no tracker uses it any more */
 async function releaseTracker(num) {
@@ -1296,6 +1324,11 @@ async function adoptBackToRadio(dev) {
   adopt.onTag = false; radioLock.busy = false; radioLock.q.splice(0).forEach(r => r());
   link.use(dev); ble.wantDisconnect = false; state.mode = 'radio'; ble.retries = 0;
   await openGatt();
+  /* wait until the radio has finished sending its node list: a request sent before that waits behind it and times out
+     (seen 2026-12-01: Adopt step 8 "No answer" 2 s before "Synced node list") */
+  for (let i = 0; i < 120 && !ble.synced; i++) await sleep(500);
+  if (!ble.synced) throw new Error('Your radio did not finish syncing after the switch back. Try again.');
+  await sleep(1000);
 }
 /* Demo: the same rows with a pretend tag, so the sheet can be tried without touching a radio */
 async function adoptDemo(R) {
@@ -1388,7 +1421,7 @@ function handleFromRadio(buf) {
     if (Number.isFinite(msg.batt)) n.batt = msg.batt;
     if (msg.text) log(nodeName(n) + ': ' + msg.text);
   }
-  else if (msg.type === 'configDone') { log('Synced node list (' + state.nodes.size + ' nodes)'); if (state.mode === 'radio' && !ble.wantDisconnect) { ble.ready = true; setStatus('Connected', 'on'); updateButtons(); } }
+  else if (msg.type === 'configDone') { ble.synced = true; log('Synced node list (' + state.nodes.size + ' nodes)'); if (state.mode === 'radio' && !ble.wantDisconnect) { ble.ready = true; setStatus('Connected', 'on'); updateButtons(); } }
   changed('nodes');
 }
 
@@ -1505,6 +1538,7 @@ async function drain() {
   ble.draining = false;
 }
 async function openGatt() {
+  ble.synced = false;
   /* Cancel or Disconnect can arrive at any step: stop there instead of painting "Connected" afterwards */
   const still = () => { if (ble.wantDisconnect || state.mode !== 'radio') throw new Error('cancelled by user'); };
   setStatus('Connecting…');

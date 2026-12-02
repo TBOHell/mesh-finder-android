@@ -1,6 +1,6 @@
 # Milestone 7: offline terrain (topo lines and heights, inside the install)
 
-Defined with the owner in the design studio, 2026-12-01. Place in the build order: to decide.
+Defined with the owner in the design studio, 2026-12-01. Build order: 7th, after M6 (owner, 2026-12-01: "Dog first: M4, M5, M6, M7").
 
 ## Goal
 

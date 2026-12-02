@@ -168,6 +168,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] Outer band from 200 m with damping; bead with hold times; GPS dot and ripple; full ring hides the bezel dot and swells the band on fixes; radar dot always.
   - [ ] Near mode on/off automatically by Bluetooth.
   - [ ] Run the M5 acceptance tests (in the spec).
+- [ ] M6 design studio first (2026-12-02): prototype the whole Your radio sheet (name, region, speed dial with detents, channels, QR, staged tray) beside the existing key prototype. Deck: do not start M6 until this is ticked.
 - [ ] M6: your radio (field-kit settings). Spec: `docs/milestone-6.md` (defined 2026-12-01), feel reference `prototypes/radio-key.html`. Build 6th: after M5 (reuses M3's encoder and adopted trackers).
   - [ ] Encoder additions: set_owner, set_config (LoRa), set_channel, begin/commit edit, ChannelSet for the QR link, with round-trip tests.
   - [ ] "Your radio" tall sheet: names (byte counter), read-only info, region picker, speed dial with detents, channel list.
@@ -176,6 +177,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] QR: Show (pick channels, standard Meshtastic link) and Scan (camera plus paste); Add by default, Replace all needs the key. Check BarcodeDetector in the Pixel 8a WebView first.
   - [ ] Hunting lock: key greyed with "Finish the search first"; recovery plate still allowed.
   - [ ] Run the M6 acceptance tests (in the spec).
+- [ ] M7 design studio first (2026-12-02): prototype the topo lines (spacing options on gentle ground, index lines, calm colors, trail over the lines, light and dark) before the Deck builds. Deck: do not start M7 until this is ticked.
 - [ ] M7: offline terrain. Spec: `docs/milestone-7.md` (defined 2026-12-01). Build 7th, last.
   - [ ] Build the Wisconsin region pack (30 m heights) and report its real size to the owner before integrating.
   - [ ] Topo lines in the map view (adaptive interval, index lines, a few labels), coverage edge hatched "no terrain data".

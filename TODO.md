@@ -186,12 +186,16 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] v4 approved by the owner (2026-12-02). Final design written into `docs/milestone-6.md`. Deck may build M6 in its turn (after M5).
   - [x] v2 prototype built: `prototypes/radio-sheet-v2.html` (v1 kept). Owner to try: pin dial vs pin slider, removal A/B/C, first setup (Radio: New / old firmware / low battery).
 - [x] M6 design studio first (2026-12-02): prototype built (`prototypes/radio-sheet.html`, speed control A dial vs B slider); waiting on the owner. Original note: prototype the whole Your radio sheet (name, region, speed dial with detents, channels, QR, staged tray) beside the existing key prototype. Deck: do not start M6 until this is ticked.
-- [ ] M6: your radio (field-kit settings). Spec: `docs/milestone-6.md` (defined 2026-12-01), feel reference `prototypes/radio-key.html`. Build 6th: after M5 (reuses M3's encoder and adopted trackers).
-  - [ ] Encoder additions: set_owner, set_config (LoRa), set_channel, begin/commit edit, ChannelSet for the QR link, with round-trip tests.
-  - [ ] "Your radio" tall sheet: names (byte counter), read-only info, region picker, speed dial with detents, channel list.
-  - [ ] Staging tray with old vs new, the friends-left-behind line, and the turn-the-key gesture (match the prototype; no vibration).
-  - [ ] Moving together: trackers first (stop if no answer), one-restart batch, 2 min listen, automatic switch-back, "Look for Rex on new settings" plate; no-tracker "Go back" plate for 10 min.
-  - [ ] QR: Show (pick channels, standard Meshtastic link) and Scan (camera plus paste); Add by default, Replace all needs the key. Check BarcodeDetector in the Pixel 8a WebView first.
+- [ ] M6: your radio (field-kit settings and first setup). Spec: `docs/milestone-6.md` (final 2026-12-02), feel reference `prototypes/radio-sheet-v4.html`. Build 6th: after M5 (reuses M3's encoder and adopted trackers).
+  - [ ] Encoder additions: set_owner, set_config (LoRa), set_channel, begin/commit edit, factory_reset_config (never factory_reset_device), ChannelSet for the QR link, with round-trip tests.
+  - [ ] "Your radio" sheet: Share plates first, name (byte bars), channel list with "only here" names, read-only info, folded Advanced with plain explanations.
+  - [ ] Speed pin slider (sticky pick-up, accelerating drop; numbers in the spec) and region picker, each opening the change bubble.
+  - [ ] Change bubble (rule 3.8): Now vs New, friends-left-behind line, the key; touching elsewhere snaps back. No vibration.
+  - [ ] Channel removal with the lead snap (reuse the follow slide's constants); primary and MF Trackers refuse with a reason.
+  - [ ] Moving together: trackers first (stop if no answer), one-restart batch, 2 min listen, automatic switch-back, "Look for Rex on new settings"; no-tracker "Go back" plate for 10 min; save "last working settings" before every key turn.
+  - [ ] QR: Show (pick channels, standard Meshtastic link) and Scan (camera plus paste); Add by default, a different speed or Replace all goes through the bubble. Check BarcodeDetector in the Pixel 8a WebView first.
+  - [ ] Advanced: Check my radio (read only), Back to last working settings, Reset radio to new (config reset, then setup, tracker channel added back).
+  - [ ] First setup for a new radio: pair, check (firmware 2.7.1+, battery), region from the phone, name, join by QR / I'm the first / skip, done with your QR.
   - [ ] Hunting lock: key greyed with "Finish the search first"; recovery plate still allowed.
   - [ ] Run the M6 acceptance tests (in the spec).
 - [x] M7 design decided (2026-12-02): Adaptive spacing (12 px rule, 2 to 50 m), Earth/Stone/Slate, contrast numbers, trail above lines, 40% old nodes kept, labels on. Written into `docs/milestone-7.md`; design rule 2.9 added. Deck may build M7 in its turn.

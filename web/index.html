@@ -124,6 +124,8 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .ping.shake{animation:pshake .36s}
 @keyframes pshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 .sh-ping{display:flex;align-items:center;gap:10px;margin-top:10px}
+.nickrow{display:flex;flex-direction:column;gap:4px;margin:2px 0 10px}.nickrow small{color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nick{width:100%;min-height:44px;font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 /* M3: Adopt sheet - one row per step, a mark that fills while it runs and ticks when it lands */
 .adopt{list-style:none;margin:4px 0 0;padding:0}
 .adopt li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -186,7 +188,7 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .msec{font-size:13px;color:var(--mute);margin:18px 0 8px;text-transform:none}
 .tab small{font-weight:400;opacity:.8;margin-left:5px}
 .roster li i{position:relative}
-.roster li.holding i::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(var(--accent) var(--hp),transparent 0);-webkit-mask:radial-gradient(circle,transparent 8.5px,#000 9px);mask:radial-gradient(circle,transparent 8.5px,#000 9px)}
+.roster li.holding > i::after{animation:none;opacity:1;transform:none;border:0;content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(var(--accent) var(--hp),transparent 0);-webkit-mask:radial-gradient(circle,transparent 8.5px,#000 9px);mask:radial-gradient(circle,transparent 8.5px,#000 9px)}
 @property --hp{syntax:'<percentage>';inherits:true;initial-value:0%}
 @media (prefers-reduced-motion:reduce){.sheetscrim{transition:none}}
 .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
@@ -726,7 +728,7 @@ function getNode(num) {
   if (!n) { n = { num, long: '', short: '', lat: null, lon: null, alt: null, heard: 0, batt: null, snr: null, color: null, trail: [] }; state.nodes.set(num, n); }
   return n;
 }
-const nodeName = n => n.long || n.short || ('!' + n.num.toString(16).padStart(8, '0'));
+const nodeName = n => n.nick || n.long || n.short || ('!' + n.num.toString(16).padStart(8, '0'));   /* owner: your nickname wins over the radio's name */
 const shortName = n => n.short || nodeName(n).slice(0, 6);
 const hasPos = n => MF.validLL(n.lat, n.lon);
 function nextColor() {
@@ -828,7 +830,7 @@ function load() {
     for (const n of d.nodes || []) {
       if (!Number.isFinite(n.num)) continue;
       n.trail = Array.isArray(n.trail) ? n.trail.filter(p => MF.validLL(p.lat, p.lon) && Number.isFinite(p.t) && !MF.gridLike(Math.round(p.lat * 1e7), Math.round(p.lon * 1e7))).slice(-TRAIL_MAX) : [];   /* v43: drop rough points saved earlier */
-      n.long = String(n.long || '').slice(0, 40); n.short = String(n.short || '').slice(0, 8);
+      n.long = String(n.long || '').slice(0, 40); n.short = String(n.short || '').slice(0, 8); n.nick = String(n.nick || '').slice(0, 40);
       n.leash = LEASH_STOPS.includes(n.leash) ? n.leash : 0;
       state.nodes.set(n.num >>> 0, n);
     }
@@ -1100,7 +1102,8 @@ async function adoptReal(R) {
     const tsec = (await adminGet(tag, k => MF.adminGetConfig(MF.CFG.SECURITY, k))).security;
     const towner = (await adminGet(tag, k => MF.adminGetOwner(k))).owner; live();
     ctx.tagSaved = { device: mapToB64(tdev.raw), position: mapToB64(tpos.raw), security: mapToB64(tsec.raw), ch0: mapToB64(tch[0].raw.settings),
-      chSlot: tSlot, chSlotWas: { role: tch[tSlot].role, settings: mapToB64(tch[tSlot].raw.settings) } };
+      chSlot: tSlot, chSlotWas: { role: tch[tSlot].role, settings: mapToB64(tch[tSlot].raw.settings) },
+      otherCh: tch.filter(c => c.index > 0 && c.index !== tSlot && c.role !== MF.CH_ROLE.DISABLED && c.precision > 0).map(c => ({ index: c.index, role: c.role, settings: mapToB64(c.raw.settings) })) };
     R(2, 'ok', 'firmware ' + tmeta.metadata.firmware.split('.').slice(0, 3).join('.') + ' · ' + (towner.long || 'no name'));
     /* 4 the channel key: made once on the phone, shared by all your trackers */
     const first = !state.trackChan;
@@ -1119,7 +1122,14 @@ async function adoptReal(R) {
     await adminSet(tag, k => MF.adminSetChannel({ index: 0, role: MF.CH_ROLE.PRIMARY, precision: 0, raw: tch[0].raw }, k));
     const pb0 = (await adminGet(tag, k => MF.adminGetChannel(0, k))).channel;
     if (pb0.precision !== 0) throw new Error('The tag kept sharing its position on LongFast.');
-    R(5, 'ok', 'off on LongFast, exact on ' + TRACK_CH);
+    /* the firmware sends live position on the first channel with position on (seen 2026-12-01: it went out rough on the
+       owner's private LIAG70B, not on MF Trackers), so it goes off on every other channel too (owner: option 1) */
+    const others = tch.filter(c => c.index > 0 && c.index !== tSlot && c.role !== MF.CH_ROLE.DISABLED && c.precision > 0);
+    for (const c of others) {
+      await adminSet(tag, k => MF.adminSetChannel({ index: c.index, role: c.role, precision: 0, raw: c.raw }, k));
+      if ((await adminGet(tag, k => MF.adminGetChannel(c.index, k))).channel.precision !== 0) throw new Error('The tag kept sharing its position on ' + (c.name || 'channel ' + c.index) + '.');
+    }
+    R(5, 'ok', 'off on LongFast' + (others.length ? ' and ' + others.map(c => c.name || 'slot ' + c.index).join(', ') : '') + ', exact on ' + TRACK_CH);
     R(6, 'run');
     const keys = (tsec.raw[3] || []).map(e => e.bytes).filter(b => !keyEq(b, sec.publicKey)).slice(0, 2);   /* firmware keeps up to 3 admin keys */
     await adminSet(tag, k => MF.adminSetConfig(MF.CFG.SECURITY, MF.withFields(tsec.raw, { 3: [...keys, sec.publicKey].map(b => MF.W.bytes(b)) }), k));
@@ -1186,6 +1196,9 @@ async function restoreTag(tag, saved, remote) {
       async () => (await G(k => MF.adminGetChannel(saved.chSlot, k))).channel.role === saved.chSlotWas.role],
     ['LongFast position', k => MF.adminSetChannel({ index: 0, role: MF.CH_ROLE.PRIMARY, raw: { settings: b64ToMap(saved.ch0) } }, k),
       async () => (await G(k => MF.adminGetChannel(0, k))).channel.precision === wantPrec],
+    ...(saved.otherCh || []).map(o => { const ms = b64ToMap(o.settings)[7], want = ms ? first(MF.pb(ms[0].bytes), 1) : 0;
+      return ['position on channel ' + o.index, k => MF.adminSetChannel({ index: o.index, role: o.role || MF.CH_ROLE.SECONDARY, raw: { settings: b64ToMap(o.settings) } }, k),
+        async () => (await G(k => MF.adminGetChannel(o.index, k))).channel.precision === want]; }),
     ['role', k => MF.adminSetConfig(MF.CFG.DEVICE, b64ToMap(saved.device), k),
       async () => (await G(k => MF.adminGetConfig(MF.CFG.DEVICE, k))).device.role === first(b64ToMap(saved.device), 1)],
     ['speed', k => MF.adminSetConfig(MF.CFG.POSITION, b64ToMap(saved.position), k),
@@ -2196,9 +2209,12 @@ function drawScene(dt) {
       ctx.globalAlpha = RA * vis(n);
       { const tk = myTracker(n); if (tk && !out) breathe(ctx, x, y, r, c, tk.speed, pnow); }
       ripple(ctx, x, y, r, c, n.num, pnow, lerp(22, 28, mr));
-      const txt = mr > 0.5 ? shortName(n) + '  ' + MF.fmtDist(MF.distance(center, n)) : shortName(n);
-      const flip = x > rcx + lerp(Rr * 0.3, g.mapW * 0.2, mr);
-      label(ctx, txt, flip ? x - r - 5 : x + r + 5, y, lerp(11, 13, mr), col['--ink'], col['--radar'], flip ? 'right' : 'left');
+      /* owner (2026-12-01): an old node (not heard for 10 min, where its dot fades) is only a faded dot, no name; the followed node keeps its name */
+      if (isT || (n.heard && now - n.heard < 600000)) {
+        const txt = mr > 0.5 ? shortName(n) + '  ' + MF.fmtDist(MF.distance(center, n)) : shortName(n);
+        const flip = x > rcx + lerp(Rr * 0.3, g.mapW * 0.2, mr);
+        label(ctx, txt, flip ? x - r - 5 : x + r + 5, y, lerp(11, 13, mr), col['--ink'], col['--radar'], flip ? 'right' : 'left');
+      }
       hits.push({ x, y, num: n.num });
     }
     /* the leash ring: dashed, with a pulse where the followed node crossed it */
@@ -2339,7 +2355,8 @@ function drawScene(dt) {
   ctx.globalAlpha = 1;
   /* beads: on the dial's inner edge, riding the bottom of the tape when flat; ones outside the tape wait at its ends */
   if (center) {
-    const beads = shown.map(n => ({ n, b: MF.bearing(center, n), d: MF.distance(center, n) }));
+    /* owner (2026-12-01): a node not heard for an hour leaves the bezel too (old in two steps); the followed node always stays */
+    const beadNow = Date.now(), beads = shown.filter(n => n.num === state.target || !isOld(n, beadNow)).map(n => ({ n, b: MF.bearing(center, n), d: MF.distance(center, n) }));
     beads.sort((p, q) => (p.n.num === state.target) - (q.n.num === state.target));
     const pinned = { l: 0, r: 0 }, kTB = 13 - tb;
     for (const { n, b, d } of beads) {
@@ -2824,6 +2841,19 @@ function buildNodeSheet() {
   const n = state.nodes.get(sheet.num); if (!n) return;
   const c = nodeColor(n);
   sheet.inner.append(sheetHead(nodeName(n), c));
+  /* nickname (owner, 2026-12-01): your own name for this node, only on this phone; empty = the radio's own name */
+  const nick = el('input', { type: 'text', class: 'nick', maxlength: '40', placeholder: n.long || n.short || 'Nickname', 'aria-label': 'Nickname for this node', autocomplete: 'off', enterkeyhint: 'done' });
+  nick.value = n.nick || '';
+  const saveNick = () => {
+    const v = cleanName(nick.value).slice(0, 40);
+    if (v === (n.nick || '')) return;
+    n.nick = v; log(v ? 'Nickname ' + (n.long || n.short || '!' + n.num.toString(16)) + ': ' + v : 'Nickname removed from ' + (n.long || n.short || '!' + n.num.toString(16)));
+    const h = $('sheetTitle'); if (h) h.textContent = nodeName(n);
+    changed('nodes');
+  };
+  nick.addEventListener('change', saveNick); nick.addEventListener('blur', saveNick);
+  nick.addEventListener('keydown', e => { if (e.key === 'Enter') nick.blur(); });
+  sheet.inner.append(el('label', { class: 'nickrow' }, el('small', { text: 'Nickname' + (n.long ? ' (radio calls it ' + n.long + ')' : '') }), nick));
   sheet.inner.append(el('div', { class: 'stats', id: 'nodeStats' }));
   const following = state.target === n.num;
   sheet.inner.append(el('div', { class: 'sh-row' },

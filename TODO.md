@@ -31,6 +31,15 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 ## Small stuff
 
+- [x] Owner request (2026-12-01): the hold ring on a node row was drawn on the signal bars too (same element); now only on the node's color dot, over any breathing. Built in v49.
+- [x] Owner request (2026-12-01): nicknames. Node sheet has a Nickname field (only on this phone; empty = the radio's own name); the nickname is used everywhere the name shows (rows, radar, sheet, notification). Built in v49.
+
+- [x] Found 2026-12-01 19:43: the T1000-E's regular positions go out on LIAG70B (slot 1, precision 14 bits, rough), not on MF Trackers: the firmware sends live position on the first channel with position on, and Adopt only turned LongFast off. The exact ping was only exact because answers go back on the asked channel. Owner picked option 1: position off on every channel but MF Trackers. Done on the T1000-E (LIAG70B was 14 bits, test 32; both off, confirmed; old values saved for Release) and in Adopt/Release (v49). Capture 19:51-19:54: positions on MF Trackers, 32 bits, about once a minute. Re-run the 1 min heartbeat test (the 19:16 run was on rough positions).
+
+- [x] Owner request (2026-12-01): old nodes on the radar are only a faded dot with no name (from 10 min, where the dot already fades to 40%); the followed node keeps its name. Built in v49. Note for the design studio: M4 part 0 takes nodes off the radar at 10 min; the owner now asked to keep them as a faded dot.
+
+- [x] Owner request (2026-12-01): nodes not heard for an hour leave the bezel (no bead); the followed node always keeps its bead. Fits design rule 2.8 (old in two steps): M4 part 0 takes them off the radar at 10 min. Built in v49.
+
 - [x] Owner request (2026-12-01): nodes not heard for an hour (or never) are greyed in the node lists and always sorted to the bottom; each half stays sorted by distance (rows do not jump while tapping). Built in v46.
 
 - [x] Owner request (2026-12-01): signal strength in the node lists. Picked A (bars): 4 bars from the SNR of the last packet heard (steps -17, -10, -2, +5 dB; 1 bar = LongFast only just decodes), exact dB on the node sheet. For relayed nodes it is the last relay's signal. Built in v45.

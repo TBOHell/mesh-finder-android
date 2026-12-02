@@ -68,6 +68,26 @@ const roughNoTag = posPkt({ 1: [MF.W.sfixed32(430178304)], 2: [MF.W.sfixed32(-89
 const exact = posPkt({ 1: [MF.W.sfixed32(430206470)], 2: [MF.W.sfixed32(-895108830)], 23: [MF.W.varint(32)] });
 eq('rough position flagged (tag, grid, exact)', [rough.approx, rough.bits, roughNoTag.approx, exact.approx], [true, 16, true, false]);
 
+// 9. Channels (M3 tracker channel): get with index + 1; set a secondary "MF Trackers" with a key and exact position
+eq('get channel 0 asks for 1', hex(MF.adminGetChannel(0)), '08 01');
+const key = Uint8Array.from({ length: 32 }, (_, i) => i);
+const setCh = MF.adminSetChannel({ index: 1, role: MF.CH_ROLE.SECONDARY, name: 'MF Trackers', psk: key, precision: 32 });
+eq('set channel bytes', hex(setCh), '8a 02 39 08 01 12 33 12 20 ' + hex(key) + ' 1a 0b 4d 46 20 54 72 61 63 6b 65 72 73 3a 02 08 20 18 02');
+// the radio answers get_channel with the same Channel message in field 2
+const chMsg = MF.pb(MF.pb(setCh)[33][0].bytes);
+const back = MF.parseAdmin(MF.pbEncode({ 2: [MF.W.msg(chMsg)] })).channel;
+eq('channel read back', [back.index, back.role, back.name, back.psk.length, back.precision], [1, 2, 'MF Trackers', 32, 32]);
+// precision 0 on the primary keeps its name and key (read-modify-write)
+const prim = MF.adminSetChannel({ index: 0, role: MF.CH_ROLE.PRIMARY, precision: 0, raw: { settings: MF.pb(MF.pbEncode(MF.msg([2, MF.W.bytes([1])], [3, MF.W.str('')], [7, MF.W.msg(MF.msg([1, MF.W.varint(16)]))]))) } });
+const pBack = MF.parseAdmin(MF.pbEncode({ 2: [MF.W.msg(MF.pb(MF.pb(prim)[33][0].bytes))] })).channel;
+eq('primary: precision 0, key kept', [pBack.index, pBack.role, Array.from(pBack.psk), pBack.precision], [0, 1, [1], 0]);
+// metadata and LoRa preset
+const md = MF.parseAdmin(MF.pbEncode({ 13: [MF.W.msg(MF.msg([1, MF.W.str('2.7.15.567b8ea')], [9, MF.W.varint(71)], [11, MF.W.bool(true)]))] })).metadata;
+eq('metadata', [md.firmware, MF.fwNum(md.firmware) >= MF.fwNum('2.7.1'), md.hasPKC, MF.fwNum('2.6.11') >= MF.fwNum('2.7.1')], ['2.7.15.567b8ea', true, true, false]);
+const lora = MF.parseAdmin(MF.pbEncode({ 6: [MF.W.msg({ 6: [MF.W.msg(MF.msg([1, MF.W.bool(true)], [2, MF.W.varint(0)], [7, MF.W.varint(1)]))] })] })).lora;
+eq('lora preset', [lora.usePreset, lora.presetName, lora.region], [true, 'LongFast', 1]);
+eq('ping on channel 1', hex(MF.positionRequest(1, 2, 1)), '0a 16 15 01 00 00 00 18 01 22 06 08 03 12 00 18 01 35 02 00 00 00 48 03');
+
 // 8. A message read from the radio and written back is byte-identical (decode -> encode round trip)
 const sample = MF.pbEncode({ 1: [MF.W.varint(-5)], 2: [MF.W.sfixed32(-890000000)], 3: [MF.W.float(1.5)], 4: [MF.W.str('héllo')], 8: [MF.W.bytes([0, 255])], 8: [MF.W.bytes([1]), MF.W.bytes([2])] });
 eq('round trip identical', hex(MF.pbEncode(MF.pb(sample))), hex(sample));

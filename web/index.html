@@ -117,6 +117,23 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .ping.shake{animation:pshake .36s}
 @keyframes pshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 .sh-ping{display:flex;align-items:center;gap:10px;margin-top:10px}
+/* M3: Adopt sheet - one row per step, a mark that fills while it runs and ticks when it lands */
+.adopt{list-style:none;margin:4px 0 0;padding:0}
+.adopt li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}
+.adopt li b{display:block;font-weight:500;font-size:15px}.adopt li small{color:var(--mute);font-size:12px}
+.ad-mark{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);margin-top:1px;position:relative}
+.ad-run .ad-mark,.ad-wait .ad-mark{border-color:var(--accent);border-right-color:transparent;animation:adspin 1s linear infinite}
+.ad-ok .ad-mark{background:var(--accent);border-color:var(--accent)}
+.ad-ok .ad-mark::after{content:'';position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid var(--paper);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ad-fail .ad-mark{border-color:var(--danger,#d33);background:var(--danger,#d33)}
+.ad-todo b{color:var(--mute)}
+.adopt li.ad-list{border:0;padding:2px 0 8px 30px}
+.ad-found{display:flex;flex-direction:column;gap:6px;width:100%}
+.ad-found button{text-align:left}
+.ad-msg.bad{color:var(--danger,#d33)}
+.trk-row{display:flex;align-items:center;gap:10px;min-height:44px}.trk-row i{width:12px;height:12px;border-radius:50%;flex:none}.trk-row span{flex:1}
+@keyframes adspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ad-run .ad-mark,.ad-wait .ad-mark{animation:none;border-right-color:var(--accent)}}
 .sh-ping small{color:var(--mute);font-size:13px}
 @media (prefers-reduced-motion:reduce){
   .roster i.brC::after,.roster i.brH::after{animation:none;opacity:.7;transform:scale(1.6)}
@@ -292,6 +309,11 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
   <p id="followInfo" class="hint left">Nobody yet. Tap a name in the notebook to follow it.</p>
   <div id="extra" class="hint left"></div>
 
+  <h4 class="msec">Your trackers</h4>
+  <div id="trackerList"></div>
+  <div class="sh-row"><button type="button" id="adoptBtn">Adopt a tracker</button></div>
+  <p class="hint left">A tag you adopt switches to fast updates (Hunt) while you follow it and back to Calm when you let go. Its position goes on your private channel "MF Trackers", not on LongFast.</p>
+
   <div id="releaseBox" hidden><!-- parked with the bead mode (lead snap, 2026-12-01); shown again if BEAD_RELEASE is turned on -->
   <h4 class="msec">Letting go</h4>
   <div class="seg" id="releaseMode" role="group" aria-label="How to stop following">
@@ -436,7 +458,10 @@ const MF = (() => {
   const CFG = { DEVICE: 0, POSITION: 1, POWER: 2, NETWORK: 3, DISPLAY: 4, LORA: 5, BLUETOOTH: 6, SECURITY: 7 };
   const CFG_FIELD = { 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8 };   /* config type -> its field in Config */
   const ROLE = { CLIENT: 0, CLIENT_MUTE: 1, ROUTER: 2, TRACKER: 5, SENSOR: 6, CLIENT_HIDDEN: 8, LOST_AND_FOUND: 9 };
-  const ADMIN = { GET_OWNER: 3, OWNER: 4, GET_CONFIG: 5, CONFIG: 6, SET_OWNER: 32, SET_CONFIG: 34, BEGIN_EDIT: 64, COMMIT_EDIT: 65, PASSKEY: 101 };
+  const ADMIN = { GET_CHANNEL: 1, CHANNEL: 2, GET_OWNER: 3, OWNER: 4, GET_CONFIG: 5, CONFIG: 6, GET_METADATA: 12, METADATA: 13,
+    SET_OWNER: 32, SET_CHANNEL: 33, SET_CONFIG: 34, BEGIN_EDIT: 64, COMMIT_EDIT: 65, PASSKEY: 101 };
+  const CH_ROLE = { DISABLED: 0, PRIMARY: 1, SECONDARY: 2 };
+  const PRESETS = ['LongFast', 'LongSlow', 'VeryLongSlow', 'MediumSlow', 'MediumFast', 'ShortSlow', 'ShortFast', 'LongModerate', 'ShortTurbo', 'LongTurbo'];
   const te = new TextEncoder();
   function varint64(v) {   /* negative numbers are written as 64-bit two's complement, like protobuf int32 */
     let x = BigInt.asUintN(64, BigInt(Math.trunc(v))); const o = [];
@@ -486,8 +511,22 @@ const MF = (() => {
   const adminSetOwner = (long, short, passkey) => withKey([[ADMIN.SET_OWNER, W.msg(msg([2, W.str(long)], [3, W.str(short)]))]], passkey);
   const adminBeginEdit = passkey => withKey([[ADMIN.BEGIN_EDIT, W.bool(true)]], passkey);
   const adminCommitEdit = passkey => withKey([[ADMIN.COMMIT_EDIT, W.bool(true)]], passkey);
+  /* Channels. get_channel asks with index + 1 (protobuf can't send a zero). Channel { index 1, settings 2, role 3 };
+     ChannelSettings { psk 2, name 3, module_settings 7 { position_precision 1 } }. */
+  const adminGetChannel = (index, passkey) => withKey([[ADMIN.GET_CHANNEL, W.varint(index + 1)]], passkey);
+  function channelMap({ index, role, name, psk, precision, raw }) {
+    const set = raw ? withFields(raw.settings, {}) : {};
+    if (psk) set[2] = [W.bytes(psk)];
+    if (name != null) set[3] = [W.str(name)];
+    if (precision != null) { const ms = set[7] ? pb(set[7][0].bytes) : {}; ms[1] = [W.varint(precision)]; set[7] = [W.msg(ms)]; }
+    return msg([1, index ? W.varint(index) : null], [2, W.msg(set)], role ? [3, W.varint(role)] : null);
+  }
+  const adminSetChannel = (ch, passkey) => withKey([[ADMIN.SET_CHANNEL, W.msg(channelMap(ch))]], passkey);
+  const adminGetMetadata = passkey => withKey([[ADMIN.GET_METADATA, W.bool(true)]], passkey);
+  /* firmware "2.7.1.abc123" -> comparable number 20701; 0 if unknown */
+  const fwNum = v => { const m = /^(\d+)\.(\d+)\.(\d+)/.exec(v || ''); return m ? +m[1] * 10000 + +m[2] * 100 + +m[3] : 0; };
   /* Ping: ask a node for its position (Data on the position port with want_response; an empty Position is a valid ask) */
-  const positionRequest = (to, id) => toRadioPacket({ to, port: PORT.POSITION, payload: new Uint8Array(0), id, wantResponse: true });
+  const positionRequest = (to, id, channel = 0) => toRadioPacket({ to, port: PORT.POSITION, payload: new Uint8Array(0), id, wantResponse: true, channel });
 
   /* Reading admin answers: session passkey, and the config parts M3 uses (the raw map is kept for writing back) */
   function parseAdmin(buf) {
@@ -497,8 +536,15 @@ const MF = (() => {
       if (c[2]) { const r = sub(c, 2); out.position = { raw: r, broadcastSecs: uint(r, 1) || 0, smart: !!uint(r, 2), gpsUpdate: uint(r, 5) || 0, minDist: uint(r, 10) || 0, minInterval: uint(r, 11) || 0 }; }
       if (c[1]) { const r = sub(c, 1); out.device = { raw: r, role: uint(r, 1) || 0 }; }
       if (c[8]) { const r = sub(c, 8); out.security = { raw: r, publicKey: bytes(r, 1), adminKeys: (r[3] || []).map(e => e.bytes) }; }
+      if (c[6]) { const r = sub(c, 6); out.lora = { raw: r, usePreset: !!uint(r, 1), preset: uint(r, 2) || 0, region: uint(r, 7) || 0 }; out.lora.presetName = PRESETS[out.lora.preset] || 'custom'; }
     }
     if (m[ADMIN.OWNER]) out.owner = parseUser(sub(m, ADMIN.OWNER));
+    if (m[ADMIN.CHANNEL]) {
+      const c = sub(m, ADMIN.CHANNEL), st = sub(c, 2), ms = sub(st, 7);
+      out.channel = { index: uint(c, 1) || 0, role: uint(c, 3) || 0, name: str(st, 3), psk: bytes(st, 2) || new Uint8Array(0),
+        precision: uint(ms, 1) || 0, raw: { settings: st } };
+    }
+    if (m[ADMIN.METADATA]) { const d = sub(m, ADMIN.METADATA); out.metadata = { firmware: str(d, 1), role: uint(d, 7) || 0, hwModel: uint(d, 9) || 0, hasPKC: !!uint(d, 11) }; }
     return out;
   }
   /* The two speeds (docs/milestone-3.md). Tuned constants: ask the owner before changing. */
@@ -576,7 +622,7 @@ const MF = (() => {
     const a = Math.abs(lat).toFixed(5) + '° ' + hemi(lat, 'N', 'S'), b = Math.abs(lon).toFixed(5) + '° ' + hemi(lon, 'E', 'W');
     return { lines: [a + '  ' + b], copy: lat.toFixed(5) + ', ' + lon.toFixed(5) };
   }
-  return { gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, SPEEDS, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
+  return { gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
     adminBeginEdit, adminCommitEdit, positionRequest, parseAdmin, applySpeed, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal, utm, mgrs, fmtCoord };
 })();
 if (typeof module !== 'undefined') module.exports = MF;
@@ -870,20 +916,321 @@ function refreshPings() {
 /* ---------- M3: requests that wait for an answer (admin, ping), matched by the packet id ---------- */
 const replies = new Map();
 const newPacketId = () => (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
-function sendRequest(to, port, payload, ms = 30000) {
+function sendRequest(to, port, payload, ms = 30000, opts = {}) {
   const id = newPacketId();
   const p = new Promise((res, rej) => {
     const t = setTimeout(() => { replies.delete(id); rej(new Error('No answer')); }, ms);
     replies.set(id, m => { if (m.port === MF.PORT.ROUTING && !m.routing.error) return;   /* a delivery ack, not the answer */
       clearTimeout(t); replies.delete(id); m.routing && m.routing.error ? rej(new Error('Radio error ' + m.routing.error)) : res(m); });
   });
-  return withRadio(() => link.write(MF.toRadioPacket({ to, port, payload, id, wantResponse: true }))).then(() => p, e => { replies.delete(id); throw e; });
+  return withRadio(() => link.write(MF.toRadioPacket({ to, port, payload, id, wantResponse: true, pki: opts.pki, channel: opts.channel || 0 }))).then(() => p, e => { replies.delete(id); throw e; });
+}
+
+/* ---------- M3 part 1: Adopt a tracker (docs/milestone-3.md) ----------
+   One guided flow on a tall sheet. Order chosen so Bluetooth switches only twice (radio -> tag -> radio):
+   1 check your radio, 2 find + pair the tag, 3 check the tag (saving its settings first), 4 tracker channel key,
+   5-7 changes on the tag (one edit, committed at the end: the tag restarts), 8 the channel on your radio, 9 test over the mesh.
+   Any failure: plain reason, the tag's saved settings go back, a channel added to your radio in this run is removed. */
+const TRACK_CH = 'MF Trackers', FW_MIN = '2.7.1', TRK_KEY = 'meshfinder.trackers.v1';
+const b64 = u8 => btoa(String.fromCharCode(...u8));
+const unb64 = s => Uint8Array.from(atob(s || ''), c => c.charCodeAt(0));
+const mapToB64 = m => b64(MF.pbEncode(m)), b64ToMap = s => MF.pb(unb64(s));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+state.trackChan = null;   /* { key } (base64): the private channel all your trackers share */
+function saveTrackers() {
+  try { localStorage.setItem(TRK_KEY, JSON.stringify({ chan: state.trackChan, list: [...state.trackers.values()].filter(t => !t.demo) })); } catch (e) {}
+}
+(function loadTrackers() {
+  try { const d = JSON.parse(localStorage.getItem(TRK_KEY) || 'null'); if (!d) return; state.trackChan = d.chan || null;
+    for (const t of d.list || []) if (Number.isFinite(t.num)) state.trackers.set(t.num >>> 0, t); } catch (e) {}
+})();
+
+/* admin over Bluetooth (local) or over the mesh (remote: PKI-encrypted, with the node's session passkey) */
+const passkeys = new Map();
+async function adminGet(to, payloadFn, remote) {
+  const a = await sendRequest(to, MF.PORT.ADMIN, payloadFn(passkeys.get(to)), remote ? 30000 : 10000, { pki: !!remote });
+  if (!a.admin) throw new Error('unexpected answer');
+  if (a.admin.passkey && a.admin.passkey.length) passkeys.set(to, a.admin.passkey);
+  return a.admin;
+}
+function adminSet(to, payloadFn, remote) {   /* changes have no answer; every change is confirmed by reading it back */
+  return withRadio(() => link.write(MF.toRadioPacket({ to, port: MF.PORT.ADMIN, payload: payloadFn(passkeys.get(to)), id: newPacketId(), wantAck: !!remote, pki: !!remote })));
+}
+async function retry(fn, tries, gap) { let e; for (let i = 0; i < tries; i++) { try { return await fn(); } catch (x) { e = x; await sleep(gap); } } throw e; }
+async function readChannels(to) { const out = []; for (let i = 0; i < 8; i++) out.push((await adminGet(to, k => MF.adminGetChannel(i, k))).channel); return out; }
+const freeSlot = chs => { const c = chs.find(c => c.index > 0 && c.role === MF.CH_ROLE.DISABLED); return c ? c.index : -1; };
+const trackSlot = chs => { const c = chs.find(c => c.role === MF.CH_ROLE.SECONDARY && c.name === TRACK_CH); return c ? c.index : -1; };
+const keyEq = (a, b) => a && b && a.length === b.length && a.every((x, i) => x === b[i]);
+
+/* A change counts only once reading it back shows it. Over the mesh a change can arrive after the read (the first
+   adopt run said "did not take Calm" while the tag had taken it), so: send, wait, read; up to 3 times. */
+async function setConfirmed(to, setFn, check, remote, what) {
+  for (let i = 0; i < 3; i++) {
+    await adminSet(to, setFn, remote);
+    await sleep(remote ? 5000 + i * 3000 : 400);
+    try { if (await check()) return; } catch (e) {}
+  }
+  throw new Error((remote ? 'The tag' : 'The radio') + ' did not confirm ' + what + '.');
+}
+/* Remote speed change on one of your trackers: read, change, read back (M3 part 2 uses the same) */
+async function setTagSpeed(num, speed) {
+  const cur = await retry(() => adminGet(num, k => MF.adminGetConfig(MF.CFG.POSITION, k), true), 3, 4000), sp = MF.SPEEDS[speed];
+  await setConfirmed(num, k => MF.adminSetConfig(MF.CFG.POSITION, MF.applySpeed(cur.position.raw, sp), k),
+    async () => { const b = (await adminGet(num, k => MF.adminGetConfig(MF.CFG.POSITION, k), true)).position; return b.minInterval === sp.minInterval && b.minDist === sp.minDist; },
+    true, speed === 'hunt' ? 'Hunt' : 'Calm');
+}
+
+/* ---- the flow: rows, state and the two drivers (real radio, demo) ---- */
+const ADOPT_ROWS = ['Checking your radio', 'Find the tag', 'Checking the tag', 'Making your private tracker channel', 'Adding it to the tag',
+  'Moving the tag’s position to the private channel', 'Trusting your radio (tracker role, Calm speed)', 'Adding it to your radio', 'Test: Hunt, Calm, Ping'];
+const adopt = { run: null, onTag: false, tagNum: null, synced: false, found: new Map(), pick: null, rows: [], msg: '', done: false, failed: false };
+function adoptRow(i, st, note) { adopt.rows[i] = { st, note: note || '' }; if (sheet.kind === 'adopt') drawAdopt(); }
+function adoptMsg(t) { adopt.msg = t; if (sheet.kind === 'adopt') drawAdopt(); }
+class AdoptStop extends Error {}
+
+async function adoptReal(R) {
+  const me = state.myNum, run = adopt.run, live = () => { if (adopt.run !== run) throw new AdoptStop('cancelled'); };
+  const ctx = { radioDev: { deviceId: ble.id, name: ble.name }, addedRadioSlot: -1, tagSaved: null, tagTouched: false, committed: false };
+  try {
+    /* 1 your radio */
+    R(0, 'run');
+    const meta = await adminGet(me, k => MF.adminGetMetadata(k));
+    if (MF.fwNum(meta.metadata.firmware) < MF.fwNum(FW_MIN)) throw new Error('Your radio runs firmware ' + meta.metadata.firmware + '. Update it to ' + FW_MIN + ' or newer in the Meshtastic app, then try again. Nothing was changed.');
+    const lora = (await adminGet(me, k => MF.adminGetConfig(MF.CFG.LORA, k))).lora;
+    const sec = (await adminGet(me, k => MF.adminGetConfig(MF.CFG.SECURITY, k))).security;
+    const rch = await readChannels(me); live();
+    ctx.radioSlot = trackSlot(rch); const rFree = freeSlot(rch);
+    if (ctx.radioSlot < 0 && rFree < 0) throw new Error('No free channel on your radio. Remove one in the Meshtastic app, then try again. Nothing was changed.');
+    if (ctx.radioSlot >= 0 && state.trackChan && !keyEq(rch[ctx.radioSlot].psk, unb64(state.trackChan.key))) throw new Error('Your radio has a "' + TRACK_CH + '" channel with a different key. Nothing was changed.');
+    if (!sec.publicKey || !sec.publicKey.length) throw new Error('Your radio has no public key (needed so the tag can trust it). Nothing was changed.');
+    R(0, 'ok', 'firmware ' + meta.metadata.firmware.split('.').slice(0, 3).join('.') + ' · ' + lora.presetName);
+    /* 2 find the tag */
+    R(1, 'wait'); adoptMsg('Hold the tag near the phone and tap it in the list.');
+    const dev = await adoptFind(ctx.radioDev.deviceId); live();
+    R(1, 'run', dev.name); adoptMsg('Connecting. Android may ask for a pairing PIN (a T1000-E uses 123456).');
+    await adoptToTag(dev); live();
+    const tag = adopt.tagNum; if (!tag) throw new Error('The tag did not answer. Hold it close, check it is on, and try again. Nothing was changed.');
+    if (tag === me) throw new Error('That is your own radio. Pick the tag. Nothing was changed.');
+    R(1, 'ok', dev.name); adoptMsg('');
+    /* 3 the tag: checks, then save everything that will change */
+    R(2, 'run');
+    const tmeta = await adminGet(tag, k => MF.adminGetMetadata(k));
+    if (MF.fwNum(tmeta.metadata.firmware) < MF.fwNum(FW_MIN)) throw new Error('The tag runs firmware ' + tmeta.metadata.firmware + '. Update it to ' + FW_MIN + ' or newer, then try again. Nothing was changed.');
+    const tlora = (await adminGet(tag, k => MF.adminGetConfig(MF.CFG.LORA, k))).lora;
+    if (tlora.preset !== lora.preset || tlora.usePreset !== lora.usePreset) throw new Error('The tag uses ' + tlora.presetName + ', your radio ' + lora.presetName + '. Set the same speed on both in the Meshtastic app, then try again. Nothing was changed.');
+    const tch = await readChannels(tag);
+    const tSlot = trackSlot(tch) >= 0 ? trackSlot(tch) : freeSlot(tch);
+    if (tSlot < 0) throw new Error('No free channel on the tag. Remove one in the Meshtastic app, then try again. Nothing was changed.');
+    const tdev = (await adminGet(tag, k => MF.adminGetConfig(MF.CFG.DEVICE, k))).device;
+    const tpos = (await adminGet(tag, k => MF.adminGetConfig(MF.CFG.POSITION, k))).position;
+    const tsec = (await adminGet(tag, k => MF.adminGetConfig(MF.CFG.SECURITY, k))).security;
+    const towner = (await adminGet(tag, k => MF.adminGetOwner(k))).owner; live();
+    ctx.tagSaved = { device: mapToB64(tdev.raw), position: mapToB64(tpos.raw), security: mapToB64(tsec.raw), ch0: mapToB64(tch[0].raw.settings),
+      chSlot: tSlot, chSlotWas: { role: tch[tSlot].role, settings: mapToB64(tch[tSlot].raw.settings) } };
+    R(2, 'ok', 'firmware ' + tmeta.metadata.firmware.split('.').slice(0, 3).join('.') + ' · ' + (towner.long || 'no name'));
+    /* 4 the channel key: made once on the phone, shared by all your trackers */
+    const first = !state.trackChan;
+    if (first) { const k = crypto.getRandomValues(new Uint8Array(32)); state.trackChan = { key: b64(k) }; }
+    R(3, 'ok', first ? 'new private key' : 'Using your tracker channel');
+    const key = unb64(state.trackChan.key);
+    /* 5-7 on the tag, in one edit */
+    ctx.tagTouched = true;
+    await adminSet(tag, k => MF.adminBeginEdit(k));
+    R(4, 'run');
+    await adminSet(tag, k => MF.adminSetChannel({ index: tSlot, role: MF.CH_ROLE.SECONDARY, name: TRACK_CH, psk: key, precision: 32 }, k));
+    const tb = (await adminGet(tag, k => MF.adminGetChannel(tSlot, k))).channel;
+    if (tb.name !== TRACK_CH || !keyEq(tb.psk, key)) throw new Error('The tag did not take the tracker channel.');
+    R(4, 'ok', 'slot ' + tSlot);
+    R(5, 'run');
+    await adminSet(tag, k => MF.adminSetChannel({ index: 0, role: MF.CH_ROLE.PRIMARY, precision: 0, raw: tch[0].raw }, k));
+    const pb0 = (await adminGet(tag, k => MF.adminGetChannel(0, k))).channel;
+    if (pb0.precision !== 0) throw new Error('The tag kept sharing its position on LongFast.');
+    R(5, 'ok', 'off on LongFast, exact on ' + TRACK_CH);
+    R(6, 'run');
+    const keys = (tsec.raw[3] || []).map(e => e.bytes).filter(b => !keyEq(b, sec.publicKey)).slice(0, 2);   /* firmware keeps up to 3 admin keys */
+    await adminSet(tag, k => MF.adminSetConfig(MF.CFG.SECURITY, MF.withFields(tsec.raw, { 3: [...keys, sec.publicKey].map(b => MF.W.bytes(b)) }), k));
+    await adminSet(tag, k => MF.adminSetConfig(MF.CFG.DEVICE, MF.withFields(tdev.raw, { 1: MF.W.varint(MF.ROLE.TRACKER) }), k));
+    await adminSet(tag, k => MF.adminSetConfig(MF.CFG.POSITION, MF.applySpeed(tpos.raw, MF.SPEEDS.calm), k));
+    const sb = (await adminGet(tag, k => MF.adminGetConfig(MF.CFG.SECURITY, k))).security, db = (await adminGet(tag, k => MF.adminGetConfig(MF.CFG.DEVICE, k))).device;
+    if (!sb.adminKeys.some(b => keyEq(b, sec.publicKey))) throw new Error('The tag did not take your radio’s key.');
+    if (db.role !== MF.ROLE.TRACKER) throw new Error('The tag did not take the tracker role.');
+    await adminSet(tag, k => MF.adminCommitEdit(k)); ctx.committed = true;
+    R(6, 'ok', 'the tag restarts now');
+    /* back to your radio */
+    adoptMsg('Reconnecting to your radio...');
+    await adoptBackToRadio(ctx.radioDev); live(); adoptMsg('');
+    /* 8 the channel on your radio (its own position there stays off: unchanged) */
+    R(7, 'run');
+    if (ctx.radioSlot < 0) {
+      ctx.radioSlot = rFree;
+      await adminSet(me, k => MF.adminSetChannel({ index: rFree, role: MF.CH_ROLE.SECONDARY, name: TRACK_CH, psk: key, precision: 0 }, k));
+      ctx.addedRadioSlot = rFree;
+      const rb = (await adminGet(me, k => MF.adminGetChannel(rFree, k))).channel;
+      if (rb.name !== TRACK_CH || !keyEq(rb.psk, key)) throw new Error('Your radio did not take the tracker channel.');
+    }
+    R(7, 'ok', 'slot ' + ctx.radioSlot);
+    /* 9 the handshake over the mesh: Hunt, Calm, then an exact Ping on the tracker channel */
+    R(8, 'run', 'waiting for the tag to restart'); await sleep(20000); live();
+    R(8, 'run', 'Hunt'); await setTagSpeed(tag, 'hunt'); live();
+    R(8, 'run', 'Calm'); await setTagSpeed(tag, 'calm'); live();
+    R(8, 'run', 'Ping');
+    const pa = await retry(() => sendRequest(tag, MF.PORT.POSITION, new Uint8Array(0), 30000, { channel: ctx.radioSlot }), 2, 2000);
+    if (!pa.pos) throw new Error('The tag answered the ping without a position (no GPS fix yet?). Take it outside and try again.');
+    if (pa.pos.approx) throw new Error('The ping came back rounded, not exact. Firmware ' + tmeta.metadata.firmware + ' may use LongFast’s precision for answers.');
+    R(8, 'ok', 'exact');
+    const n = getNode(tag);
+    state.trackers.set(tag, { num: tag, name: towner.long || nodeName(n), adopted: Date.now(), speed: 'calm', want: 'calm', radioSlot: ctx.radioSlot,
+      original: ctx.tagSaved, owner: { long: towner.long, short: towner.short } });
+    saveTrackers(); log('Adopted ' + nodeName(n) + ' as your tracker'); changed('nodes');
+    adopt.done = true; adoptMsg(nodeName(n) + ' is your tracker. Following it switches it to Hunt; letting go, back to Calm.');
+  } catch (e) {
+    if (e instanceof AdoptStop) return;
+    adopt.failed = true;
+    const i = adopt.rows.findIndex(r => r && (r.st === 'run' || r.st === 'wait')); if (i >= 0) R(i, 'fail');
+    let undo = '';
+    try {
+      if (ctx.tagTouched && !ctx.committed && adopt.onTag) { await restoreTag(adopt.tagNum, ctx.tagSaved, false); undo = ' The tag’s settings were put back (checked).'; }
+      if (adopt.onTag) await adoptBackToRadio(ctx.radioDev);
+      if (ctx.addedRadioSlot >= 0 && ![...state.trackers.values()].some(t => !t.demo)) {
+        await setConfirmed(state.myNum, k => MF.adminSetChannel({ index: ctx.addedRadioSlot, role: MF.CH_ROLE.DISABLED, name: '', psk: new Uint8Array(0) }, k),
+          async () => (await adminGet(state.myNum, k => MF.adminGetChannel(ctx.addedRadioSlot, k))).channel.role === MF.CH_ROLE.DISABLED, false, 'removing the channel');
+        undo += ' The tracker channel was taken off your radio (checked).'; }
+      if (ctx.committed && adopt.tagNum) { await restoreTag(adopt.tagNum, ctx.tagSaved, true); undo += ' The tag’s settings were put back over the mesh (checked).'; }
+    } catch (x) { undo += ' Could not finish putting things back (' + x.message + '). The tag’s saved settings are kept: use Release on it in Your trackers.'; state.trackers.set(adopt.tagNum, { num: adopt.tagNum, broken: true, original: ctx.tagSaved, speed: 'calm', name: '' }); saveTrackers(); }
+    if (ctx.addedRadioSlot < 0 && !state.trackers.size && state.trackChan && ctx.radioSlot < 0) state.trackChan = null;
+    adoptMsg(e.message + undo);
+  }
+}
+/* Put the tag's saved settings back. Over the mesh each change is confirmed by reading it back; the admin key goes last
+   (after it, your radio can no longer read the tag, so that one change cannot be confirmed). */
+async function restoreTag(tag, saved, remote) {
+  if (!saved) return;
+  const G = fn => adminGet(tag, fn, remote), first = (m, f) => ((m[f] || [{ n: 0 }])[0].n);
+  const ms0 = b64ToMap(saved.ch0)[7], wantPrec = ms0 ? first(MF.pb(ms0[0].bytes), 1) : 0;
+  const steps = [
+    ['tracker channel slot', k => MF.adminSetChannel({ index: saved.chSlot, role: saved.chSlotWas.role, raw: { settings: b64ToMap(saved.chSlotWas.settings) } }, k),
+      async () => (await G(k => MF.adminGetChannel(saved.chSlot, k))).channel.role === saved.chSlotWas.role],
+    ['LongFast position', k => MF.adminSetChannel({ index: 0, role: MF.CH_ROLE.PRIMARY, raw: { settings: b64ToMap(saved.ch0) } }, k),
+      async () => (await G(k => MF.adminGetChannel(0, k))).channel.precision === wantPrec],
+    ['role', k => MF.adminSetConfig(MF.CFG.DEVICE, b64ToMap(saved.device), k),
+      async () => (await G(k => MF.adminGetConfig(MF.CFG.DEVICE, k))).device.role === first(b64ToMap(saved.device), 1)],
+    ['speed', k => MF.adminSetConfig(MF.CFG.POSITION, b64ToMap(saved.position), k),
+      async () => (await G(k => MF.adminGetConfig(MF.CFG.POSITION, k))).position.minInterval === first(b64ToMap(saved.position), 11)]];
+  if (!remote) {   /* on the tag directly: one edit, each part checked before it is committed */
+    await adminSet(tag, k => MF.adminBeginEdit(k));
+    for (const [what, set, check] of steps) { await adminSet(tag, set); if (!(await check())) throw new Error('The tag did not take back its ' + what + '.'); }
+    await adminSet(tag, k => MF.adminSetConfig(MF.CFG.SECURITY, b64ToMap(saved.security), k));
+    await adminSet(tag, k => MF.adminCommitEdit(k));
+    return;
+  }
+  for (const [what, set, check] of steps) await setConfirmed(tag, set, check, true, 'its ' + what);
+  await adminSet(tag, k => MF.adminSetConfig(MF.CFG.SECURITY, b64ToMap(saved.security), k), true);   /* last: cannot be read back after */
+}
+/* Release: the tag gets its own settings back; the channel leaves your radio when no tracker uses it any more */
+async function releaseTracker(num) {
+  const t = state.trackers.get(num); if (!t) return;
+  if (t.demo) { state.trackers.delete(num); changed('nodes'); return; }
+  if (!radioLive()) throw new Error('Connect your radio first.');
+  await restoreTag(num, t.original, true);
+  state.trackers.delete(num);
+  if (![...state.trackers.values()].some(x => !x.demo) && t.radioSlot > 0) {
+    await adminSet(state.myNum, k => MF.adminSetChannel({ index: t.radioSlot, role: MF.CH_ROLE.DISABLED, name: '', psk: new Uint8Array(0) }, k));
+    state.trackChan = null;
+  }
+  saveTrackers(); log('Released ' + nodeName(getNode(num))); changed('nodes');
+}
+/* Bluetooth hops: away from your radio to the tag, and back */
+function adoptFind(skipId) {
+  return new Promise((res, rej) => {
+    adopt.found.clear(); adopt.pick = d => { link.stopScan(); adopt.pick = null; res(d); };
+    adopt.cancelFind = () => { link.stopScan(); rej(new AdoptStop('cancelled')); };
+    link.scan(d => { if (d.deviceId !== skipId) { adopt.found.set(d.deviceId, d); if (sheet.kind === 'adopt') drawAdopt(); } }).catch(rej);
+  });
+}
+async function adoptToTag(dev) {
+  ble.wantDisconnect = true; clearInterval(ble.poll); ble.ready = false; updateButtons(); link.close(); await sleep(1500);
+  adopt.onTag = true; adopt.tagNum = null; adopt.synced = false; radioLock.busy = false; radioLock.q.splice(0).forEach(r => r());
+  link.use(dev); await link.open();
+  await withRadio(() => link.write(MF.wantConfig(1 + Math.floor(Math.random() * 0x7ffffff0))));
+  ble.poll = setInterval(pollRadio, 1000);
+  for (let i = 0; i < 40 && !adopt.synced; i++) { await drain(); await sleep(500); }
+}
+async function adoptBackToRadio(dev) {
+  clearInterval(ble.poll); link.close(); await sleep(1500);
+  adopt.onTag = false; radioLock.busy = false; radioLock.q.splice(0).forEach(r => r());
+  link.use(dev); ble.wantDisconnect = false; state.mode = 'radio'; ble.retries = 0;
+  await openGatt();
+}
+/* Demo: the same rows with a pretend tag, so the sheet can be tried without touching a radio */
+async function adoptDemo(R) {
+  const run = adopt.run, live = () => { if (adopt.run !== run) throw new AdoptStop('cancelled'); }, step = async (i, ms, note) => { R(i, 'run'); await sleep(ms); live(); R(i, 'ok', note); };
+  try {
+    await step(0, 900, 'firmware 2.7.15 · LongFast');
+    R(1, 'wait'); adoptMsg('Hold the tag near the phone and tap it in the list.');
+    setTimeout(() => { adopt.found.set('demo-tag', { deviceId: 'demo-tag', name: 'T1000-E demo', rssi: -48 }); adopt.found.set('demo-far', { deviceId: 'demo-far', name: 'Friend’s radio', rssi: -86 }); if (sheet.kind === 'adopt') drawAdopt(); }, 700);
+    const dev = await new Promise((res, rej) => { adopt.pick = res; adopt.cancelFind = () => rej(new AdoptStop('cancelled')); }); adopt.pick = null; live();
+    R(1, 'ok', dev.name); adoptMsg('');
+    await step(2, 900, 'firmware 2.7.15 · Dog collar');
+    await step(3, 400, state.trackChan ? 'Using your tracker channel' : 'new private key');
+    await step(4, 700, 'slot 1'); await step(5, 700, 'off on LongFast, exact on ' + TRACK_CH); await step(6, 900, 'the tag restarts now');
+    await step(7, 800, 'slot 3'); await step(8, 2000, 'exact');
+    if (state.trackers.has(DEMO_DOG)) state.trackers.get(DEMO_DOG).speed = state.target === DEMO_DOG ? 'hunt' : 'calm';
+    else state.trackers.set(DEMO_DOG, { speed: 'calm', demo: true });
+    changed('nodes'); adopt.done = true; adoptMsg('Dog collar is your tracker (demo). Following it switches it to Hunt; letting go, back to Calm.');
+  } catch (e) { if (!(e instanceof AdoptStop)) { adopt.failed = true; adoptMsg(e.message); } }
+}
+function startAdopt() {
+  adopt.run = {}; adopt.rows = []; adopt.msg = ''; adopt.done = false; adopt.failed = false; adopt.found.clear();
+  const R = adoptRow;
+  if (state.mode === 'demo') adoptDemo(R);
+  else if (radioLive()) adoptReal(R);
+  else { adopt.failed = true; adopt.msg = 'Connect your radio first: the tag gets your radio’s key.'; }
+  openSheet('adopt', {}, null);
+}
+function cancelAdopt() {
+  if (adopt.cancelFind && adopt.pick) adopt.cancelFind();
+  if (!adopt.onTag) adopt.run = null;   /* mid-change on the tag: let it finish or roll back, never leave it half-set */
+  closeSheet();
+}
+function buildAdoptSheet() {
+  sheet.inner.append(sheetHead('Adopt a tracker', 'var(--accent)'));
+  sheet.inner.append(el('div', { id: 'adoptBody' }));
+  drawAdopt();
+}
+function drawAdopt() {
+  const box = $('adoptBody'); if (!box) return; box.textContent = '';
+  const ul = el('ul', { class: 'adopt' });
+  ADOPT_ROWS.forEach((label, i) => {
+    const r = adopt.rows[i] || { st: 'todo', note: '' };
+    const txt = i === 3 && state.trackChan && r.st === 'ok' && r.note === 'Using your tracker channel' ? 'Using your tracker channel' : label;
+    ul.append(el('li', { class: 'ad-' + r.st }, el('span', { class: 'ad-mark', 'aria-hidden': 'true' }), el('div', {}, el('b', { text: txt }), r.note ? el('small', { text: r.note }) : null)));
+    if (i === 1 && r.st === 'wait') {
+      const list = [...adopt.found.values()].sort((a, b) => (b.rssi || -999) - (a.rssi || -999));
+      const fl = el('div', { class: 'ad-found' });
+      if (!list.length) fl.append(el('small', { text: 'Looking for trackers nearby...' }));
+      for (const d of list) fl.append(el('button', { type: 'button', text: d.name + (Number.isFinite(d.rssi) ? '  ' + d.rssi + ' dBm' : ''), onclick: () => adopt.pick && adopt.pick(d) }));
+      ul.append(el('li', { class: 'ad-list' }, fl));
+    }
+  });
+  box.append(ul);
+  if (adopt.msg) box.append(el('p', { class: 'hint left ad-msg' + (adopt.failed ? ' bad' : ''), text: adopt.msg }));
+  const busy = !adopt.done && !adopt.failed;
+  box.append(el('div', { class: 'sh-row' },
+    busy ? el('button', { type: 'button', text: adopt.onTag ? 'Finishing on the tag...' : 'Cancel', onclick: cancelAdopt }) : null,
+    adopt.failed ? el('button', { type: 'button', class: 'primary', text: 'Try again', onclick: startAdopt }) : null,
+    !busy ? el('button', { type: 'button', text: 'Close', onclick: () => closeSheet() }) : null));
 }
 
 /* ---------- Handling radio messages ---------- */
 function handleFromRadio(buf) {
   let msg;
   try { msg = MF.parseFromRadio(buf); } catch (e) { log('Skipped bad packet (' + e.message + ')'); return; }
+  if (adopt.onTag) {   /* adopting: talking to the tag, not your radio; its node list stays out of yours */
+    if (msg.type === 'myInfo') adopt.tagNum = msg.num;
+    else if (msg.type === 'configDone') adopt.synced = true;
+    else if (msg.type === 'packet' && msg.requestId && replies.has(msg.requestId)) replies.get(msg.requestId)(msg);
+    return;
+  }
   if (msg.type === 'myInfo') { state.myNum = msg.num; log('My node: !' + msg.num.toString(16)); }
   else if (msg.type === 'node') {
     const n = getNode(msg.num);
@@ -2357,6 +2704,7 @@ function buildSheet(opts) {
   if (sheet.kind === 'menu') { sheet.el.style.setProperty('--sheetc', 'var(--status)'); sheet.inner.append(menu.el); syncSettingsUI(); }
   else if (sheet.kind === 'node') buildNodeSheet();
   else if (sheet.kind === 'you') buildYouSheet();
+  else if (sheet.kind === 'adopt') buildAdoptSheet();
   else buildGroupSheet(opts);
 }
 function leashHint(n) {
@@ -2676,6 +3024,17 @@ menu.el.querySelector('.sh-close').onclick = () => closeSheet();
 
 /* ---------- Settings controls (the menu sheet goes see-through while you adjust, so you can watch the compass) ---------- */
 function syncSettingsUI() {
+  const tl = $('trackerList'); tl.textContent = '';
+  for (const t of state.trackers.values()) {
+    const n = state.nodes.get(t.num), nm = t.demo ? 'Dog collar (demo)' : n ? nodeName(n) : t.name || '!' + t.num.toString(16);
+    const rel = el('button', { type: 'button', class: 'danger' });
+    twoTap(rel, 'Release', 'Tap again: put ' + (n ? shortName(n) : 'it') + ' back', () => {
+      rel.textContent = 'Releasing...';
+      releaseTracker(t.num).then(() => syncSettingsUI(), e => { rel.textContent = e.message; setTimeout(syncSettingsUI, 4000); });
+    });
+    tl.append(el('div', { class: 'trk-row' }, el('i', { style: 'background:' + (n ? nodeColor(n) : 'var(--mute)') }), el('span', { text: nm + (t.broken ? ' · settings not put back' : ' · ' + (t.speed === 'hunt' ? 'Hunt' : 'Calm')) }), rel));
+  }
+  if (!state.trackers.size) tl.append(el('p', { class: 'hint left', text: 'None yet.' }));
   $('releaseBox').hidden = !BEAD_RELEASE;
   $('releaseMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === state.settings.releaseMode)));
   $('releaseHint').textContent = state.settings.releaseMode === 'bead'
@@ -2690,6 +3049,7 @@ function syncSettingsUI() {
   $('coordHint').textContent = COORD_HINT[st.coordFmt] + ' Used in the You sheet (tap the centre of the compass) and by Copy.';
 
 }
+$('adoptBtn').onclick = () => startAdopt();
 $('exitBuzzes').querySelectorAll('button').forEach(b => b.onclick = () => { state.settings.exitBuzzes = +b.dataset.v; changed('settings'); });
 $('unrollMs').oninput = e => { state.settings = cleanSettings({ ...state.settings, unrollMs: e.target.value }); changed('settings'); };
 const COORD_HINT = {

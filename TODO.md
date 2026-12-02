@@ -169,6 +169,13 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] Outer band from 200 m with damping; bead with hold times; GPS dot and ripple; full ring hides the bezel dot and swells the band on fixes; radar dot always.
   - [ ] Near mode on/off automatically by Bluetooth.
   - [ ] Run the M5 acceptance tests (in the spec).
+- [ ] M6 owner feedback round 1 (2026-12-02, on `prototypes/radio-sheet.html`). Right: the speed control is fun and makes sense; the chosen settings are simple and complete; channel management in this sheet; Scan QR / Show QR should become a core, pleasant part (the app is used by sharing). To change (next prototype, v2):
+  - Pin lock on the speed dial and slider (owner idea): pull the pin from its notch to the hole ring to unlock, drag to choose, let go and it drops heavy into a hole (stages the change). No bounce, no vibration. Sheet scroll freezes while the pin is out.
+  - Value readout above the control, never under the thumb; letting go of the ring does nothing; the tray rises as a slim bar, not over the dial.
+  - Channel removal more deliberate: prototype A slide-to-remove, B fraying pull, C two-tap arm; all show "Only place you hear ..." first and keep the 8 s Undo.
+  - First setup for a new radio (region not set): pair, check firmware and battery, region, name, join friends by QR or "I'm the first", done shows your QR.
+  - Remove primary-channel rename from the sheet (the name sets the frequency slot); primary changes only via QR Replace all.
+  - Open, owner to decide: where speed lives (setup and QR only / plus folded Advanced / main sheet) and firmware (check only / manual updater later). Suggested: folded Advanced; check only, never automatic.
 - [ ] M6 design studio first (2026-12-02): prototype built (`prototypes/radio-sheet.html`, speed control A dial vs B slider); waiting on the owner. Original note: prototype the whole Your radio sheet (name, region, speed dial with detents, channels, QR, staged tray) beside the existing key prototype. Deck: do not start M6 until this is ticked.
 - [ ] M6: your radio (field-kit settings). Spec: `docs/milestone-6.md` (defined 2026-12-01), feel reference `prototypes/radio-key.html`. Build 6th: after M5 (reuses M3's encoder and adopted trackers).
   - [ ] Encoder additions: set_owner, set_config (LoRa), set_channel, begin/commit edit, ChannelSet for the QR link, with round-trip tests.

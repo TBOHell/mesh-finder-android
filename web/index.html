@@ -321,6 +321,10 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
   <h4 class="msec">Your trackers</h4>
   <div id="trackerList"></div>
   <div class="sh-row"><button type="button" id="adoptBtn">Adopt a tracker</button></div>
+  <div class="seg" id="heartbeat" role="group" aria-label="Heartbeat while hunting">
+    <button type="button" data-v="60" aria-pressed="true">Heartbeat 1 min</button><button type="button" data-v="120" aria-pressed="false">2 min</button>
+  </div>
+  <p id="heartbeatHint" class="hint left"></p>
   <p class="hint left">A tag you adopt switches to fast updates (Hunt) while you follow it and back to Calm when you let go. Its position goes on your private channel "MF Trackers", not on LongFast.</p>
 
   <div id="releaseBox" hidden><!-- parked with the bead mode (lead snap, 2026-12-01); shown again if BEAD_RELEASE is turned on -->
@@ -559,7 +563,8 @@ const MF = (() => {
   /* The two speeds (docs/milestone-3.md). Tuned constants: ask the owner before changing. */
   const SPEEDS = { calm: { smart: true, minInterval: 60, minDist: 25, gpsUpdate: 60 }, hunt: { smart: true, minInterval: 15, minDist: 10, gpsUpdate: 15 } };
   /* PositionConfig with a speed applied; every other field stays as the tag had it */
-  const applySpeed = (raw, sp) => withFields(raw, { 2: W.bool(sp.smart), 5: W.varint(sp.gpsUpdate), 10: W.varint(sp.minDist), 11: W.varint(sp.minInterval) });
+  const applySpeed = (raw, sp) => withFields(raw, Object.assign({ 2: W.bool(sp.smart), 5: W.varint(sp.gpsUpdate), 10: W.varint(sp.minDist), 11: W.varint(sp.minInterval) },
+    sp.broadcastSecs ? { 1: W.varint(sp.broadcastSecs) } : {}));   /* heartbeat: sends even when still */
 
   function varintBytes(n) { const o = []; n = Math.floor(n); while (n > 127) { o.push((n % 128) | 128); n = Math.floor(n / 128); } o.push(n); return o; }
   function wantConfig(id) { return new Uint8Array([0x18, ...varintBytes(id)]); }
@@ -666,7 +671,7 @@ function cleanSettings(o) {
   o = o && typeof o === 'object' ? o : {};
   const num = (v, lo, hi, d, step) => { if (v === null || v === undefined || (typeof v === 'string' && !v.trim()) || typeof v === 'boolean') return d; v = Number(v); if (!Number.isFinite(v)) return d; v = Math.min(hi, Math.max(lo, v)); return step ? Math.round(v / step) * step : v; };
   return { gateMode: 'fixed' /* by-distance gate parked */, gateDeg: num(o.gateDeg, 4, 40, 10, 1), corridorFt: num(o.corridorFt, 50, 1000, 200, 25),
-    rangeIdx: num(o.rangeIdx, 0, RANGE_STOPS.length - 1, 0, 1), rangeBuzz: true, exitBuzzes: num(o.exitBuzzes, 0, 3, 1, 1), releaseMode: BEAD_RELEASE && o.releaseMode === 'bead' ? 'bead' : 'slide',   /* lead snap: the slide is the only way; a saved 'bead' acts as the slide */
+    rangeIdx: num(o.rangeIdx, 0, RANGE_STOPS.length - 1, 0, 1), rangeBuzz: true, exitBuzzes: num(o.exitBuzzes, 0, 3, 1, 1), heartbeat: o.heartbeat === 120 ? 120 : 60, releaseMode: BEAD_RELEASE && o.releaseMode === 'bead' ? 'bead' : 'slide',   /* lead snap: the slide is the only way; a saved 'bead' acts as the slide */
     unrollStyle: 'bend', unrollFade: true, spring: 0 /* spring parked for now: always settles smoothly, no bounce */, unrollMs: o.v === 2 ? num(o.unrollMs, 150, 650, 400, 50) : 400, coordFmt: ['dd', 'ddm', 'dms', 'mgrs'].includes(o.coordFmt) ? o.coordFmt : 'dd', v: 2 };
 }
 state.settings = (() => { try { return cleanSettings(JSON.parse(localStorage.getItem(SKEY) || 'null')); } catch (e) { return cleanSettings(); } })();
@@ -991,11 +996,24 @@ async function setConfirmed(to, setFn, check, remote, what) {
   throw new Error((remote ? 'The tag' : 'The radio') + ' did not confirm ' + what + '.');
 }
 /* Remote speed change on one of your trackers: read, change, read back (M3 part 2 uses the same) */
+/* Heartbeat (docs/milestone-3.md part 2): Hunt 1 min (default) or 2 min, Calm 15 min. Tuned values: ask the owner. */
+const CALM_BEAT_S = 900;
+const huntBeat = () => state.settings.heartbeat === 120 ? 120 : 60;
+const speedSpec = speed => Object.assign({}, MF.SPEEDS[speed], { broadcastSecs: speed === 'hunt' ? huntBeat() : CALM_BEAT_S });
 async function setTagSpeed(num, speed) {
-  const cur = await retry(() => adminGet(num, k => MF.adminGetConfig(MF.CFG.POSITION, k), true), 3, 4000), sp = MF.SPEEDS[speed];
-  await setConfirmed(num, k => MF.adminSetConfig(MF.CFG.POSITION, MF.applySpeed(cur.position.raw, sp), k),
-    async () => { const b = (await adminGet(num, k => MF.adminGetConfig(MF.CFG.POSITION, k), true)).position; return b.minInterval === sp.minInterval && b.minDist === sp.minDist; },
-    true, speed === 'hunt' ? 'Hunt' : 'Calm');
+  const cur = await retry(() => adminGet(num, k => MF.adminGetConfig(MF.CFG.POSITION, k), true), 3, 4000), sp = speedSpec(speed);
+  let seen = null;
+  try {
+    await setConfirmed(num, k => MF.adminSetConfig(MF.CFG.POSITION, MF.applySpeed(cur.position.raw, sp), k),
+      async () => { const b = (await adminGet(num, k => MF.adminGetConfig(MF.CFG.POSITION, k), true)).position; seen = b;
+        return b.minInterval === sp.minInterval && b.minDist === sp.minDist && b.broadcastSecs === sp.broadcastSecs; },
+      true, speed === 'hunt' ? 'Hunt' : 'Calm');
+  } catch (e) {
+    if (seen && seen.minInterval === sp.minInterval && seen.broadcastSecs !== sp.broadcastSecs)   /* the firmware clamped the heartbeat: say the number */
+      throw new Error('The tag set its heartbeat to ' + seen.broadcastSecs + ' s instead of ' + sp.broadcastSecs + ' s.');
+    throw e;
+  }
+  return sp.broadcastSecs;
 }
 
 /* ---- M3 part 2: two speeds. Follow one of your trackers -> Hunt; let go -> Calm. Each change is confirmed by reading
@@ -1018,20 +1036,21 @@ function wantSpeeds() {
 }
 async function syncSpeeds() {
   if (speedSync.busy || !radioLive() || adopt.onTag || Date.now() < speedSync.nextTry) return;
-  const tk = [...state.trackers.values()].find(t => !t.demo && !t.broken && t.want && t.want !== t.speed);
+  const off = t => t.want && (t.want !== t.speed || t.beat !== (t.want === 'hunt' ? huntBeat() : CALM_BEAT_S));   /* heartbeat changed (or never set): re-send */
+  const tk = [...state.trackers.values()].find(t => !t.demo && !t.broken && off(t));
   if (!tk) return;
   speedSync.busy = true;
   const want = tk.want, n = getNode(tk.num);
   log('Setting ' + nodeName(n) + ' to ' + (want === 'hunt' ? 'Hunt' : 'Calm'));
   try {
-    await setTagSpeed(tk.num, want);
+    tk.beat = await setTagSpeed(tk.num, want);
     tk.speed = want; tk.err = ''; log(nodeName(n) + ' confirmed ' + (want === 'hunt' ? 'Hunt' : 'Calm'));
   } catch (e) {
     tk.err = e.message; speedSync.nextTry = Date.now() + SPEED_RETRY_MS;
     log(nodeName(n) + ': ' + e.message + ' Trying again in 30 s.');
   }
   speedSync.busy = false; saveTrackers(); changed('nodes');
-  if (tk.want !== tk.speed || [...state.trackers.values()].some(t => !t.demo && !t.broken && t.want !== t.speed)) setTimeout(syncSpeeds, 500);   /* the next one, or a new want */
+  if ([...state.trackers.values()].some(t => !t.demo && !t.broken && off(t)) && !tk.err) setTimeout(syncSpeeds, 500);   /* the next one, or a new want */
 }
 setInterval(() => { try { syncSpeeds(); } catch (e) {} }, 5000);
 
@@ -1969,7 +1988,7 @@ function watchLeash(center, pnow) {
      The knock means one thing: a node you could hear went quiet while you followed it. Following a node that is
      already quiet never knocks (owner, 2026-12-01); it knocks once per loss, and again only after it is heard again. */
   if (tgt && tgt.heard && state.mode !== 'off') {   /* only while listening to a radio (or the demo), never just because the app was closed */
-    const quiet = nowMs - tgt.heard >= SILENT_MS;
+    const tkk = myTracker(tgt), quiet = nowMs - tgt.heard >= (tkk && !tkk.demo && tkk.speed === 'hunt' && tkk.beat === 120 ? 2 * SILENT_MS : SILENT_MS);   /* 2 min heartbeat: 5 missed beats = 10 min */
     if (inst.silentFor !== tgt.num) { inst.silentFor = tgt.num; inst.heardAlive = false; }
     if (!quiet) inst.heardAlive = true;
     else if (inst.heardAlive) { inst.heardAlive = false; buzz(SILENT_BUZZ, true); log(nodeName(tgt) + ' has not been heard for 5 minutes'); }
@@ -3056,7 +3075,7 @@ function renderPage(force) {
     if (note) sm.textContent = note;
     else if (tk) {
       const sp = document.createElement('span'); sp.className = 'spd'; sp.textContent = tk.speed === 'hunt' ? 'Hunt' : 'Calm';
-      const pend = tk.want && tk.want !== tk.speed ? ' \u2192 ' + (tk.want === 'hunt' ? 'Hunt' : 'Calm') + (radioLive() ? '...' : ' (waiting for your radio)') : '';
+      const pend = tk.want === 'hunt' && tk.speed === 'hunt' && tk.beat && tk.beat !== huntBeat() ? ' \u2192 heartbeat ' + huntBeat() / 60 + ' min...' : tk.want && tk.want !== tk.speed ? ' \u2192 ' + (tk.want === 'hunt' ? 'Hunt' : 'Calm') + (radioLive() ? '...' : ' (waiting for your radio)') : '';
       sm.append(sp, pend + ' · ' + MF.fmtAge(age) + (battText(n) ? ' · ' + battText(n) : ''));
     }
     else sm.textContent = MF.fmtAge(age) + (inN ? ' · in ' + inN + (inN === 1 ? ' group' : ' groups') : '');
@@ -3135,6 +3154,8 @@ function syncSettingsUI() {
     tl.append(el('div', { class: 'trk-row' }, el('i', { style: 'background:' + (n ? nodeColor(n) : 'var(--mute)') }), el('span', { text: nm + (t.broken ? ' · settings not put back' : ' · ' + (t.speed === 'hunt' ? 'Hunt' : 'Calm')) }), rel));
   }
   if (!state.trackers.size) tl.append(el('p', { class: 'hint left', text: 'None yet.' }));
+  $('heartbeat').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === huntBeat())));
+  $('heartbeatHint').textContent = huntBeat() === 120 ? 'Still dog checks in every 2 min. Warns after 10 min of silence.' : 'Still dog checks in every minute. Warns after 5 min of silence.';
   $('releaseBox').hidden = !BEAD_RELEASE;
   $('releaseMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === state.settings.releaseMode)));
   $('releaseHint').textContent = state.settings.releaseMode === 'bead'
@@ -3150,6 +3171,10 @@ function syncSettingsUI() {
 
 }
 $('adoptBtn').onclick = () => startAdopt();
+$('heartbeat').querySelectorAll('button').forEach(b => b.onclick = () => {
+  if (huntBeat() === +b.dataset.v) return;
+  state.settings.heartbeat = +b.dataset.v; changed('settings'); speedSync.nextTry = 0; syncSpeeds();   /* while hunting: re-sends Hunt, read back */
+});
 $('exitBuzzes').querySelectorAll('button').forEach(b => b.onclick = () => { state.settings.exitBuzzes = +b.dataset.v; changed('settings'); });
 $('unrollMs').oninput = e => { state.settings = cleanSettings({ ...state.settings, unrollMs: e.target.value }); changed('settings'); };
 const COORD_HINT = {

@@ -109,7 +109,7 @@ public class TrackingService extends Service {
     private Notification build() {
         Look l = look;
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setSmallIcon(R.drawable.ic_stat_mesh_tracker)
             .setContentTitle(l.title)      // the plain line; the colored dot only survives in the expanded layout
             .setContentText(l.text)
             .setShowWhen(false)            // "now" would only crowd out the distance
@@ -185,7 +185,7 @@ public class TrackingService extends Service {
         // M3: if one of your trackers may still be in Hunt, say so: a fast tag must never be out of sight
         String fast = look.fastTag, body = "App was closed. Tap to open Mesh Finder." + (fast == null || fast.isEmpty() ? "" : "\n" + fast + "\u2019s tag may still be fast - open Mesh Finder to reset.");
         Notification n = new NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setSmallIcon(R.drawable.ic_stat_mesh_tracker)
             .setContentTitle("Tracking stopped")
             .setContentText(body)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body))

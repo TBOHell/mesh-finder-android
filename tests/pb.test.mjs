@@ -35,6 +35,10 @@ eq('hunt position config', hex(MF.pbEncode(hunt)), '10 01 28 0f 50 0a 58 0f');
 eq('set config (hunt)', hex(MF.adminSetConfig(MF.CFG.POSITION, hunt, Uint8Array.from([1, 2]))),
   '92 02 0a 12 08 10 01 28 0f 50 0a 58 0f aa 06 02 01 02');
 
+// 3b. Heartbeat: Hunt with a 60 s broadcast (field 1) on top of the speed values
+eq('hunt + heartbeat 60', hex(MF.pbEncode(MF.applySpeed({}, Object.assign({}, MF.SPEEDS.hunt, { broadcastSecs: 60 })))), '08 3c 10 01 28 0f 50 0a 58 0f');
+eq('calm heartbeat 900', hex(MF.pbEncode(MF.applySpeed({}, Object.assign({}, MF.SPEEDS.calm, { broadcastSecs: 900 })))), '08 84 07 10 01 28 3c 50 19 58 3c');
+
 // 4. Calm keeps everything else the tag had: broadcast secs 900 (1) and gps_mode 1 (13) survive, unknown field 99 too
 const tagCfg = MF.pb(MF.pbEncode({ 1: [MF.W.varint(900)], 2: [MF.W.bool(true)], 11: [MF.W.varint(15)], 13: [MF.W.varint(1)], 99: [MF.W.str('x')] }));
 const calm = MF.pb(MF.pbEncode(MF.applySpeed(tagCfg, MF.SPEEDS.calm)));

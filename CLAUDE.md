@@ -1,6 +1,6 @@
 # Mesh Tracker (Android) - read this first
 
-Mesh Tracker (renamed from Mesh Finder on 2026-12-01; older docs and code still say Mesh Finder, same app) is a lightweight, offline Android app for tracking Meshtastic nodes: friends' radios and a dog's collar tracker. It is a compass/radar instrument plus a notebook (planner tabs, pages, pull-out sheets). It is used outdoors, off-grid, sometimes in high-stakes moments (finding a lost dog in a state forest). Reliability beats features.
+Mesh Finder (briefly renamed Mesh Tracker on 2026-12-01, then the owner kept Mesh Finder; some design docs say Mesh Tracker, same app) is a lightweight, offline Android app for tracking Meshtastic nodes: friends' radios and a dog's collar tracker. It is a compass/radar instrument plus a notebook (planner tabs, pages, pull-out sheets). It is used outdoors, off-grid, sometimes in high-stakes moments (finding a lost dog in a state forest). Reliability beats features.
 
 The owner is an industrial designer who is new to Android Studio. Walk him through every step plainly. He works on a Steam Deck (SteamOS, Desktop Mode) with Android Studio installed from the tarball, and tests on an Android phone over USB.
 

@@ -41,8 +41,9 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [ ] Rename the app to **Mesh Tracker** (owner, 2026-12-01). Change what people see: `capacitor.config.json` appName, `strings.xml` app_name and title_activity_main, the 3 "Mesh Finder" strings in `web/index.html` (title, texts), notification and service texts in `TrackingService.java` / `TrackingPlugin.java`, the Adopt and "Tracking stopped" lines. Keep: the app id `io.github.tbohell.meshfinder` (changing it installs a second app and loses saved nodes, groups and trackers), the repo name, Java package names, and the private channel name "MF Trackers" (already on the T1000-E; renaming means changing radio settings for no gain). Docs keep their history; CLAUDE.md is updated.
 - [ ] App icon (owner OK, 2026-12-01). Files in `assets/logo/`:
   - Launcher (adaptive): foreground = `mesh-tracker-logo-1024.png` scaled so the whole mark sits inside the 72 dp visible circle (it already fits; see `logo-size-check.png`); background = solid navy #0C2A3C (sampled from the logo). Regenerate all mipmap densities (Android Studio: Image Asset).
-  - Themed icon (Android 13+ monochrome layer): `mesh-tracker-mono.svg` (108 dp grid, inside the 66 dp safe zone), converted to a vector drawable.
-  - Status bar / notification small icon: `mesh-tracker-status.svg` (24 dp, white on transparent, simplified: one wave each side), converted to a vector drawable and used by the tracking notification.
+  - Smaller icons use **only the middle M**, traced from the owner's logo (owner, 2026-12-01; my redrawn versions with waves were rejected and parked in `assets/logo/parked/`). Master: `mesh-tracker-m.svg`; preview `m-check.png`.
+  - Themed icon (Android 13+ monochrome layer): `android/mono/mipmap-*/ic_launcher_monochrome.png` (108 dp, M about 52 dp tall, centred).
+  - Status bar / notification small icon: `android/status/drawable-*/ic_stat_mesh_tracker.png` (24 dp, white on transparent), used by the tracking notification.
   - Check on the Pixel: home screen, themed icons on and off, the tracking notification, light and dark.
 - [ ] Before sharing the app with friends: remove the INTERNET permission Capacitor adds by default (offline-only rule; nothing uses it). Check the app still loads.
 

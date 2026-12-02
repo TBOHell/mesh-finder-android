@@ -32,7 +32,24 @@ Real topo lines on the map view and honest heights ("Dog +40 m"), from elevation
 ```
 
 - Contours are drawn from the grid for the visible area, on the fly, and cached. Index lines are thicker with a few small height labels.
-- Calm earthy color on the neutral base (vibrant colors stay for nodes and the gate); light and dark.
+- Calm color on the neutral base (vibrant colors stay for nodes and the gate); light and dark.
+
+### Decided 2026-12-02 (owner, after `prototypes/terrain-lines.html`)
+
+- **Line spacing: Adaptive, the default and only mode.** Pick the smallest of 2, 5, 10, 20, 50 m whose lines sit at least **12 px apart on screen** (from the average slope of what is in view). Owner checked: 2 m reads well at 800 m wide and 5 m at 1.5 km, even shaking; the muted lines let it carry this much detail. Never finer than 2 m (the grid is 30 m; finer lines would be invented). Index line every 5th line.
+- **Line color: three choices, one warm, one neutral, one cool:** Earth, Stone, Slate. They tint only the map base and lines, not the rest of the UI. Earth is the default. Values (light / dark):
+
+| | Background | Thin lines | Index lines | Height labels |
+|---|---|---|---|---|
+| Earth light | #f4f1ea | #d2c5b5 | #b6a18a | #ab9378 |
+| Stone light | #f2f2f1 | #c8c8c7 | #a5a5a4 | #979797 |
+| Slate light | #f1f3f5 | #bdcad7 | #92a8bf | #819bb5 |
+| Earth, Stone, Slate dark | see the prototype's `PAL` | 1.7:1 | 2.4:1 | 2.8:1 |
+
+- **Contrast hierarchy (design rule 2.9):** light-mode targets against the map background: thin lines 1.5:1, index 2.2, labels 2.6; the trail and dots stay highest (trail 3.5 with a dark edge in light mode). Old nodes keep 40% (owner). You and the dog stay the same brightness on purpose: equal weight, told apart by color.
+- **Trail above the lines**, with a background-colored casing so lines never cut through it.
+- **Height labels on index lines: on**, spaced apart, kept clear of the corner chips.
+- Draw from the grid on the phone and cache per view; spacing changes cost no storage.
 - Past the covered area: hatched and labelled "no terrain data", so blank ground never looks flat.
 
 ## Heights

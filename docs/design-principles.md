@@ -81,6 +81,11 @@
 - **What:** Gray means "old", in two steps. After 10 minutes the position is old: the age text turns gray and the node leaves the radar (bezel bead only). After 1 hour the node is probably gone: the whole row greys and sinks to the bottom of lists.
 - **Why:** One color, one meaning (2.2), just stronger as it ages. Nothing else uses gray this way.
 
+### 2.9 Contrast is hierarchy (check it in grayscale)
+- **What:** How far a thing stands out from its background shows how much it matters. Check every screen in grayscale. Things you act on (your position, a followed node, the trail) get the most contrast. Background information (terrain lines, labels) sits in the middle grays. Old things fade. Things of equal weight (you and the dog) get equal brightness, and color is the next step that tells them apart.
+- **Numbers (M7 map, contrast against the map background):** thin lines about 1.5:1 (1.7 in dark), index lines 2.2 (2.4), height labels 2.6 (2.8), trail 3.5 or more with a dark edge in light mode, you and node dots 3.0 or more, an old node at 40% opacity about 1.6. Adjust these numbers rather than eyeballing.
+- **Why:** In a squint or a shaking glance, only the contrast survives. If the map outshouts the dog, the hierarchy is wrong.
+
 ---
 
 ## 3. Interaction rules

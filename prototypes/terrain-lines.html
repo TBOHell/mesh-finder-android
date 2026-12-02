@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terrain lines prototype (M7)</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1f1f1c;--tx2:#6b6a64;--bd:#d8d6cf;--ac:#1D9E75;--pk:#D4537E}
+html[data-theme=dark]{--bg:#121211;--card:#1c1c1a;--tx:#ecebe6;--tx2:#9a988f;--bd:#3a3a35}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif;padding:14px 12px 40px;-webkit-tap-highlight-color:transparent}
+h1{font-size:18px;font-weight:600;margin:0 0 2px}
+.sub{color:var(--tx2);font-size:13px;margin:0 0 12px}
+#phone{margin:0 auto}
+.lbl{font-size:12px;color:var(--tx2);margin:12px 0 4px}
+.tabs{display:flex;gap:4px;background:var(--bd);padding:3px;border-radius:12px}
+.tabs button{flex:1;border:0;background:transparent;color:var(--tx);font:inherit;font-size:14px;padding:10px 4px;border-radius:9px;min-height:44px;transition:transform .08s}
+.tabs button:active{transform:scale(.96)}
+.tabs button.sel{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.25) inset,0 0 0 1px var(--ac);font-weight:600}
+#maps{margin-top:10px}
+#maps.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cv{position:relative;width:100%;border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.one .cv{aspect-ratio:4/5}.grid .cv{aspect-ratio:3/4}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#readout{font-size:13px;color:var(--tx2);margin-top:8px;min-height:40px}
+#readout b{color:var(--tx);font-weight:600}
+.det{position:relative;height:58px;touch-action:none;user-select:none}
+.det .trk{position:absolute;left:22px;right:22px;top:20px;height:4px;border-radius:2px;background:var(--bd)}
+.det .nt{position:absolute;top:14px;width:2px;height:16px;background:var(--tx2);margin-left:-1px}
+.det .nl{position:absolute;top:38px;font-size:12px;color:var(--tx2);transform:translateX(-50%);white-space:nowrap}
+.det .th{position:absolute;top:6px;width:40px;height:32px;margin-left:-20px;border-radius:10px;background:var(--card);border:1.5px solid var(--ac);box-shadow:0 2px 4px rgba(0,0,0,.3);transition:left .16s ease-out,transform .08s}
+.det .th.drag{transition:none;transform:scale(.95)}
+.row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.sw{width:50px;height:30px;border-radius:15px;border:0;background:var(--bd);position:relative;padding:0;transition:background .15s}
+.sw span{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.4);transition:transform .15s}
+.sw[aria-checked=true]{background:var(--ac)}.sw[aria-checked=true] span{transform:translateX(20px)}
+.sw:active span{width:28px}
+.judge{margin:14px 0 0;padding:0 0 0 18px;font-size:13px;color:var(--tx2)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="phone">
+<h1>Terrain lines (M7 prototype)</h1>
+<p class="sub">Made-up Wisconsin-style hills on a 30 m height grid. Heights are fake; the look is what to judge.</p>
+
+<div class="lbl">Line spacing</div>
+<div class="tabs" id="tMode">
+<button data-v="10">10 m</button><button data-v="5" class="sel">5 m</button><button data-v="2">2 m</button><button data-v="ad">Adaptive</button><button data-v="all">All 4</button>
+</div>
+
+<div id="maps" class="one"></div>
+<div id="readout"></div>
+
+<div class="lbl">Map width on screen</div>
+<div class="det" id="zoom"></div>
+
+<div class="lbl">Line color</div>
+<div class="tabs" id="tPal">
+<button data-v="earth" class="sel">Earth</button><button data-v="slate">Slate</button><button data-v="sage">Sage</button>
+</div>
+
+<div style="margin-top:8px">
+<div class="row"><span>Height labels on index lines</span><button class="sw" role="switch" aria-checked="true" data-k="labels"><span></span></button></div>
+<div class="row"><span>Show the coverage edge</span><button class="sw" role="switch" aria-checked="true" data-k="cover"><span></span></button></div>
+<div class="row"><span>Trail above the lines</span><button class="sw" role="switch" aria-checked="true" data-k="above"><span></span></button></div>
+<div class="row"><span>Shake test (phone on the move)</span><button class="sw" role="switch" aria-checked="false" data-k="shake"><span></span></button></div>
+<div class="row"><span>Dark</span><button class="sw" role="switch" aria-checked="false" data-k="dark"><span></span></button></div>
+</div>
+
+<div class="lbl">Phone width (test)</div>
+<div class="tabs" id="tFrame">
+<button data-v="360">360</button><button data-v="390" class="sel">390</button><button data-v="412">412</button>
+</div>
+
+<ol class="judge">
+<li>Which spacing reads calmly on this gentle ground? Does 2 m turn to noise when zoomed out?</li>
+<li>Does Adaptive pick what you would pick at each zoom?</li>
+<li>Are the index labels useful or clutter? Are they readable with the shake test on?</li>
+<li>Is the trail clearly the brightest thing, above and below the lines?</li>
+<li>Light and dark, all three palettes. Which one stays calm next to the node colors?</li>
+</ol>
+</div>
+
+<script>
+var state={mode:'5',zoom:1,pal:'earth',labels:true,cover:true,above:true,shake:false,dark:matchMedia('(prefers-color-scheme: dark)').matches,frame:390};
+(function(){var h=location.hash.slice(1);h.split('&').forEach(function(p){var a=p.split('=');if(a[0]=='mode')state.mode=a[1];if(a[0]=='zoom')state.zoom=+a[1];if(a[0]=='pal')state.pal=a[1];if(a[0]=='dark')state.dark=a[1]=='1';if(a[0]=='frame')state.frame=+a[1];if(a[0]=='above')state.above=a[1]=='1';if(a[0]=='labels')state.labels=a[1]=='1';if(a[0]=='shake')state.shake=a[1]=='1';if(a[0]=='cover')state.cover=a[1]=='1';});})();
+
+var ZOOMS=[3000,1500,800,400],ZL=['3 km','1.5 km','800 m','400 m'];
+var PAL={
+earth:{l:{bg:'#f4f1ea',thin:'rgba(150,118,82,0.55)',idx:'#8a6a46',tx:'#5e4429'},d:{bg:'#1c1a17',thin:'rgba(168,140,103,0.4)',idx:'#a88c67',tx:'#cdb08a'}},
+slate:{l:{bg:'#f1f3f5',thin:'rgba(110,128,146,0.55)',idx:'#66788a',tx:'#46586a'},d:{bg:'#16191c',thin:'rgba(131,151,170,0.4)',idx:'#8397aa',tx:'#a9b9c9'}},
+sage:{l:{bg:'#f1f3ec',thin:'rgba(112,132,90,0.55)',idx:'#70845a',tx:'#52663f'},d:{bg:'#171a14',thin:'rgba(139,163,114,0.4)',idx:'#8ba372',tx:'#aac18f'}}};
+
+function hash(i,j){var h=(Math.imul(i,374761393)+Math.imul(j,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296}
+function sm(t){return t*t*(3-2*t)}
+function vn(x,y){var i=Math.floor(x),j=Math.floor(y),tx=sm(x-i),ty=sm(y-j);
+var a=hash(i,j)*2-1,b=hash(i+1,j)*2-1,c=hash(i,j+1)*2-1,d=hash(i+1,j+1)*2-1;
+return (a+(b-a)*tx)+((c+(d-c)*tx)-(a+(b-a)*tx))*ty}
+function terrain(x,y){return 32*vn(x/1100+3.1,y/1100+7.7)+14*vn(x/450+11,y/450+5)+4*vn(x/180+1,y/180+9)+0.008*x}
+var G=new Map();
+function g(i,j){var k=(i+4096)*8192+(j+4096),v=G.get(k);if(v===undefined){v=263+terrain(i*30,j*30)+(hash(i+99,j-7)-.5)*1.5;G.set(k,v)}return v}
+function cr(a,b,c,d,t){return b+0.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))}
+function H(x,y){var gx=x/30,gy=y/30,i=Math.floor(gx),j=Math.floor(gy),tx=gx-i,ty=gy-j,r=[];
+for(var m=-1;m<=2;m++)r.push(cr(g(i-1,j+m),g(i,j+m),g(i+1,j+m),g(i+2,j+m),tx));
+return cr(r[0],r[1],r[2],r[3],ty)}
+
+var TRAIL=[[-430,400],[-330,330],[-240,250],[-170,200],[-110,120],[-60,40],[10,0],[70,-40],[130,-90]];
+var YOU=[-150,150],DOG=TRAIL[TRAIL.length-1],EDGE=520,CEN=[-10,20];
+var INTS=[2,5,10,20,50];
+
+function r5(v){return Math.round(v/5)*5}
+
+function render(cv,mode){
+var host=cv.parentNode,w=host.clientWidth,h=host.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
+cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+var ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+var P=PAL[state.pal][state.dark?'d':'l'];
+var Wm=ZOOMS[state.zoom],ppm=w/Wm,Hm=h/ppm,x0=CEN[0]-Wm/2,y0=CEN[1]-Hm/2;
+var s=Math.max(4,Wm/160),nx=Math.ceil(Wm/s)+2,ny=Math.ceil(Hm/s)+2;
+var hs=new Float32Array(nx*ny),mn=1e9,mx=-1e9,gsum=0,gn=0;
+for(var j=0;j<ny;j++)for(var i=0;i<nx;i++){var v=H(x0+i*s,y0+j*s);hs[j*nx+i]=v;if(v<mn)mn=v;if(v>mx)mx=v}
+for(j=0;j<ny-1;j++)for(i=0;i<nx-1;i++){var a=hs[j*nx+i],gx=hs[j*nx+i+1]-a,gy=hs[(j+1)*nx+i]-a;gsum+=Math.sqrt(gx*gx+gy*gy)/s;gn++}
+var grad=gsum/gn,interval;
+function spacingPx(iv){return iv/grad*ppm}
+if(mode=='ad'){interval=50;for(var q=0;q<INTS.length;q++){if(spacingPx(INTS[q])>=18){interval=INTS[q];break}}}else interval=+mode;
+var idxEvery=interval*5,sp=spacingPx(interval);
+ctx.fillStyle=P.bg;ctx.fillRect(0,0,w,h);
+var xe=(EDGE-x0)*ppm,hasEdge=state.cover&&xe<w;
+ctx.save();if(hasEdge){ctx.beginPath();ctx.rect(0,0,Math.max(0,xe),h);ctx.clip()}
+var thin=new Path2D(),idx=new Path2D(),labs={},step=s*ppm,nl=0;
+var l0=Math.floor(mn/interval),l1=Math.ceil(mx/interval);
+for(var k=l0;k<=l1;k++){var L=k*interval,isI=(Math.round(L/idxEvery)*idxEvery===L)||(Math.abs(L/idxEvery-Math.round(L/idxEvery))<1e-9),pa=isI?idx:thin,any=false;
+for(j=0;j<ny-1;j++)for(i=0;i<nx-1;i++){
+var v0=hs[j*nx+i],v1=hs[j*nx+i+1],v2=hs[(j+1)*nx+i+1],v3=hs[(j+1)*nx+i];
+var c=(v0>=L?8:0)|(v1>=L?4:0)|(v2>=L?2:0)|(v3>=L?1:0);if(c==0||c==15)continue;any=true;
+var X=i*step,Y=j*step;
+var T=[X+step*(L-v0)/(v1-v0),Y],R=[X+step,Y+step*(L-v1)/(v2-v1)],B=[X+step*(L-v3)/(v2-v3),Y+step],Lf=[X,Y+step*(L-v0)/(v3-v0)];
+var seg=[];
+switch(c){case 1:case 14:seg=[Lf,B];break;case 2:case 13:seg=[B,R];break;case 3:case 12:seg=[Lf,R];break;case 4:case 11:seg=[T,R];break;case 6:case 9:seg=[T,B];break;case 7:case 8:seg=[T,Lf];break;
+case 5:case 10:{var hi=(v0+v1+v2+v3)/4>=L;if((c==5)==hi){seg=[T,Lf,B,R]}else{seg=[T,R,Lf,B]}}}
+for(var m=0;m<seg.length;m+=2){pa.moveTo(seg[m][0],seg[m][1]);pa.lineTo(seg[m+1][0],seg[m+1][1]);
+if(isI){(labs[L]=labs[L]||[]).push([(seg[m][0]+seg[m+1][0])/2,(seg[m][1]+seg[m+1][1])/2])}}}
+if(any)nl++}
+var trailDraw=function(){
+ctx.lineJoin='round';ctx.lineCap='round';
+var p=TRAIL.map(function(t){return [(t[0]-x0)*ppm,(t[1]-y0)*ppm]});
+ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);
+for(var q=0;q<p.length-1;q++){var a=p[Math.max(0,q-1)],b=p[q],c2=p[q+1],d=p[Math.min(p.length-1,q+2)];
+ctx.bezierCurveTo(b[0]+(c2[0]-a[0])/6,b[1]+(c2[1]-a[1])/6,c2[0]-(d[0]-b[0])/6,c2[1]-(d[1]-b[1])/6,c2[0],c2[1])}
+ctx.strokeStyle=P.bg;ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#D4537E';ctx.lineWidth=3;ctx.stroke()};
+if(!state.above)trailDraw();
+ctx.lineWidth=0.8;ctx.strokeStyle=P.thin;ctx.stroke(thin);
+ctx.lineWidth=1.7;ctx.strokeStyle=P.idx;ctx.stroke(idx);
+if(state.labels&&sp>=8){var anchors=[[.25,.3],[.7,.25],[.3,.75],[.75,.7],[.5,.5],[.15,.55],[.85,.45]],placed=[],ai=0;
+ctx.font='600 11px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+Object.keys(labs).sort(function(a,b){return a-b}).forEach(function(L){var an=anchors[ai++%anchors.length],ax=an[0]*(hasEdge?Math.min(w,xe):w),ay=an[1]*h,best=null,bd=1e9;
+labs[L].forEach(function(m){var d=Math.hypot(m[0]-ax,m[1]-ay);if(d<bd&&m[0]>22&&m[0]<(hasEdge?xe:w)-22&&m[1]>16&&m[1]<h-16&&!(m[0]<120&&m[1]<38)&&!(m[0]<80&&m[1]>h-34)){bd=d;best=m}});
+if(!best||bd>110)return;for(var q=0;q<placed.length;q++)if(Math.hypot(placed[q][0]-best[0],placed[q][1]-best[1])<56)return;
+placed.push(best);var t=String(Math.round(L));ctx.lineWidth=4;ctx.strokeStyle=P.bg;ctx.strokeText(t,best[0],best[1]);ctx.fillStyle=P.tx;ctx.fillText(t,best[0],best[1])})}
+ctx.restore();
+if(hasEdge){var ex=Math.max(0,xe);ctx.save();ctx.beginPath();ctx.rect(ex,0,w-ex,h);ctx.clip();
+ctx.fillStyle=state.dark?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.05)';ctx.fillRect(ex,0,w-ex,h);
+ctx.strokeStyle=state.dark?'rgba(255,255,255,0.18)':'rgba(0,0,0,0.18)';ctx.lineWidth=1;ctx.beginPath();
+for(var hx=ex-h;hx<w;hx+=9){ctx.moveTo(hx,h);ctx.lineTo(hx+h,0)}ctx.stroke();ctx.restore();
+ctx.strokeStyle=P.idx;ctx.setLineDash([5,4]);ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(ex,0);ctx.lineTo(ex,h);ctx.stroke();ctx.setLineDash([]);
+if(w-ex>84){ctx.font='12px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle=P.tx;ctx.fillText('no terrain data',ex+(w-ex)/2,h/2)}}
+if(state.above)trailDraw();
+function chip(text,x,y,right){ctx.font='600 12px system-ui,sans-serif';var tw=ctx.measureText(text).width+14,bx=right?x-tw:x;ctx.fillStyle=state.dark?'rgba(28,28,26,0.9)':'rgba(255,255,255,0.9)';
+ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,y-11,tw,22,6):ctx.rect(bx,y-11,tw,22);ctx.fill();ctx.fillStyle=P.tx;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(text,bx+7,y)}
+var hy=r5(H(YOU[0],YOU[1])),hd=r5(H(DOG[0],DOG[1])),rel=hd-hy;
+var dp=[(DOG[0]-x0)*ppm,(DOG[1]-y0)*ppm],yp=[(YOU[0]-x0)*ppm,(YOU[1]-y0)*ppm];
+function dot(p,col,r){ctx.beginPath();ctx.arc(p[0],p[1],r+3,0,7);ctx.fillStyle=P.bg;ctx.fill();ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.fillStyle=col;ctx.fill()}
+if(yp[0]>0&&yp[0]<w&&yp[1]>0&&yp[1]<h){dot(yp,'#1D9E75',7);if(w>300)chip('You about '+hy+' m',Math.min(yp[0]+12,w-8-100),yp[1]+22,false)}
+if(dp[0]>0&&dp[0]<w&&dp[1]>0&&dp[1]<h){dot(dp,'#D4537E',8);if(w>300)chip('Dog about '+(rel>0?'+':'')+(rel==0?'level':rel+' m'),Math.min(dp[0]+12,w-8-112),dp[1]-20,false)}
+var nice=[50,100,200,500,1000],sb=50;nice.forEach(function(n){if(n*ppm<=110)sb=n});
+ctx.strokeStyle=P.idx;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(10,h-14);ctx.lineTo(10+sb*ppm,h-14);ctx.stroke();
+ctx.font='11px system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillStyle=P.tx;ctx.strokeStyle=P.bg;ctx.lineWidth=3;
+var st=sb>=1000?'1 km':sb+' m';ctx.strokeText(st,10,h-18);ctx.fillText(st,10,h-18);
+var title=(mode=='ad'?'Adaptive: ':'')+interval+' m lines';ctx.font='600 12px system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
+var tw2=ctx.measureText(title).width+14;ctx.fillStyle=state.dark?'rgba(28,28,26,0.9)':'rgba(255,255,255,0.9)';ctx.fillRect(8,8,tw2,22);ctx.fillStyle=P.tx;ctx.fillText(title,15,13);
+return {interval:interval,sp:sp,nl:nl,idx:idxEvery,rel:rel,hy:hy,mode:mode}}
+
+var cvs=[];
+function build(){var host=document.getElementById('maps');host.innerHTML='';cvs=[];
+var list=state.mode=='all'?['10','5','2','ad']:[state.mode];host.className=list.length>1?'grid':'one';
+list.forEach(function(m){var d=document.createElement('div');d.className='cv';var c=document.createElement('canvas');d.appendChild(c);host.appendChild(d);cvs.push([c,m])});
+draw()}
+function verdict(sp){return sp<10?'too busy':sp<18?'busy':sp<=70?'calm':'sparse'}
+function draw(){document.documentElement.setAttribute('data-theme',state.dark?'dark':'light');
+document.getElementById('phone').style.width='min(100%,'+state.frame+'px)';
+var infos=cvs.map(function(p){return render(p[0],p[1])}),ro=document.getElementById('readout');
+if(infos.length==1){var f=infos[0];ro.innerHTML='<b>Lines every '+f.interval+' m</b>, index every '+f.idx+' m. About <b>'+Math.round(f.sp)+' px</b> between lines on screen: '+verdict(f.sp)+'. Dog about '+(f.rel>0?'+':'')+(f.rel==0?'level':f.rel+' m')+' from you (rounded to 5 m).'}
+else ro.innerHTML=infos.map(function(f){return '<b>'+(f.mode=='ad'?'Adaptive ('+f.interval+' m)':f.interval+' m')+'</b>: '+Math.round(f.sp)+' px, '+verdict(f.sp)}).join(' &middot; ')}
+
+function seg(id,key){var el=document.getElementById(id);el.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;state[key]=key=='frame'?+b.dataset.v:b.dataset.v;
+[].forEach.call(el.children,function(x){x.className=x===b?'sel':''});if(key=='mode')build();else draw()})}
+seg('tMode','mode');seg('tPal','pal');seg('tFrame','frame');
+function syncTabs(){[['tMode','mode'],['tPal','pal'],['tFrame','frame']].forEach(function(p){[].forEach.call(document.getElementById(p[0]).children,function(b){b.className=String(state[p[1]])==b.dataset.v?'sel':''})})}
+document.querySelectorAll('.sw').forEach(function(b){b.setAttribute('aria-checked',state[b.dataset.k]);b.addEventListener('click',function(){var k=b.dataset.k;state[k]=!state[k];b.setAttribute('aria-checked',state[k]);if(k=='shake')shake();else draw()})});
+
+var zel=document.getElementById('zoom'),PAD=22,zth;
+function zx(i){return PAD+i/3*(zel.clientWidth-2*PAD)}
+function zbuild(){zel.innerHTML='<div class="trk"></div>';ZL.forEach(function(t,i){var n=document.createElement('div');n.className='nt';n.style.left=zx(i)+'px';zel.appendChild(n);var l=document.createElement('div');l.className='nl';l.style.left=zx(i)+'px';l.textContent=t;l.onclick=function(){setZ(i)};zel.appendChild(l)});
+zth=document.createElement('div');zth.className='th';zth.style.left=zx(state.zoom)+'px';zel.appendChild(zth);
+var drag=false;
+zth.addEventListener('pointerdown',function(e){drag=true;zth.setPointerCapture(e.pointerId);zth.className='th drag'});
+zth.addEventListener('pointermove',function(e){if(!drag)return;var r=zel.getBoundingClientRect(),x=Math.max(PAD,Math.min(zel.clientWidth-PAD,e.clientX-r.left));zth.style.left=x+'px';var i=Math.round((x-PAD)/(zel.clientWidth-2*PAD)*3);if(i!=state.zoom){state.zoom=i;draw()}});
+function up(){if(!drag)return;drag=false;zth.className='th';zth.style.left=zx(state.zoom)+'px'}
+zth.addEventListener('pointerup',up);zth.addEventListener('pointercancel',up)}
+function setZ(i){state.zoom=i;zth.style.left=zx(i)+'px';draw()}
+
+var sh=false;
+function shake(){if(!state.shake||sh)return;sh=true;var m=document.getElementById('maps');(function f(){if(!state.shake){m.style.transform='';sh=false;return}
+m.style.transform='translate('+((Math.random()-.5)*5).toFixed(1)+'px,'+((Math.random()-.5)*5).toFixed(1)+'px)';setTimeout(function(){requestAnimationFrame(f)},45)})()}
+window.addEventListener('resize',function(){zbuild();draw()});
+syncTabs();zbuild();build();if(state.shake)shake();
+</script>
+</body>
+</html>

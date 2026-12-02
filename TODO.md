@@ -177,7 +177,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] QR: Show (pick channels, standard Meshtastic link) and Scan (camera plus paste); Add by default, Replace all needs the key. Check BarcodeDetector in the Pixel 8a WebView first.
   - [ ] Hunting lock: key greyed with "Finish the search first"; recovery plate still allowed.
   - [ ] Run the M6 acceptance tests (in the spec).
-- [ ] M7 design studio first (2026-12-02): prototype the topo lines (spacing options on gentle ground, index lines, calm colors, trail over the lines, light and dark) before the Deck builds. Deck: do not start M7 until this is ticked.
+- [ ] M7 design studio first (2026-12-02): prototype built (`prototypes/terrain-lines.html`); waiting on the owner to try it and pick spacing, color and label rules. Original note: prototype the topo lines (spacing options on gentle ground, index lines, calm colors, trail over the lines, light and dark) before the Deck builds. Deck: do not start M7 until this is ticked.
 - [ ] M7: offline terrain. Spec: `docs/milestone-7.md` (defined 2026-12-01). Build 7th, last.
   - [ ] Build the Wisconsin region pack (30 m heights) and report its real size to the owner before integrating.
   - [ ] Topo lines in the map view (adaptive interval, index lines, a few labels), coverage edge hatched "no terrain data".

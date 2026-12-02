@@ -95,6 +95,7 @@ public class TrackingPlugin extends Plugin {
         l.title = call.getString("title", "Mesh Finder");
         l.text = call.getString("text", "");
         l.leash = call.getString("leash", "");
+        l.fastTag = call.getString("fastTag", "");
         Double f = call.getDouble("frac");
         l.frac = f != null ? f.floatValue() : -1f;
         try { l.color = android.graphics.Color.parseColor(call.getString("color", "#3B82F6")); } catch (IllegalArgumentException e) { /* keep default */ }

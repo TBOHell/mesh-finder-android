@@ -212,6 +212,8 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .slide:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .calm{display:flex;flex-direction:column;align-items:center;gap:8px}
 .calmtxt{font-size:15px;text-align:center;color:var(--ink)}
+.settling .calmtxt::before{content:'';display:inline-block;width:11px;height:11px;margin-right:8px;border-radius:50%;border:2px solid var(--accent);border-right-color:transparent;vertical-align:-1px;animation:adspin 1s linear infinite}   /* a tag settling back to Calm */
+@media (prefers-reduced-motion:reduce){.settling .calmtxt::before{animation:none}}
 .calmtag{display:inline-block;font-size:12px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-right:8px}
 .undo{position:relative;overflow:hidden;flex:none;font-size:14px;font-weight:600;min-height:40px;padding:0 18px;border-radius:99px}
 .undo .drain{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--accent);transform-origin:left}
@@ -1000,6 +1002,10 @@ async function setTagSpeed(num, speed) {
    it back; until then it is retried every 30 s while the app runs and the radio is connected (Last spot: it waits).
    tk.speed is what the tag confirmed (the breathing shows that), tk.want is what it should be. Friends' nodes: never. ---- */
 const SPEED_RETRY_MS = 30000;
+/* M3 part 5, the way back to Calm: a tracker you let go of that has not confirmed Calm yet. Shown on the calm line and in
+   the notification (which stays up for it), so a fast tag is never out of sight. */
+const pendingCalm = () => [...state.trackers.values()].filter(t => !t.demo && !t.broken && t.want === 'calm' && t.speed === 'hunt');
+const fastTagName = () => { const t = [...state.trackers.values()].find(t => !t.demo && !t.broken && (t.speed === 'hunt' || t.want === 'hunt')); return t ? nodeName(getNode(t.num)) : ''; };
 const speedSync = { busy: false, nextTry: 0 };
 function wantSpeeds() {
   let any = false;
@@ -1475,7 +1481,33 @@ function drawFound() {
       bars, el('b', { text: d.name }), el('small', { text: Number.isFinite(d.rssi) ? d.rssi + ' dBm' : '' }))));
   }
 }
-function pickFound(d) { stopLooking(); link.use(d); useRadio(); }
+function pickFound(d) { stopLooking(); try { localStorage.setItem(LAST_RADIO_KEY, JSON.stringify({ deviceId: d.deviceId, name: d.name || '' })); } catch (e) {} link.use(d); useRadio(); }
+/* Reconnect at start (owner, 2026-12-01): every time the app starts, connect to the last radio you picked yourself.
+   Safeguards: only that saved radio; the status says so and the button turns into Cancel; at most 3 tries, then it stops
+   and says so plainly; never during the Demo or after you have started something yourself. A tag waiting for Calm gets it
+   as soon as the link is up (two speeds). */
+const LAST_RADIO_KEY = 'meshfinder.lastRadio', START_TRIES = 3;
+async function reconnectAtStart() {
+  if (!isApp() || state.mode !== 'off') return;
+  let d = null; try { d = JSON.parse(localStorage.getItem(LAST_RADIO_KEY) || 'null'); } catch (e) {}
+  if (!d || !d.deviceId) return;
+  const name = d.name || 'your radio';
+  try { await link.prepare(); } catch (e) { log('Not reconnecting to ' + name + ': ' + e.message); return; }
+  for (let i = 1; i <= START_TRIES; i++) {
+    if (state.mode !== 'off') return;   /* you connected, picked Demo, or cancelled meanwhile */
+    log('Reconnecting to ' + name + (i > 1 ? ' (try ' + i + ' of ' + START_TRIES + ')' : '') + (pendingCalm().length ? ' to set ' + nodeName(getNode(pendingCalm()[0].num)) + ' back to Calm' : ''));
+    setStatus('Reconnecting to ' + name + '\u2026', 'wait');
+    link.use(d); ble.wantDisconnect = false; ble.ready = false; state.mode = 'radio'; updateButtons();
+    try { await openGatt(); keepAwake(); updateButtons(); return; }
+    catch (e) {
+      if (ble.wantDisconnect) { setStatus('Not connected'); return; }   /* Cancel */
+      state.mode = 'off'; ble.ready = false; updateButtons(); try { link.close(); } catch (x) {}
+      if (i < START_TRIES) await sleep(5000);
+    }
+  }
+  setStatus('Not connected'); log('Could not reach ' + name + '. Tap Connect radio.');
+}
+setTimeout(() => { try { reconnectAtStart(); } catch (e) {} }, 1500);
 async function useRadio() {
   ble.wantDisconnect = false; ble.ready = false;
   state.mode = 'radio'; updateButtons();
@@ -1608,11 +1640,13 @@ const pocket = { on: false, svc: false, name: '', note: '', noteKey: '', noteT: 
 const isApp = () => !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 function syncTracking() {
   if (!isApp()) return;
-  const t = state.target != null ? state.nodes.get(state.target) : null, name = t ? nodeName(t) : '';
-  if (t && (!pocket.svc || name !== pocket.name)) {
+  const t = state.target != null ? state.nodes.get(state.target) : null, pc = !t && pendingCalm()[0];
+  const name = t ? nodeName(t) : pc ? 'calm:' + pc.num : '';
+  if ((t || pc) && (!pocket.svc || name !== pocket.name)) {
     pocket.svc = true; pocket.name = name; pocket.note = ''; pocket.noteKey = '';
-    Capacitor.nativePromise('Tracking', 'start', { text: 'Following ' + name }).catch(e => { pocket.svc = false; log('Tracking service: ' + e.message); });
-  } else if (!t && pocket.svc) {
+    const text = t ? 'Following ' + nodeName(t) : 'Setting ' + nodeName(getNode(pc.num)) + ' back to Calm';
+    Capacitor.nativePromise('Tracking', 'start', { text }).catch(e => { pocket.svc = false; log('Tracking service: ' + e.message); });
+  } else if (!t && !pc && pocket.svc) {
     pocket.svc = false; pocket.name = '';
     Capacitor.nativePromise('Tracking', 'stop', {}).catch(() => {});
   }
@@ -1622,7 +1656,12 @@ function syncTracking() {
 const noteName = n => { const c = [...n]; return c.length > 18 ? c.slice(0, 17).join('').trimEnd() + '\u2026' : n; };   /* keeps the distance on the line */
 function noteLook() {
   const t = state.target != null ? state.nodes.get(state.target) : null;
-  if (!t) return null;
+  if (!t) {
+    const pc = pendingCalm()[0]; if (!pc) return null;
+    const n = getNode(pc.num), live = radioLive();
+    return { title: 'Setting ' + noteName(nodeName(n)) + ' back to Calm', text: live ? 'Waiting for the tag to confirm' : 'Waiting for your radio',
+      leash: '', frac: -1, color: nodeColor(n), hollow: false, faded: false, fastTag: nodeName(n), key: ['calm', pc.num, live].join('|') };
+  }
   const center = state.me, nowMs = Date.now();   /* only from your own phone: "0 ft" from another node would mislead */
   const lost = ble.lost || (state.mode === 'radio' && !ble.ready && ble.retries > 0);
   const quiet = !!t.heard && nowMs - t.heard >= SILENT_MS;
@@ -1633,12 +1672,12 @@ function noteLook() {
   if (ls) return {   /* Last spot: a memory, no leash */
     title: 'Following ' + noteName(nodeName(t)) + (hasD ? ' \u00b7 ' + MF.fmtDist(d) + ' ' + MF.cardinal(MF.bearing(center, t)) : ''),
     text: hasD && d <= LAST_SPOT_ARRIVE_M ? 'At the last spot - no radio' : 'Last spot - no radio', leash: '', frac: -1,
-    color: nodeColor(t), hollow: true, faded: false, key: ['last', hasD && d <= LAST_SPOT_ARRIVE_M, nodeName(t), nodeColor(t)].join('|') };
+    color: nodeColor(t), hollow: true, faded: false, fastTag: fastTagName(), key: ['last', hasD && d <= LAST_SPOT_ARRIVE_M, nodeName(t), nodeColor(t)].join('|') };
   return {
     title: 'Following ' + noteName(nodeName(t)) + (hasD ? ' \u00b7 ' + MF.fmtDist(d) + ' ' + MF.cardinal(MF.bearing(center, t)) : ''),
     text: lost ? (ble.lost ? 'Radio lost' : 'Radio lost - reconnecting') : past ? 'past leash by ' + MF.fmtDist(d - leash) : heard,   /* short: it sits in the header when expanded */
     leash: leash ? MF.fmtDist(leash) : '', frac: leash && hasD ? Math.round(Math.min(1, d / leash) * 100) / 100 : -1,
-    color: nodeColor(t), hollow: !!(lost || quiet), faded: quiet,
+    color: nodeColor(t), hollow: !!(lost || quiet), faded: quiet, fastTag: fastTagName(),
     key: [lost, ble.lost, quiet, past, leash, hasD, nodeName(t), nodeColor(t)].join('|')   /* a change here is posted at once */
   };
 }
@@ -2521,7 +2560,9 @@ function renderFollowBox(t, now) {
     const list = [...state.nodes.values()].filter(n => n.num !== state.myNum && (!g || g.members.has(n.num)));
     const withPos = list.filter(n => hasPos(n) && state.me).sort((a, b) => MF.distance(state.me, a) - MF.distance(state.me, b));
     const near = withPos[0];
-    $('calmText').textContent = !list.length ? 'Tap a node to follow it' :
+    const pc = pendingCalm()[0];
+    $('calmBox').classList.toggle('settling', !!pc);
+    $('calmText').textContent = pc ? 'Setting ' + nodeName(getNode(pc.num)) + ' back to Calm' + (radioLive() ? '\u2026' : ' (waiting for your radio)') : !list.length ? 'Tap a node to follow it' :
       list.length + (list.length === 1 ? ' node' : ' nodes') + (near ? ' · nearest ' + nodeName(near) + ' ' + MF.fmtDist(MF.distance(state.me, near)) + ' ' + MF.cardinal(MF.bearing(state.me, near)) : '');
     const u = $('undoBtn'), showUndo = calm.last != null && now < calm.until && state.nodes.has(calm.last);
     if (showUndo && u.hidden) { u.hidden = false; u.classList.remove('go'); void u.offsetWidth; u.classList.add('go'); }

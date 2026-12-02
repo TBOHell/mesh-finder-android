@@ -74,7 +74,7 @@ public class TrackingService extends Service {
 
     /** One snapshot of the notification. frac < 0 means no bar (no leash set, or no position yet). */
     static final class Look {
-        String title = "Mesh Finder", text = "Tracking", leash = "";
+        String title = "Mesh Finder", text = "Tracking", leash = "", fastTag = "";
         float frac = -1;
         int color = 0xFF3B82F6;
         boolean hollow = false, faded = false;
@@ -182,10 +182,13 @@ public class TrackingService extends Service {
     private void stopAsClosed() {
         running = null;
         ensureChannel(this);
+        // M3: if one of your trackers may still be in Hunt, say so: a fast tag must never be out of sight
+        String fast = look.fastTag, body = "App was closed. Tap to open Mesh Finder." + (fast == null || fast.isEmpty() ? "" : "\n" + fast + "\u2019s tag may still be fast - open Mesh Finder to reset.");
         Notification n = new NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setContentTitle("Tracking stopped")
-            .setContentText("App was closed. Tap to open Mesh Finder.")
+            .setContentText(body)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(openApp())
             .setAutoCancel(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

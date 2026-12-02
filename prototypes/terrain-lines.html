@@ -35,7 +35,7 @@ h1{font-size:18px;font-weight:600;margin:0 0 2px}
 .sw span{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.4);transition:transform .15s}
 .sw[aria-checked=true]{background:var(--ac)}.sw[aria-checked=true] span{transform:translateX(20px)}
 .sw:active span{width:28px}
-.judge{margin:14px 0 0;padding:0 0 0 18px;font-size:13px;color:var(--tx2)}
+.cr{display:grid;grid-template-columns:26px 1fr 70px;gap:8px;align-items:center;font-size:13px;padding:4px 0}.cr i{width:26px;height:18px;border-radius:4px;border:1px solid var(--bd)}.cr u{display:block;height:8px;border-radius:4px;background:var(--ac);text-decoration:none}.cr b{text-align:right;font-weight:600}.cr small{display:block;color:var(--tx2);font-size:12px}.judge{margin:14px 0 0;padding:0 0 0 18px;font-size:13px;color:var(--tx2)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -57,7 +57,7 @@ h1{font-size:18px;font-weight:600;margin:0 0 2px}
 
 <div class="lbl">Line color</div>
 <div class="tabs" id="tPal">
-<button data-v="earth" class="sel">Earth</button><button data-v="slate">Slate</button><button data-v="sage">Sage</button>
+<button data-v="earth" class="sel">Earth (warm)</button><button data-v="stone">Stone (neutral)</button><button data-v="slate">Slate (cool)</button>
 </div>
 
 <div style="margin-top:8px">
@@ -65,9 +65,13 @@ h1{font-size:18px;font-weight:600;margin:0 0 2px}
 <div class="row"><span>Show the coverage edge</span><button class="sw" role="switch" aria-checked="true" data-k="cover"><span></span></button></div>
 <div class="row"><span>Trail above the lines</span><button class="sw" role="switch" aria-checked="true" data-k="above"><span></span></button></div>
 <div class="row"><span>Shake test (phone on the move)</span><button class="sw" role="switch" aria-checked="false" data-k="shake"><span></span></button></div>
+<div class="row"><span>Grayscale test</span><button class="sw" role="switch" aria-checked="false" data-k="gray"><span></span></button></div>
+<div class="row"><span>Squint test (blur)</span><button class="sw" role="switch" aria-checked="false" data-k="squint"><span></span></button></div>
 <div class="row"><span>Dark</span><button class="sw" role="switch" aria-checked="false" data-k="dark"><span></span></button></div>
 </div>
 
+<div class="lbl">Contrast check (nominal, against the map background)</div>
+<div id="cc"></div>
 <div class="lbl">Phone width (test)</div>
 <div class="tabs" id="tFrame">
 <button data-v="360">360</button><button data-v="390" class="sel">390</button><button data-v="412">412</button>
@@ -83,14 +87,14 @@ h1{font-size:18px;font-weight:600;margin:0 0 2px}
 </div>
 
 <script>
-var state={mode:'5',zoom:1,pal:'earth',labels:true,cover:true,above:true,shake:false,dark:matchMedia('(prefers-color-scheme: dark)').matches,frame:390};
-(function(){var h=location.hash.slice(1);h.split('&').forEach(function(p){var a=p.split('=');if(a[0]=='mode')state.mode=a[1];if(a[0]=='zoom')state.zoom=+a[1];if(a[0]=='pal')state.pal=a[1];if(a[0]=='dark')state.dark=a[1]=='1';if(a[0]=='frame')state.frame=+a[1];if(a[0]=='above')state.above=a[1]=='1';if(a[0]=='labels')state.labels=a[1]=='1';if(a[0]=='shake')state.shake=a[1]=='1';if(a[0]=='cover')state.cover=a[1]=='1';});})();
+var state={mode:'5',zoom:1,pal:'earth',labels:true,cover:true,above:true,shake:false,gray:false,squint:false,dark:matchMedia('(prefers-color-scheme: dark)').matches,frame:390};
+(function(){var h=location.hash.slice(1);h.split('&').forEach(function(p){var a=p.split('=');if(a[0]=='mode')state.mode=a[1];if(a[0]=='zoom')state.zoom=+a[1];if(a[0]=='pal')state.pal=a[1];if(a[0]=='dark')state.dark=a[1]=='1';if(a[0]=='frame')state.frame=+a[1];if(a[0]=='above')state.above=a[1]=='1';if(a[0]=='labels')state.labels=a[1]=='1';if(a[0]=='shake')state.shake=a[1]=='1';if(a[0]=='gray')state.gray=a[1]=='1';if(a[0]=='squint')state.squint=a[1]=='1';if(a[0]=='cover')state.cover=a[1]=='1';});})();
 
 var ZOOMS=[3000,1500,800,400],ZL=['3 km','1.5 km','800 m','400 m'];
 var PAL={
-earth:{l:{bg:'#f4f1ea',thin:'rgba(150,118,82,0.55)',idx:'#8a6a46',tx:'#5e4429'},d:{bg:'#1c1a17',thin:'rgba(168,140,103,0.4)',idx:'#a88c67',tx:'#cdb08a'}},
-slate:{l:{bg:'#f1f3f5',thin:'rgba(110,128,146,0.55)',idx:'#66788a',tx:'#46586a'},d:{bg:'#16191c',thin:'rgba(131,151,170,0.4)',idx:'#8397aa',tx:'#a9b9c9'}},
-sage:{l:{bg:'#f1f3ec',thin:'rgba(112,132,90,0.55)',idx:'#70845a',tx:'#52663f'},d:{bg:'#171a14',thin:'rgba(139,163,114,0.4)',idx:'#8ba372',tx:'#aac18f'}}};
+earth:{l:{bg:'#f4f1ea',thin:'#d2c5b5',idx:'#b6a18a',tx:'#ab9378'},d:{bg:'#1c1a17',thin:'#484035',idx:'#615546',tx:'#6c5f4e'}},
+stone:{l:{bg:'#f2f2f1',thin:'#c8c8c7',idx:'#a5a5a4',tx:'#979797'},d:{bg:'#181818',thin:'#404040',idx:'#555555',tx:'#5f5f5f'}},
+slate:{l:{bg:'#f1f3f5',thin:'#bdcad7',idx:'#92a8bf',tx:'#819bb5'},d:{bg:'#16191c',thin:'#38414a',idx:'#4b5764',tx:'#54616f'}}};
 
 function hash(i,j){var h=(Math.imul(i,374761393)+Math.imul(j,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296}
 function sm(t){return t*t*(3-2*t)}
@@ -123,7 +127,7 @@ for(var j=0;j<ny;j++)for(var i=0;i<nx;i++){var v=H(x0+i*s,y0+j*s);hs[j*nx+i]=v;i
 for(j=0;j<ny-1;j++)for(i=0;i<nx-1;i++){var a=hs[j*nx+i],gx=hs[j*nx+i+1]-a,gy=hs[(j+1)*nx+i]-a;gsum+=Math.sqrt(gx*gx+gy*gy)/s;gn++}
 var grad=gsum/gn,interval;
 function spacingPx(iv){return iv/grad*ppm}
-if(mode=='ad'){interval=50;for(var q=0;q<INTS.length;q++){if(spacingPx(INTS[q])>=18){interval=INTS[q];break}}}else interval=+mode;
+if(mode=='ad'){interval=50;for(var q=0;q<INTS.length;q++){if(spacingPx(INTS[q])>=12){interval=INTS[q];break}}}else interval=+mode;
 var idxEvery=interval*5,sp=spacingPx(interval);
 ctx.fillStyle=P.bg;ctx.fillRect(0,0,w,h);
 var xe=(EDGE-x0)*ppm,hasEdge=state.cover&&xe<w;
@@ -148,7 +152,7 @@ var p=TRAIL.map(function(t){return [(t[0]-x0)*ppm,(t[1]-y0)*ppm]});
 ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);
 for(var q=0;q<p.length-1;q++){var a=p[Math.max(0,q-1)],b=p[q],c2=p[q+1],d=p[Math.min(p.length-1,q+2)];
 ctx.bezierCurveTo(b[0]+(c2[0]-a[0])/6,b[1]+(c2[1]-a[1])/6,c2[0]-(d[0]-b[0])/6,c2[1]-(d[1]-b[1])/6,c2[0],c2[1])}
-ctx.strokeStyle=P.bg;ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#D4537E';ctx.lineWidth=3;ctx.stroke()};
+ctx.strokeStyle=P.bg;ctx.lineWidth=8;ctx.stroke();if(!state.dark){ctx.strokeStyle='#6e1d38';ctx.lineWidth=5.5;ctx.stroke()}ctx.strokeStyle='#D4537E';ctx.lineWidth=3.2;ctx.stroke()};
 if(!state.above)trailDraw();
 ctx.lineWidth=0.8;ctx.strokeStyle=P.thin;ctx.stroke(thin);
 ctx.lineWidth=1.7;ctx.strokeStyle=P.idx;ctx.stroke(idx);
@@ -167,10 +171,11 @@ ctx.strokeStyle=P.idx;ctx.setLineDash([5,4]);ctx.lineWidth=1.2;ctx.beginPath();c
 if(w-ex>84){ctx.font='12px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle=P.tx;ctx.fillText('no terrain data',ex+(w-ex)/2,h/2)}}
 if(state.above)trailDraw();
 function chip(text,x,y,right){ctx.font='600 12px system-ui,sans-serif';var tw=ctx.measureText(text).width+14,bx=right?x-tw:x;ctx.fillStyle=state.dark?'rgba(28,28,26,0.9)':'rgba(255,255,255,0.9)';
-ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,y-11,tw,22,6):ctx.rect(bx,y-11,tw,22);ctx.fill();ctx.fillStyle=P.tx;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(text,bx+7,y)}
+ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,y-11,tw,22,6):ctx.rect(bx,y-11,tw,22);ctx.fill();ctx.fillStyle=state.dark?'#ecebe6':'#1f1f1c';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(text,bx+7,y)}
 var hy=r5(H(YOU[0],YOU[1])),hd=r5(H(DOG[0],DOG[1])),rel=hd-hy;
 var dp=[(DOG[0]-x0)*ppm,(DOG[1]-y0)*ppm],yp=[(YOU[0]-x0)*ppm,(YOU[1]-y0)*ppm];
-function dot(p,col,r){ctx.beginPath();ctx.arc(p[0],p[1],r+3,0,7);ctx.fillStyle=P.bg;ctx.fill();ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.fillStyle=col;ctx.fill()}
+function dot(p,col,r,al){ctx.globalAlpha=1;ctx.beginPath();ctx.arc(p[0],p[1],r+3,0,7);ctx.fillStyle=P.bg;ctx.fill();if(!state.dark&&al===undefined){ctx.beginPath();ctx.arc(p[0],p[1],r+1.5,0,7);ctx.fillStyle=col=='#D4537E'?'#6e1d38':'#0b4a38';ctx.fill()}ctx.globalAlpha=al===undefined?1:al;ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=1}
+var op=[(-250-x0)*ppm,(-150-y0)*ppm];if(op[0]>0&&op[0]<w&&op[1]>0&&op[1]<h)dot(op,'#D4537E',7,0.4);
 if(yp[0]>0&&yp[0]<w&&yp[1]>0&&yp[1]<h){dot(yp,'#1D9E75',7);if(w>300)chip('You about '+hy+' m',Math.min(yp[0]+12,w-8-100),yp[1]+22,false)}
 if(dp[0]>0&&dp[0]<w&&dp[1]>0&&dp[1]<h){dot(dp,'#D4537E',8);if(w>300)chip('Dog about '+(rel>0?'+':'')+(rel==0?'level':rel+' m'),Math.min(dp[0]+12,w-8-112),dp[1]-20,false)}
 var nice=[50,100,200,500,1000],sb=50;nice.forEach(function(n){if(n*ppm<=110)sb=n});
@@ -181,6 +186,15 @@ var title=(mode=='ad'?'Adaptive: ':'')+interval+' m lines';ctx.font='600 12px sy
 var tw2=ctx.measureText(title).width+14;ctx.fillStyle=state.dark?'rgba(28,28,26,0.9)':'rgba(255,255,255,0.9)';ctx.fillRect(8,8,tw2,22);ctx.fillStyle=P.tx;ctx.fillText(title,15,13);
 return {interval:interval,sp:sp,nl:nl,idx:idxEvery,rel:rel,hy:hy,mode:mode}}
 
+
+function pc(c){var m=c.match(/rgba?\(([^)]+)\)/);if(m){var a=m[1].split(',').map(Number);return [a[0],a[1],a[2],a.length>3?a[3]:1]}var h=parseInt(c.slice(1),16);return [h>>16,(h>>8)&255,h&255,1]}
+function lin(v){v/=255;return v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4)}
+function lum(c,bg){var a=pc(c),b=pc(bg),r=[0,1,2].map(function(i){return a[i]*a[3]+b[i]*(1-a[3])});return 0.2126*lin(r[0])+0.7152*lin(r[1])+0.0722*lin(r[2])}
+function gv(L){var v=L<=0.0031308?12.92*L:1.055*Math.pow(L,1/2.4)-0.055;return Math.round(255*v)}
+function cc(){var P=PAL[state.pal][state.dark?'d':'l'],bg=P.bg,Lb=lum(bg,bg);
+var rows=[['Trail','#D4537E','focus'],['You','#1D9E75','focus'],['Old node (40%)','rgba(212,83,126,0.4)','fade'],['Height labels',P.tx,'info'],['Index lines',P.idx,'info'],['Thin lines',P.thin,'info']];
+document.getElementById('cc').innerHTML=rows.map(function(r){var L=lum(r[1],bg),ra=(Math.max(L,Lb)+0.05)/(Math.min(L,Lb)+0.05),g=gv(L);
+return '<div class="cr"><i style="background:rgb('+g+','+g+','+g+')"></i><div><u style="width:'+Math.min(100,ra/6*100)+'%"></u><small>'+r[0]+' ('+r[2]+')</small></div><b>'+ra.toFixed(1)+' : 1</b></div>'}).join('')+'<div class="cr"><i style="background:rgb('+gv(Lb)+','+gv(Lb)+','+gv(Lb)+')"></i><div><small>Map background</small></div><b></b></div>'}
 var cvs=[];
 function build(){var host=document.getElementById('maps');host.innerHTML='';cvs=[];
 var list=state.mode=='all'?['10','5','2','ad']:[state.mode];host.className=list.length>1?'grid':'one';
@@ -189,6 +203,7 @@ draw()}
 function verdict(sp){return sp<10?'too busy':sp<18?'busy':sp<=70?'calm':'sparse'}
 function draw(){document.documentElement.setAttribute('data-theme',state.dark?'dark':'light');
 document.getElementById('phone').style.width='min(100%,'+state.frame+'px)';
+document.getElementById('maps').style.filter=(state.gray?'grayscale(1) ':'')+(state.squint?'blur(2.5px)':'')||'none';cc();
 var infos=cvs.map(function(p){return render(p[0],p[1])}),ro=document.getElementById('readout');
 if(infos.length==1){var f=infos[0];ro.innerHTML='<b>Lines every '+f.interval+' m</b>, index every '+f.idx+' m. About <b>'+Math.round(f.sp)+' px</b> between lines on screen: '+verdict(f.sp)+'. Dog about '+(f.rel>0?'+':'')+(f.rel==0?'level':f.rel+' m')+' from you (rounded to 5 m).'}
 else ro.innerHTML=infos.map(function(f){return '<b>'+(f.mode=='ad'?'Adaptive ('+f.interval+' m)':f.interval+' m')+'</b>: '+Math.round(f.sp)+' px, '+verdict(f.sp)}).join(' &middot; ')}

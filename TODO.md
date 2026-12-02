@@ -16,6 +16,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [x] Define M5: the last stretch (2026-12-01, `docs/milestone-5.md`, feel reference `prototypes/near-mode-dial.html`).
 - [x] Define M6: your radio (2026-12-01, `docs/milestone-6.md`, feel reference `prototypes/radio-key.html`).
 - [x] Build order picked (2026-12-01): M2, lead snap, M3, then M4, M5, M6, M7 (dog-finding first). The nRF Connect Bluetooth test must be done before M5 starts.
+- [ ] Prototype (design studio, 2026-12-01): All nodes moved into the menu, search in the group editor, side by side with today: `prototypes/all-nodes-menu.html`. Owner to try and decide; not for Claude Code until decided.
 - [ ] Rewrite-from-scratch review of v31-v36.
 
 - [ ] Optional: is about 80 s from losing your own radio to the knock acceptable? (5 tries, each waits for a connect timeout; retry count and gaps unchanged.)

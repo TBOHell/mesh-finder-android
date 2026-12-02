@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototype: All nodes in the menu</title>
+<style>
+:root{--surface-1:#f4f3ef;--surface-2:#fff;--bg-neutral:#ecebe6;--border:rgba(0,0,0,.1);--border-strong:rgba(0,0,0,.2);--border-stronger:rgba(0,0,0,.35);--text-primary:#22221f;--text-secondary:#6b6a64;--text-danger:#a32d2d;--radius:8px}
+@media (prefers-color-scheme:dark){:root{--surface-1:#1c1c1a;--surface-2:#262624;--bg-neutral:#30302d;--border:rgba(255,255,255,.1);--border-strong:rgba(255,255,255,.2);--border-stronger:rgba(255,255,255,.35);--text-primary:#eceae4;--text-secondary:#a3a198;--text-danger:#f09595}}
+body{margin:0;padding:16px;background:var(--surface-1);color:var(--text-primary);font:15px/1.5 system-ui,sans-serif}
+button{font:inherit;color:inherit;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:var(--radius);min-height:40px;padding:0 12px;cursor:pointer}
+input{font:inherit;color:inherit;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:8px 10px;box-sizing:border-box}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style></head><body>
+<h2 class="sr-only">Side-by-side prototype: today's notebook with an All nodes tab, and the proposed version with All nodes in the menu and search in the group editor.</h2>
+<style>
+.pw{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.ph{position:relative;border:0.5px solid var(--border-strong);border-radius:22px;background:var(--surface-1);overflow:hidden;height:600px;display:flex;flex-direction:column}
+.cap{font-size:13px;color:var(--text-secondary);margin:0 0 6px 4px;min-height:38px}
+.cap b{font-weight:500;color:var(--text-primary)}
+.rad{display:flex;flex-direction:column;align-items:center;padding:10px 0 4px}
+.rad small{font-size:12px;color:var(--text-secondary);margin-top:2px;min-height:16px}
+.tabs{display:flex;align-items:flex-end;gap:4px;padding:6px 10px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;flex:none}
+.msq{flex:none;width:42px;height:38px;min-height:38px;padding:0;border-radius:10px;display:grid;place-items:center;margin-bottom:4px}
+.tab{flex:none;height:34px;min-height:34px;padding:0 14px;border-radius:10px 10px 0 0;border:0.5px solid var(--border);border-bottom:0;background:var(--bg-neutral);font-size:13px;color:var(--text-secondary);transform:translateY(4px);transition:transform .2s}
+.tab.on{background:var(--surface-2);color:var(--text-primary);transform:none;box-shadow:inset 0 3px 0 #1D9E75}
+.tab.add{padding:0 12px}
+.page{flex:1;min-height:0;overflow-y:auto;background:var(--surface-2);border-top:0.5px solid var(--border);padding:8px 12px 12px}
+.ph-h{display:flex;justify-content:space-between;align-items:center;margin:2px 0 6px}
+.ph-h h3{font-size:16px;margin:0}
+.ph-h button{height:32px;min-height:32px;font-size:13px;padding:0 12px}
+ul.r{list-style:none;margin:0;padding:0}
+ul.r li{display:flex;align-items:center;gap:10px;padding:9px 6px;border-radius:10px;cursor:pointer;transition:transform .1s,background .15s}
+ul.r li:active{transform:scale(.98)}
+ul.r li.sel{background:var(--bg-neutral);box-shadow:inset 0 0 0 1.5px var(--text-primary)}
+ul.r li.old{opacity:.45}
+ul.r i{flex:none;width:14px;height:14px;border-radius:50%}
+.nm{flex:1;min-width:0}
+.nm b{display:block;font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm small{font-size:12px;color:var(--text-secondary)}
+.d{font-size:12px;color:var(--text-secondary);white-space:nowrap}
+.new{font-size:11px;padding:1px 6px;border-radius:6px;background:#E1F5EE;color:#085041;margin-left:6px;font-weight:400}
+.note{font-size:13px;color:var(--text-secondary);margin:8px 2px}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:86%;display:flex;flex-direction:column;background:var(--surface-2);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);transform:translateY(105%);transition:transform .32s cubic-bezier(.3,1.25,.55,1);z-index:5}
+.sheet.open{transform:none}
+.shd{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 6px}
+.shd h3{margin:0;font-size:16px}
+.shb{overflow-y:auto;padding:0 14px 16px}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--border-strong);margin:8px auto 0}
+.srch{width:100%;margin:4px 0 6px}
+.sec{font-size:12px;color:var(--text-secondary);margin:10px 2px 4px}
+.chk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--border-stronger);display:grid;place-items:center;transition:background .15s,border-color .15s,transform .1s}
+.chk.on{background:#1D9E75;border-color:#1D9E75}
+.chk.on::after{content:'';width:8px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.mrow{display:flex;justify-content:space-between;align-items:center;width:100%;height:auto;min-height:52px;margin-bottom:6px;padding:0 14px;font-size:15px}
+.mrow small{font-size:12px;color:var(--text-secondary)}
+.plate{width:100%;min-height:64px;font-size:15px;margin-top:10px}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .3s;z-index:4}
+.scrim.on{opacity:1;pointer-events:auto}
+.ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:12px 4px 0;font-size:13px;color:var(--text-secondary)}
+@media (prefers-reduced-motion:reduce){.sheet,.scrim,.tab,ul.r li,.chk{transition:none}}
+</style>
+<div class="pw">
+  <div><p class="cap"><b>Today</b> - All nodes is the first tab</p><div class="ph" id="pA"></div></div>
+  <div><p class="cap"><b>Proposed</b> - tabs are only your groups; All nodes in the menu</p><div class="ph" id="pB"></div></div>
+</div>
+<div class="ctl">
+  <label><input type="checkbox" id="first"> First run (no groups yet)</label>
+  <button id="hear">Hear a new node</button>
+  <button id="reset">Start over</button>
+</div>
+<script>
+const NODES0=[
+ {id:1,name:'Rex',c:'#D85A30',brg:40,dist:180,age:20},
+ {id:2,name:'Sam',c:'#378ADD',brg:185,dist:640,age:180},
+ {id:3,name:'Jo',c:'#7F77DD',brg:270,dist:1900,age:1300},
+ {id:4,name:'Camp base',c:'#639922',brg:120,dist:480,age:60},
+ {id:5,name:'Kim',c:'#D4537E',brg:320,dist:900,age:11000},
+ {id:6,name:'Ridge-04',c:'#BA7517',brg:80,dist:1400,age:120,isNew:true},
+ {id:7,name:'Trail relay',c:'#5F5E5A',brg:200,dist:4000,age:300,isNew:true}];
+const EXTRA=[{name:'Truck',c:'#1D9E75',brg:150,dist:300},{name:'Fire tower',c:'#993556',brg:10,dist:5200},{name:'Ann',c:'#185FA5',brg:290,dist:700}];
+let nodes,extraI;
+const GROUPS0=()=>[{id:'g1',name:'Dog',m:new Set([1])},{id:'g2',name:'Crew',m:new Set([2,3,4])}];
+const fmtD=m=>m<300?Math.round(m*3.28084/10)*10+' ft':(m/1609.344).toFixed(m<1609?2:1)+' mi';
+const fmtA=s=>s<60?'heard just now':s<3600?'heard '+Math.round(s/60)+' min ago':'heard '+Math.round(s/3600)+' hr ago';
+const card=b=>['N','NE','E','SE','S','SW','W','NW'][Math.round(b/45)%8];
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function sorted(list){const f=list.filter(n=>n.age<3600).sort((a,b)=>a.dist-b.dist),o=list.filter(n=>n.age>=3600).sort((a,b)=>a.dist-b.dist);return f.concat(o)}
+function makePhone(el,mode){
+  const P={mode,el,groups:GROUPS0(),active:mode==='today'?'all':'g1',sheet:null,target:1,q:'',seen:new Set()};
+  P.render=()=>render(P);return P;
+}
+function radarSet(P){
+  const first=document.getElementById('first').checked;
+  if(P.mode==='today')return P.active==='all'||first?nodes:nodes.filter(n=>P.groups.find(g=>g.id===P.active).m.has(n.id));
+  if(first||P.sheet==='all')return nodes;
+  const g=P.groups.find(g=>g.id===P.active);return g?nodes.filter(n=>g.m.has(n.id)):nodes;
+}
+function radar(P){
+  const set=radarSet(P),R=70,range=1609;let s=`<svg width="170" height="170" viewBox="0 0 170 170" aria-hidden="true"><circle cx="85" cy="85" r="78" fill="none" stroke="var(--border-strong)" stroke-width="9" opacity=".5"/><circle cx="85" cy="85" r="${R}" fill="var(--bg-neutral)"/><circle cx="85" cy="85" r="35" fill="none" stroke="var(--border)"/><text x="85" y="12" text-anchor="middle" font-size="10" fill="var(--text-secondary)">N</text>`;
+  const show=new Set(set.map(n=>n.id));const t=nodes.find(n=>n.id===P.target);if(t&&!show.has(t.id))set.push(Object.assign({},t,{faded:true}));
+  for(const n of set){const a=(n.brg-90)*Math.PI/180,bx=85+78*Math.cos(a),by=85+78*Math.sin(a);
+    s+=`<circle cx="${bx}" cy="${by}" r="5" fill="${n.c}" opacity="${n.faded?.4:n.age>=600?.4:1}"/>`;
+    if(n.dist<=range&&n.age<600){const r=R*n.dist/range*0.95,x=85+r*Math.cos(a),y=85+r*Math.sin(a);
+      s+=`<circle cx="${x}" cy="${y}" r="${n.id===P.target?6:5}" fill="${n.c}" opacity="${n.faded?.45:1}" stroke="var(--surface-2)" stroke-width="1.5"/>`;
+      if(n.id===P.target)s+=`<circle cx="${x}" cy="${y}" r="10" fill="none" stroke="var(--text-primary)" stroke-width="1.2" ${n.faded?'stroke-dasharray="3 3"':''}/>`;}}
+  s+=`<circle cx="85" cy="85" r="3" fill="var(--text-primary)"/></svg>`;
+  const first=document.getElementById('first').checked;
+  const who=P.mode==='today'?(P.active==='all'||first?'everyone':P.groups.find(g=>g.id===P.active).name):(first?'everyone (no groups yet)':P.sheet==='all'?'everyone (All nodes open)':(P.groups.find(g=>g.id===P.active)||{}).name);
+  return `<div class="rad">${s}<small>Radar shows: ${esc(who)}</small></div>`;
+}
+function row(P,n,opts={}){
+  const sel=n.id===P.target?' sel':'',old=n.age>=3600?' old':'';
+  return `<li class="${sel}${old}" data-f="${n.id}"><i style="background:${n.c}"></i><div class="nm"><b>${esc(n.name)}${opts.badge&&n.isNew?'<span class="new">new</span>':''}</b><small>${fmtA(n.age)}</small></div><span class="d">${fmtD(n.dist)} ${card(n.brg)}</span></li>`;
+}
+function render(P){
+  const first=document.getElementById('first').checked;
+  const groups=P.groups;
+  let tabs=`<button class="msq" data-menu aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>`;
+  const ids=P.mode==='today'?['all',...groups.map(g=>g.id)]:groups.map(g=>g.id);
+  if(P.mode==='today'&&!ids.includes(P.active))P.active='all';
+  if(P.mode==='new'&&!first&&!ids.includes(P.active))P.active=ids[0];
+  for(const id of ids){const g=groups.find(x=>x.id===id);tabs+=`<button class="tab${P.active===id?' on':''}" data-tab="${id}">${esc(g?g.name:'All nodes')}</button>`}
+  if(P.mode==='new')tabs+=first?`<button class="tab on">Start</button>`:`<button class="tab add" data-newg aria-label="New group">+</button>`;
+  let page='';
+  if(P.mode==='new'&&first){
+    page=`<div class="ph-h"><h3>No groups yet</h3></div><p class="note">Groups are the tabs: Dog, Crew, Trip. The radar shows everyone until you make one.</p><button class="plate" data-newg>New group</button><p class="note">Every node heard is in Menu > All nodes.</p>`;
+  }else if(P.active==='all'){
+    page=`<div class="ph-h"><h3>All nodes</h3><button data-newg>+ Group</button></div><ul class="r">${sorted(nodes).map(n=>row(P,n)).join('')}</ul>`;
+  }else{
+    const g=groups.find(x=>x.id===P.active);const mem=sorted(nodes.filter(n=>g.m.has(n.id)));
+    page=`<div class="ph-h"><h3>${esc(g.name)}</h3><button data-edit="${g.id}">Edit</button></div>`+(mem.length?`<ul class="r">${mem.map(n=>row(P,n)).join('')}</ul>`:`<p class="note">Nobody in this group yet. Tap Edit to add nodes.</p>`);
+    const t=nodes.find(n=>n.id===P.target);if(t&&!g.m.has(t.id))page+=`<p class="note">Following ${esc(t.name)}: not in this group, shown faded.</p>`;
+  }
+  P.el.innerHTML=radar(P)+`<div class="tabs">${tabs}</div><div class="page">${page}</div><div class="scrim${P.sheet?' on':''}" data-close></div><div class="sheet${P.sheet?' open':''}" id="${P.mode}-sh">${sheet(P)}</div>`;
+  wire(P);
+}
+function sheet(P){
+  if(!P.sheet)return '';
+  const head=t=>`<div class="grab"></div><div class="shd"><h3>${t}</h3><button data-close aria-label="Close">Done</button></div>`;
+  if(P.sheet==='menu'){
+    const nNew=nodes.filter(n=>n.isNew&&!P.seen.has(n.id)).length;
+    return head('Menu')+`<div class="shb">${P.mode==='new'?`<button class="mrow" data-all><span>All nodes</span><small>${nodes.length} heard${nNew?' · '+nNew+' new':''}</small></button>`:''}<button class="mrow"><span>Your trackers</span><small>1</small></button><button class="mrow"><span>Your radio</span><small>connected</small></button><button class="mrow"><span>Settings</span><small></small></button></div>`;
+  }
+  const q=P.q.trim().toLowerCase();
+  const match=n=>!q||n.name.toLowerCase().includes(q);
+  const search=`<input class="srch" type="search" placeholder="Search nodes" value="${esc(P.q)}" data-q aria-label="Search nodes" autocomplete="off">`;
+  if(P.sheet==='all'){
+    const list=sorted(nodes.filter(match));
+    return head('All nodes')+`<div class="shb">${search}<p class="note" style="margin-top:0">Tap to follow. The radar shows everyone while this is open.</p>${list.length?`<ul class="r">${list.map(n=>row(P,n,{badge:true})).join('')}</ul>`:`<p class="note">No nodes match "${esc(P.q.trim())}".</p>`}</div>`;
+  }
+  if(P.sheet.startsWith('edit')){
+    const isNew=P.sheet==='edit:new',g=isNew?P.draft:P.groups.find(x=>x.id===P.sheet.slice(5));
+    const chk=n=>`<li data-c="${n.id}"><span class="chk${g.m.has(n.id)?' on':''}"></span><i style="background:${n.c}"></i><div class="nm"><b>${esc(n.name)}${P.mode==='new'&&n.isNew?'<span class="new">new</span>':''}</b><small>${fmtA(n.age)}</small></div><span class="d">${fmtD(n.dist)}</span></li>`;
+    let body='';
+    if(P.mode==='new'){
+      const all=nodes.filter(match),nw=all.filter(n=>n.isNew),rest=sorted(all.filter(n=>!n.isNew));
+      body=search+(nw.length?`<div class="sec">New since you last looked</div><ul class="r">${nw.map(chk).join('')}</ul>`:'')+(rest.length?`<div class="sec">Everyone else</div><ul class="r">${rest.map(chk).join('')}</ul>`:'')+(!all.length?`<p class="note">No nodes match "${esc(P.q.trim())}".</p>`:'');
+    }else body=`<div class="sec">Nodes in this group</div><ul class="r">${nodes.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(chk).join('')}</ul>`;
+    return head(isNew?'New group':'Edit '+esc(g.name))+`<div class="shb">${isNew?`<input class="srch" placeholder="Group name, e.g. Dog walk" data-gname value="${esc(P.draft.name)}" aria-label="Group name"><p class="note" data-gerr style="color:var(--text-danger);margin:0"></p>`:''}${body}${isNew?'<button class="plate" data-create>Create</button>':''}</div>`;
+  }
+  return '';
+}
+function wire(P){
+  const el=P.el,q=s=>el.querySelectorAll(s);
+  q('[data-tab]').forEach(b=>b.onclick=()=>{P.active=b.dataset.tab;render(P)});
+  q('[data-menu]').forEach(b=>b.onclick=()=>{P.sheet=P.sheet==='menu'?null:'menu';render(P)});
+  q('[data-close]').forEach(b=>b.onclick=()=>{if(P.sheet==='all')nodes.forEach(n=>P.seen.add(n.id));P.sheet=null;P.q='';render(P)});
+  q('[data-all]').forEach(b=>b.onclick=()=>{P.sheet='all';P.q='';render(P)});
+  q('[data-edit]').forEach(b=>b.onclick=()=>{P.sheet='edit:'+b.dataset.edit;P.q='';render(P)});
+  q('[data-newg]').forEach(b=>b.onclick=()=>{P.draft={name:'',m:new Set()};P.sheet='edit:new';P.q='';render(P)});
+  q('[data-f]').forEach(li=>li.onclick=()=>{P.target=+li.dataset.f;render(P)});
+  q('[data-c]').forEach(li=>li.onclick=()=>{const id=+li.dataset.c,g=P.sheet==='edit:new'?P.draft:P.groups.find(x=>x.id===P.sheet.slice(5));g.m.has(id)?g.m.delete(id):g.m.add(id);const sp=li.querySelector('.chk');sp.classList.toggle('on',g.m.has(id));if(P.sheet!=='edit:new')render(P)});
+  const s=el.querySelector('[data-q]');if(s){s.oninput=()=>{P.q=s.value;const pos=s.selectionStart;render(P);const n=P.el.querySelector('[data-q]');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}
+  const gn=el.querySelector('[data-gname]');if(gn)gn.oninput=()=>{P.draft.name=gn.value;el.querySelector('[data-gerr]').textContent=''};
+  const cr=el.querySelector('[data-create]');if(cr)cr.onclick=()=>{const name=P.draft.name.trim();const err=el.querySelector('[data-gerr]');
+    if(!name){err.textContent='Give the group a name first';return}
+    if([...name].length>24){err.textContent='Keep it to 24 characters or fewer';return}
+    if(P.groups.some(g=>g.name.toLowerCase()===name.toLowerCase())){err.textContent='You already have a group called '+name;return}
+    const id='g'+Date.now();P.groups.push({id,name,m:P.draft.m});document.getElementById('first').checked=false;P.active=id;P.sheet=null;P.q='';renderAll()};
+}
+let A,B;
+function renderAll(){A.render();B.render()}
+function reset(){nodes=NODES0.map(n=>Object.assign({},n));extraI=0;A=makePhone(document.getElementById('pA'),'today');B=makePhone(document.getElementById('pB'),'new');renderAll()}
+document.getElementById('first').onchange=e=>{const on=e.target.checked;for(const P of [A,B]){P.sheet=null;P.groups=on?[]:GROUPS0();P.active=P.mode==='today'?'all':(P.groups[0]||{}).id}renderAll()};
+document.getElementById('hear').onclick=()=>{const e=EXTRA[extraI++%EXTRA.length];nodes.push({id:100+extraI,name:e.name+(extraI>EXTRA.length?' '+extraI:''),c:e.c,brg:e.brg,dist:e.dist,age:5,isNew:true});renderAll()};
+document.getElementById('reset').onclick=()=>{document.getElementById('first').checked=false;reset()};
+reset();
+</script>
+
+</body></html>

@@ -155,11 +155,11 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
     - [x] Radio back on (2026-12-01): Live again by itself; the line went back to "heard 2 min ago" with no "no radio".
   - [ ] Run the M3 acceptance tests (in the spec).
 - [ ] M4: the direction arc. Spec: `docs/milestone-4.md` (defined 2026-12-01). Build 4th: after M3.
-  - [ ] Part 0 first (added 2026-12-01): old (over 10 min) and out-of-view nodes show only their bezel bead; no radar dot, trail or edge pin; auto range fits fresh nodes only, ceiling 3 mi (never below leash x 1.08); followed node keeps its hollow dot when old and in range; edge pins parked behind a flag.
+  - [ ] Part 0 first (added 2026-12-01; updated 2026-12-02: old nodes in view keep a faded dot with no name until 1 hour, as built in v49): out-of-view nodes show only their bezel bead; no trail or edge pin for old or far nodes; auto range fits fresh nodes only, ceiling 3 mi (never below leash x 1.08); followed node keeps its hollow dot when old and in range; edge pins parked behind a flag.
   - [ ] Part 0b (added 2026-12-01): All nodes moves into the menu (tall sheet with search; radar shows everyone while open); tabs are only groups plus "+"; search and "New since you last looked" in the group editor; Start tab when there are no groups. Match the proposed side of `prototypes/all-nodes-menu.html`.
   - [ ] Spread from fix age, speed (3 m/s your trackers, 1.5 m/s others) and distance; followed node only; nothing under 1 degree.
   - [ ] Band only (Overflow parked); only inside 200 m, fading in from 250 m; damped; information only.
-  - [ ] Map view: same spread on the heading tape, or dial only if it clutters (show the owner).
+  - [ ] Map view: same spread on the heading tape, or dial only if it clutters (show the owner). Owner still to pick A (band on tape) or B (dial only), 2026-12-02.
   - [ ] Run the M4 acceptance tests (in the spec).
 - [ ] M5: the last stretch (combined guess and near mode). Spec: `docs/milestone-5.md` (defined 2026-12-01). Build 5th: after M4. Do not start until the owner has done the nRF Connect test; if it is not done, stop and ask.
   - [ ] Bench: does the T1000-E advertise Bluetooth while nothing is connected? (decides near mode; GPS-only otherwise)

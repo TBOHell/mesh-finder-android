@@ -16,6 +16,8 @@ When the followed node's last fix is getting old, show on the bezel how far off 
 
 Owner: old nodes and nodes that are too far away show only their bead on the bezel, not on the edges of the radar or the map.
 
+**Decided 2026-12-02 (owner): an old node still in view keeps a faded dot (no name) until 1 hour, as built in v49.** The request was about removing edge pins, not the dot. Rows below that say an old node has "no radar dot" are replaced by this. Two steps (design rule 2.8): at 10 min the dot fades to 40% and loses its name; at 1 hour the bezel bead goes too. Too-far nodes stay bead-only. The followed node always keeps its bead.
+
 ```
   Today (fixed 1 mi)                After
      .----- N -----.                   .----- N -----.
@@ -31,7 +33,7 @@ Owner: old nodes and nodes that are too far away show only their bead on the bez
 |---|---|
 | Old | more than 10 min since heard (the same point the age text turns gray: one cue, one meaning) |
 | Too far | outside the current view: past the radar ring on the dial, off the map when unrolled |
-| What shows for them | the bezel bead only (faded to 0.4 if old, as today). No radar dot, no trail, no edge pin |
+| What shows for them | too far: the bezel bead only. Old but in view (10 min to 1 h): faded dot with no name (0.4) plus the faded bezel bead; past 1 h: nothing, except the followed node. No trail and no edge pin for either |
 | Auto range | fits fresh nodes only (an old node can never zoom you out), with a **ceiling of 3 mi** (an existing auto step, about 5 km). Fresh nodes past it are bezel-only too. The leash still stays in view: the range is never smaller than leash x 1.08 |
 | Changing over | the radar dot fades out with the existing visibility easing while the bead stays; no jumps. Reduce motion: no fade |
 | Followed node | old but in range: stays inside as the hollow "gone quiet" / Last spot dot (M3 part 6). Out of range: bead plus gate, like everyone else |
@@ -92,7 +94,7 @@ None (one style). The earlier Band/Overflow setting is dropped.
 - [ ] Part 0b: hear a new node: "1 new" on the menu row, and it sits under "New since you last looked" in the group editor; after opening All nodes it is no longer new (also after a restart).
 - [ ] Part 0b: search with blank, spaces, emoji, a node ID, no match; 60+ nodes stays smooth.
 - [ ] Part 0b: delete every group: the Start tab appears, the radar shows everyone; create a group from it.
-- [ ] Part 0: a node not heard for 11 min leaves the radar (fades) and keeps a faded bezel bead; heard again: back on the radar with no jump.
+- [ ] Part 0: a node not heard for 11 min stays as a faded dot with no name and a faded bezel bead; at 61 min the bead goes (not for the followed node); heard again: back to full with no jump.
 - [ ] Part 0: fixed range 0.5 mi with a node at 1 mi: no edge pin, bead only. Unrolled map: no edge pins; far nodes on the tape.
 - [ ] Part 0: auto range with an old node 20 mi away does not zoom out; a fresh node at 10 mi is bead-only, radar stays at 3 mi or less; a 5 mi leash keeps the range at least 5.4 mi.
 - [ ] Part 0: followed node old and in range stays as the hollow dot; followed node out of range shows bead plus gate.

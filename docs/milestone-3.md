@@ -87,10 +87,27 @@ Any failure: the plain reason, the saved settings go back on the tag, and a chan
 | Smart position | on | on |
 | Minimum interval | 60 s | 15 s (firmware floor) |
 | Minimum distance | 25 m | 10 m |
+| Heartbeat (broadcast every, even when still) | 15 min | **1 min (default) or 2 min** (setting) |
 | GPS update | to match | to match |
 | Hop limit | unchanged (3) | unchanged (3) |
 
 Hop limit stays the same in both: with only two speeds, Hunt also covers a dog that is far away, where relays matter.
+
+### Heartbeat (added 2026-12-01, owner)
+
+Why: smart position only sends when the tag moves. A sleeping dog sent nothing until the hourly broadcast came round, so following it knocked "gone silent" after 5 min (false alarm, seen on the T1000-E). The heartbeat is the firmware's position broadcast interval, set by Hunt and Calm like the other values.
+
+| Setting: Heartbeat while hunting | 1 min (default) | 2 min |
+|---|---|---|
+| Still dog sends | every minute | every 2 min |
+| Gone-silent knock for your trackers | after 5 min of nothing (5 missed beats; today's tuned value) | after 10 min (5 missed beats) |
+| Radio use while still | about 60 sends an hour | about 30 an hour |
+
+- Lives in Menu > Your trackers, as a two-position switch with a detent (not a number box). Under it, one plain line that changes with it: "Still dog checks in every minute. Warns after 5 min of silence." / "...every 2 min. Warns after 10 min of silence." Safest (1 min) is the default.
+- Changing it while hunting re-sends Hunt (same read-back and 30 s retry). The knock wait switches only once the tag confirms the new heartbeat.
+- Calm heartbeat is 15 min with either choice, so a dog at home never shows as "hours ago".
+- The 10 min knock wait applies only to your own trackers with the 2 min heartbeat; friends' nodes keep 5 min.
+- Check on the T1000-E that the firmware accepts 60 s on the tracker channel (read it back); if it clamps to a higher number, report it to the owner before going on.
 
 - Follow one of your trackers -> send Hunt. Stop following (lead snap) -> send Calm.
 - Each change is confirmed by reading the setting back. Until confirmed, retry every 30 s while the app runs.
@@ -175,6 +192,8 @@ When: following a node while your own radio is not connected (never connected th
 - [ ] Ping your tracker: answer is exact (not on a grid). Some firmware versions use the primary channel's precision instead; if the answer is rounded, report the firmware version to the owner.
 - [ ] Adopt with all 8 channel slots full on your radio: plain message, nothing changed. Adopt a second tracker: reuses the channel. Release the last tracker: channel removed from your radio.
 - [ ] Adopt with a tag on a different speed preset (for example LongTurbo, the new US default in firmware 2.8): plain message, nothing changed.
+- [ ] Heartbeat 1 min: follow the T1000-E lying still for 15 min: a fresh position about every minute, no knock. Turn the tag off: knock about 5 min after the last position.
+- [ ] Heartbeat 2 min: same, positions about every 2 min, no knock while still; tag off: knock about 10 min after the last position. Switch back to 1 min while hunting: confirmed, knock wait back to 5 min.
 - [ ] Reduce motion: no breathing, static ring.
 - [ ] Battery: T1000-E battery drop over 1 h in Hunt (report the number).
 - [ ] Extreme values: names with emoji or very long names in the adopt flow; two trackers adopted; adopting the same tag twice.

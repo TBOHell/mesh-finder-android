@@ -175,7 +175,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - Channel removal more deliberate: prototype A slide-to-remove, B fraying pull, C two-tap arm; all show "Only place you hear ..." first and keep the 8 s Undo.
   - First setup for a new radio (region not set): pair, check firmware and battery, region, name, join friends by QR or "I'm the first", done shows your QR.
   - Remove primary-channel rename from the sheet (the name sets the frequency slot); primary changes only via QR Replace all.
-  - Open, owner to decide: where speed lives (setup and QR only / plus folded Advanced / main sheet) and firmware (check only / manual updater later). Suggested: folded Advanced; check only, never automatic.
+  - Decided (owner, 2026-12-02: "go with your suggestions"): speed and region live under a folded Advanced section, pin-locked; normal changes come from setup and friends' QRs. Firmware: setup checks the version (2.7.1 or newer) and battery, never updates; old firmware points to the Meshtastic app. Primary rename removed.
+  - [ ] v2 prototype built: `prototypes/radio-sheet-v2.html` (v1 kept). Owner to try: pin dial vs pin slider, removal A/B/C, first setup (Radio: New / old firmware / low battery).
 - [ ] M6 design studio first (2026-12-02): prototype built (`prototypes/radio-sheet.html`, speed control A dial vs B slider); waiting on the owner. Original note: prototype the whole Your radio sheet (name, region, speed dial with detents, channels, QR, staged tray) beside the existing key prototype. Deck: do not start M6 until this is ticked.
 - [ ] M6: your radio (field-kit settings). Spec: `docs/milestone-6.md` (defined 2026-12-01), feel reference `prototypes/radio-key.html`. Build 6th: after M5 (reuses M3's encoder and adopted trackers).
   - [ ] Encoder additions: set_owner, set_config (LoRa), set_channel, begin/commit edit, ChannelSet for the QR link, with round-trip tests.

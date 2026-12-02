@@ -71,6 +71,16 @@
 - **Why:** One action, one smooth build-up, is calm and satisfying. Step-by-step breaks read as damage, so save them for when damage is the message.
 - **Example:** "Stretch and snap" (B) won over "three strands" (C) for stopping following, 2026-12-01.
 
+### 2.7 Readable on the move beats more information
+- **What:** When in doubt, show less and keep it steady. Smooth and damped over jumpy; one clear cue over several precise ones. The data is inexact, so the display should never twitch with every reading.
+- **When/where:** Anything you read while walking, driving or holding a shaking phone: the dial, bands, distances, trails.
+- **Why:** A display that jumps can't be read at a glance, and a glance is all you get in the field.
+- **Examples:** Today's fading trail and dot beat fog circles and breadcrumbs; the outer band is damped like a needle in oil; old and far nodes leave the radar and keep only their bezel bead (2026-12-01).
+
+### 2.8 Old has two steps, one meaning
+- **What:** Gray means "old", in two steps. After 10 minutes the position is old: the age text turns gray and the node leaves the radar (bezel bead only). After 1 hour the node is probably gone: the whole row greys and sinks to the bottom of lists.
+- **Why:** One color, one meaning (2.2), just stronger as it ages. Nothing else uses gray this way.
+
 ---
 
 ## 3. Interaction rules

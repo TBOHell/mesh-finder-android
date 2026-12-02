@@ -24,7 +24,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 - [ ] Second-radio test batch (owner's plan, 2026-12-01: run near the end, in one go). First the owner finds the other node and puts it on the same channel as the T1000-E. Then run M2's leash walk (H), dog gone silent (G) and 1 h battery drop (I), plus any later second-radio tests.
 
-- [ ] Option A (main mesh, recommended) vs Option B (separate dog lane).
+- [x] Option A (main mesh) vs Option B (separate dog lane): Option A, with the private "MF Trackers" channel from Adopt (2026-12-01). Option B stays parked.
 - [ ] Bench-test the T1000-E: fixed interval under 15 s with smart position off; GPS wander over 5 min; battery drop after 1 h at the fastest rate; buzzer sounds when a message arrives; Bluetooth signal with nRF Connect at 5, 20, 50, 80, 125 m.
 - [ ] Sketch a collar mount that covers or shields the T1000-E's button.
 
@@ -89,7 +89,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
     - [ ] Note for Release: the tag's original settings were lost in the first run and rebuilt (role client mute and position settings from the 16:16 read, LongFast precise). Check them when releasing.
   - [x] Two speeds: Hunt on follow, Calm on unfollow, each confirmed by reading back, retry every 30 s.
     - [x] v45 (2026-12-01, T1000-E with 7498): follow -> "Setting ... to Hunt", confirmed in 35 s; let go -> Calm confirmed 12 s later. Row shows "Calm -> Hunt..." until confirmed ("waiting for your radio" when not connected); the breathing shows the confirmed speed. Retries every 30 s.
-    - [ ] Design studio: a heartbeat for Hunt. A tag that is not moving only sends when "broadcast every" comes round (3600 s on the T1000-E, unchanged by Calm/Hunt), so following a sleeping dog knocks "gone silent" after 5 min (seen 6:10:45). Hunt probably needs a short broadcast interval; it is a tuned number.
+    - [ ] Design studio (in progress 2026-12-01, owner comparing options): a heartbeat for Hunt. A tag that is not moving only sends when "broadcast every" comes round (3600 s on the T1000-E, unchanged by Calm/Hunt), so following a sleeping dog knocks "gone silent" after 5 min (seen 6:10:45). Hunt probably needs a short broadcast interval; it is a tuned number.
   - [x] v42 (built): breathing dot for your trackers on the radar, bezel and notebook row (Calm one ring 4 s, Hunt two rings 1 s); row says "your tracker" and "Hunt/Calm · age · battery"; Speed on the node sheet. Reduce motion: static ring, thicker for Hunt (checked with Remove animations on). Demo dog counts as your tracker (Hunt when followed).
   - [x] v42 (built): Ping now on every node row and the node sheet (not your own radio): ring fills while waiting, "No answer" after 30 s, 3 min cooldown arc with grey centre, shake + "Ping again in m:ss" during cooldown, "Connect your radio to ping" offline. No buzz. Demo answers in 1.5-4 s. Real ping: second-radio batch.
   - [ ] The way back to Calm: line plus notification until confirmed; after a swipe-away, notification hint and Calm first thing on next start.

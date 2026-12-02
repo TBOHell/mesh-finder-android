@@ -45,6 +45,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - Themed icon (Android 13+ monochrome layer): `android/mono/mipmap-*/ic_launcher_monochrome.png` (108 dp, M about 52 dp tall, centred).
   - Status bar / notification small icon: `android/status/drawable-*/ic_stat_mesh_tracker.png` (24 dp, white on transparent), used by the tracking notification.
   - Check on the Pixel: home screen, themed icons on and off, the tracking notification, light and dark.
+  - The small M icon is a placeholder (owner, 2026-12-01: not happy with it; keep it for now). The owner redraws the small icon after all milestones are done; swap the files in then.
 - [ ] Before sharing the app with friends: remove the INTERNET permission Capacitor adds by default (offline-only rule; nothing uses it). Check the app still loads.
 
 ## Milestones
@@ -144,6 +145,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [ ] Bench tests: fixed interval under 15 s; GPS wander; battery in Hunt; buzzer on message; barometer altitude in position packets; Bluetooth signal at distance.
 
 ## Parked
+
+- Owner redraws the small app icon (status bar and themed) once every milestone is finished (2026-12-01).
 
 - Android 16 progress-style tracking notification (M2 step 4 option 1): Android draws the bar; no end mark or "you" label, Android 16 only. Owner picked the drawn bar.
 

@@ -71,6 +71,8 @@
 - **Why:** One action, one smooth build-up, is calm and satisfying. Step-by-step breaks read as damage, so save them for when damage is the message.
 - **Example:** "Stretch and snap" (B) won over "three strands" (C) for stopping following, 2026-12-01.
 
+- **Update 2026-12-02:** the owner moved removing a channel to the same lead language as stopping a follow: one lead that thins under tension and snaps when you let go past the breaking point. Fraying strands were tried for it and parked. One gesture language for letting go of things.
+
 ### 2.7 Readable on the move beats more information
 - **What:** When in doubt, show less and keep it steady. Smooth and damped over jumpy; one clear cue over several precise ones. The data is inexact, so the display should never twitch with every reading.
 - **When/where:** Anything you read while walking, driving or holding a shaking phone: the dial, bands, distances, trails.
@@ -116,6 +118,12 @@
 
 ### 3.7 Exit a big mode only on purpose
 - **What:** Full-screen modes (the map view) close with a deliberate hold, never a stray tap.
+
+### 3.8 Speech bubbles are for things that need context, and they are rare
+- **What:** A speech-bubble window that points at a specific UI element. Use it only for (1) important decisions that need a second input (a risky change: the bubble holds the key), (2) important information whose meaning depends on one element (setup introductions, a warning about one node), and (3) later, things that belong to one node on the map (a friend's canned message or emoji above their node).
+- **Rule:** Touching anywhere else closes it, and if it held an unapplied change, the control snaps back to where it was.
+- **Why:** The pointer shows exactly what the bubble is about. Used everywhere, it turns into noise.
+- **Example:** Moving the speed pin opens "Change speed to Medium Fast, tap to change" under the slider (M6 prototype v3, 2026-12-02).
 
 ---
 

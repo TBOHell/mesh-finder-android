@@ -182,7 +182,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
     - Slider feel: resistance when picking the pin up, acceleration when it drops.
     - Fray is the channel-removal gesture (slide A and two-tap C parked): the row is tied to a post by cords; hold, then drag the row away and the cords snap one by one.
     - Advanced gets a radio check (read only), "Back to last working settings" and "Reset radio to new".
-  - [ ] v3 prototype built: `prototypes/radio-sheet-v3.html` (v1, v2 kept). Owner to try.
+  - [x] v3 tried by the owner (2026-12-02). Right: the speed pin's weight (sticky pick-up, accelerating drop) took it from good to great; the speech-bubble window (now design rule 3.8, use sparingly); the explanations in Advanced. Changes for v4: name back on the main sheet (it doesn't affect channels, and changing it in groups is fun); channel removal uses the lead-snap language instead of fraying.
+  - [ ] v4 prototype built: `prototypes/radio-sheet-v4.html` (v1 to v3 kept). Owner to try; if right, write M6's final design into `docs/milestone-6.md`.
   - [ ] v2 prototype built: `prototypes/radio-sheet-v2.html` (v1 kept). Owner to try: pin dial vs pin slider, removal A/B/C, first setup (Radio: New / old firmware / low battery).
 - [ ] M6 design studio first (2026-12-02): prototype built (`prototypes/radio-sheet.html`, speed control A dial vs B slider); waiting on the owner. Original note: prototype the whole Your radio sheet (name, region, speed dial with detents, channels, QR, staged tray) beside the existing key prototype. Deck: do not start M6 until this is ticked.
 - [ ] M6: your radio (field-kit settings). Spec: `docs/milestone-6.md` (defined 2026-12-01), feel reference `prototypes/radio-key.html`. Build 6th: after M5 (reuses M3's encoder and adopted trackers).
@@ -211,6 +212,10 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [ ] M8 (final milestone, added by the owner 2026-12-02): first-time app welcome: setup, test and walk-through, once. Placeholder spec: `docs/milestone-8.md`. Define in the design studio after M7.
 
 ## Parked
+
+- Emoji icon from the radio's name (owner, 2026-12-02): an emoji at the start of the long name becomes your icon on friends' maps. A separate "Icon" option in Your radio writes it into the name, so other Meshtastic apps just see it as part of the name. For later.
+- Speech bubbles above friends' nodes on the map for canned messages or emoji (owner, 2026-12-02; rule 3.8). For later.
+- Fray (three strands) for removing a channel: parked 2026-12-02 for the lead snap; prototype kept in `prototypes/radio-sheet-v3.html`.
 
 - Owner redraws the small app icon (status bar and themed) once every milestone is finished (2026-12-01).
 

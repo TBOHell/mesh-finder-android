@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M6 prototype v4: Your radio sheet</title>
+<style>
+:root{--bg:#ecebe6;--card:#fbfaf7;--ink:#1f1f1c;--mute:#6b6a64;--faint:#9a988f;--line:#d9d7cf;--acc:#1d9e75;--acc2:#e1f5ee;--warn:#c0502a;--warn2:#fbe9e2;--steel:#8a8984;--steel2:#4a4945;--cord:#7a5a3a}
+html[data-dark]{--bg:#121211;--card:#1f1f1d;--ink:#ecebe6;--mute:#a3a198;--faint:#75736b;--line:#3a3935;--acc:#5dcaa5;--acc2:#16352b;--warn:#f0997b;--warn2:#3a2219;--steel:#b4b2a9;--steel2:#5f5e5a;--cord:#c8a57e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;padding:10px 8px 30px;user-select:none}
+h1{font-size:17px;margin:0 0 2px;font-weight:600}.sub{font-size:13px;color:var(--mute);margin:0 0 8px}
+.tests{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;font-size:12px}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--line);border-radius:9px;padding:2px}
+.seg button{border:0;background:transparent;color:var(--ink);font:inherit;font-size:12px;padding:7px 9px;border-radius:7px;min-height:34px}
+.seg button.sel{background:var(--card);box-shadow:0 0 0 1px var(--acc);font-weight:600}
+.seg .t{padding:7px 6px 7px 8px;color:var(--mute)}
+#frame{position:relative;margin:0 auto;height:min(844px,84vh);background:var(--card);border:1px solid var(--line);border-radius:22px 22px 14px 14px;overflow:hidden;box-shadow:0 -4px 18px rgba(0,0,0,.12)}
+#scroll{position:absolute;inset:0;overflow-y:auto;padding:8px 16px 60px}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:2px auto 10px}
+.hd{display:flex;align-items:baseline;justify-content:space-between}.hd b{font-size:19px}.hd span{font-size:12px;color:var(--faint)}
+.sec{font-size:12px;color:var(--mute);margin:18px 0 6px;letter-spacing:.02em}
+.field{display:flex;gap:8px}.inp{flex:1;min-width:0}
+input[type=text]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;user-select:text}
+input[type=text]:focus{outline:none;border-color:var(--acc)}
+.bb{height:4px;border-radius:2px;background:var(--line);margin:5px 2px 0;overflow:hidden}.bb i{display:block;height:100%;background:var(--acc);transition:width .2s}
+.bb.over i{background:var(--warn)}
+.note{font-size:12px;color:var(--mute);min-height:18px;margin:3px 2px 0}.note.w{color:var(--warn)}
+.expl{font-size:13px;color:var(--mute);margin:2px 2px 8px;line-height:1.45}
+.ro{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px;color:var(--faint);margin-top:10px}.ro b{color:var(--mute);font-weight:500}
+.plate{width:100%;min-height:52px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-weight:600;margin-top:8px;position:relative;overflow:hidden;transition:transform .08s,opacity .2s}
+.plate:active{transform:scale(.97)}.plate[disabled]{opacity:.4}
+.plate.acc{border-color:var(--acc);color:var(--acc)}.plate.wr{border-color:var(--warn);color:var(--warn)}
+.plate.big{min-height:64px;font-size:16px}
+.plate small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.plate .dr{position:absolute;left:0;bottom:0;height:4px;background:var(--acc)}
+.share{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.share .plate{min-height:84px;border-width:1.5px}
+.share .plate svg{display:block;margin:0 auto 4px}
+.row{display:flex;align-items:center;justify-content:space-between;min-height:52px;border-bottom:1px solid var(--line);font-size:15px}
+.row small{color:var(--mute);font-size:12px}
+.chev{color:var(--faint);font-size:13px;display:inline-block;transition:transform .3s}
+.fold{overflow:hidden;max-height:0;transition:max-height .5s ease}
+.fold.open{max-height:3000px}
+.pick button{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;padding:12px 8px;min-height:46px}
+.pick button.cur{color:var(--acc);font-weight:600}
+.warnbox{font-size:13px;color:var(--mute);border-left:3px solid var(--line);padding:4px 10px;margin:8px 0 4px}
+.tag{font-size:11px;padding:2px 7px;border-radius:7px;background:var(--acc2);color:var(--acc);font-weight:600}
+.tag.lock{background:var(--line);color:var(--mute)}
+.readout{text-align:center;margin:8px 0 2px;min-height:48px}
+.readout b{display:block;font-size:20px;transition:color .2s}
+.readout small{color:var(--mute);font-size:13px}
+.readout.free b{color:var(--acc)}
+.pinbox{touch-action:none}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin:0 auto;max-width:300px}
+.ch{position:relative;border-bottom:1px solid var(--line)}
+.ch .fg{position:relative;background:var(--card);display:flex;align-items:center;gap:10px;min-height:58px;padding:0 4px 0 22px;touch-action:pan-y;transition:box-shadow .2s}
+.ch.held .fg{box-shadow:0 6px 14px rgba(0,0,0,.18);z-index:2}
+.ch .n{width:22px;height:22px;border-radius:6px;border:1px solid var(--line);font-size:12px;color:var(--mute);display:flex;align-items:center;justify-content:center;flex:none}
+.ch .nm{flex:1}.ch .nm small{display:block;color:var(--mute);font-size:12px}
+.ch .hold{position:absolute;left:0;bottom:0;height:3px;background:var(--warn);width:0;z-index:3}
+.ch svg.tie{position:absolute;left:0;top:0;height:58px;pointer-events:none;z-index:3;overflow:visible}
+.bub{position:relative;margin:14px 0 6px;border:1.5px solid var(--acc);border-radius:14px;background:var(--card);box-shadow:0 8px 20px rgba(0,0,0,.14);transform-origin:var(--px,50%) 0;animation:pop .28s cubic-bezier(.2,.9,.3,1.15)}
+.bub:before{content:'';position:absolute;top:-8px;left:calc(var(--px,50%) - 7px);width:12px;height:12px;background:var(--card);border-left:1.5px solid var(--acc);border-top:1.5px solid var(--acc);transform:rotate(45deg)}
+.bub.out{animation:none;opacity:0;transform:scale(.92);transition:opacity .2s,transform .2s}
+@keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+.bpill{display:block;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;padding:12px 14px;min-height:50px;text-align:left}
+.bpill b{color:var(--acc)}.bpill span{float:right;color:var(--mute);font-size:13px}
+.bbody{max-height:0;overflow:hidden;transition:max-height .45s cubic-bezier(.2,.8,.2,1);padding:0 14px}
+.bub.open .bbody{max-height:640px;padding-bottom:12px}
+.bub.open .bpill span{display:none}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px}
+.cmp div{border:1px solid var(--line);border-radius:9px;padding:6px 8px}.cmp .nw{border-color:var(--acc)}
+.cmp small{display:block;color:var(--mute);font-size:11px}
+.warnl{font-size:12px;color:var(--warn);margin:6px 2px}
+.kw{display:flex;align-items:center;gap:10px;touch-action:none}
+.khint{font-size:13px;color:var(--mute)}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.strip div{font-size:12px;color:var(--mute)}
+.strip .b{height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:3px}.strip .b i{display:block;height:100%;width:0;background:var(--acc)}
+.msg{font-size:14px;margin-top:8px;min-height:20px}
+#over{position:absolute;inset:0;background:var(--card);transform:translateY(100%);transition:transform .45s cubic-bezier(.2,.8,.2,1);padding:8px 16px 24px;overflow-y:auto;z-index:5}
+#over.up{transform:none}
+.cam{height:200px;border-radius:14px;background:#111;position:relative;margin:8px 0}
+.cam i{position:absolute;width:36px;height:36px;border:3px solid #5dcaa5}
+.cam span{position:absolute;bottom:10px;width:100%;text-align:center;color:#bbb;font-size:12px}
+.sim{display:flex;flex-wrap:wrap;gap:6px}.sim button{flex:1 1 45%;border:1px dashed var(--line);background:transparent;color:var(--ink);font:inherit;font-size:12px;padding:8px;border-radius:9px;min-height:44px}
+.res{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
+.chk{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--line)}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.qr{display:block;margin:10px auto;border:8px solid #fff;border-radius:8px;background:#fff}
+.lnk{font-size:11px;color:var(--mute);word-break:break-all;user-select:text}
+.ghost{border:0;background:transparent;color:var(--mute);font:inherit;font-size:13px;text-decoration:underline;padding:10px 4px;min-height:44px}
+.chkrow{display:flex;justify-content:space-between;align-items:center;min-height:46px;border-bottom:1px solid var(--line);font-size:14px;gap:10px}
+.chkrow span:last-child{text-align:right}
+.ok{color:var(--acc);font-weight:600}.bad{color:var(--warn);font-weight:600}
+#setup{position:absolute;inset:0;background:var(--card);z-index:8;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#setup.up{transform:none}
+.prog{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:14px 16px 4px}
+.prog i{height:5px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
+.prog i b{position:absolute;inset:0;width:0;background:var(--acc);transition:width .4s}
+#pages{flex:1;position:relative;overflow:hidden}
+.page{position:absolute;inset:0;padding:10px 18px 20px;overflow-y:auto;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.page h2{font-size:22px;margin:10px 0 4px}
+.page p{color:var(--mute);margin:4px 0 12px;font-size:14px}
+.foot{display:flex;gap:10px;padding:10px 16px 16px;border-top:1px solid var(--line)}
+.foot .plate{margin:0}.foot .back{flex:0 0 96px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<h1>Your radio (M6 prototype v4)</h1>
+<p class="sub">Name back on the main sheet; channels are removed by snapping their lead, like stopping a follow. v1 to v3 are kept.</p>
+<div class="tests">
+ <div class="seg" id="tR"><span class="t">Radio</span><button data-v="set" class="sel">Set up</button><button data-v="new">New</button><button data-v="old">New, old firmware</button><button data-v="low">New, low battery</button></div>
+ <div class="seg" id="tO"><span class="t">Outcome</span><button data-v="ok" class="sel">Rex heard</button><button data-v="off">Tag off</button><button data-v="lost">Lost after</button></div>
+ <div class="seg" id="tT"><span class="t">Trackers</span><button data-v="1" class="sel">Rex adopted</button><button data-v="0">None</button></div>
+ <div class="seg" id="tH"><span class="t">Hunting</span><button data-v="0" class="sel">No</button><button data-v="1">Yes</button></div>
+ <div class="seg" id="tW"><span class="t">Width</span><button data-v="360">360</button><button data-v="390" class="sel">390</button><button data-v="412">412</button></div>
+ <div class="seg" id="tD"><span class="t">Theme</span><button data-v="0" class="sel">Light</button><button data-v="1">Dark</button></div>
+</div>
+
+<div id="frame">
+<div id="scroll">
+ <div class="grab"></div>
+ <div class="hd"><b>Your radio</b><span id="hname"></span></div>
+
+ <div class="sec">SHARE</div>
+ <div class="share">
+  <button class="plate acc" id="show"><svg width="34" height="34" viewBox="0 0 34 34"><rect x="3" y="3" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="20" y="3" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="3" y="20" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="21" y="21" width="4" height="4" fill="currentColor"/><rect x="27" y="27" width="4" height="4" fill="currentColor"/></svg>Show my QR<small>bring friends in</small></button>
+  <button class="plate" id="scan"><svg width="34" height="34" viewBox="0 0 34 34"><path d="M3 11V5a2 2 0 0 1 2-2h6M23 3h6a2 2 0 0 1 2 2v6M31 23v6a2 2 0 0 1-2 2h-6M11 31H5a2 2 0 0 1-2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="7" y1="17" x2="27" y2="17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Scan a friend's QR<small>join their group</small></button>
+ </div>
+
+ <div class="sec">NAME</div>
+ <div class="expl">What friends see on their maps. Change it as often as you like; it doesn't touch your channels.</div>
+ <div class="field">
+  <div class="inp" style="flex:3"><input type="text" id="ln" aria-label="Long name"><div class="bb" id="lnb"><i></i></div></div>
+  <div class="inp" style="flex:1"><input type="text" id="sn" aria-label="Short name"><div class="bb" id="snb"><i></i></div></div>
+ </div>
+ <div class="note" id="nnote"></div>
+ <button class="plate acc" id="nsave" disabled>Save name</button>
+ <div id="nundo"></div>
+
+ <div class="sec">CHANNELS</div>
+ <div class="expl">Channels are groups you talk and share with. To remove one, hold it, then pull it away until its lead snaps.</div>
+ <div id="chs"></div>
+ <div id="chundo"></div>
+ <div class="ro"><span>Battery <b>82%</b></span><span>Firmware <b>2.8.0</b></span><span>Model <b>from radio</b></span><span>Node <b>!a1b2c3d4</b></span></div>
+
+ <div class="row" id="advrow" style="margin-top:14px;border-top:1px solid var(--line)"><span>Advanced <small>region, speed, check, reset</small></span><span class="chev" id="advch">&#9662;</span></div>
+ <div class="fold" id="adv">
+  <div class="warnbox">Everything here belongs to the whole radio, not one channel. Most people only change these once, in setup. A friend's QR normally sets region and speed for you.</div>
+
+
+  <div class="sec">REGION</div>
+  <div class="expl">Which radio band your country allows. It must match where you're standing; radios set to another region can't hear you.</div>
+  <div class="row" id="rrow"><span>Region <small id="rnote"></small></span><span><b id="rval"></b> <span class="chev" id="rch">&#9662;</span></span></div>
+  <div class="fold pick" id="rpick"></div>
+  <div id="rbub"></div>
+
+  <div class="sec">SPEED</div>
+  <div class="expl">Trade between reach and quickness. Radios only hear each other on the same speed, so this changes for your whole group at once, or you go quiet to them.</div>
+  <div id="spHost"></div>
+  <div id="sbub"></div>
+
+  <div class="sec">CHECK AND RESET</div>
+  <div class="expl">If something seems wrong, check first. The check only reads the radio; it never changes anything.</div>
+  <button class="plate" id="chk">Check my radio<small>region, speed, channels, firmware, battery</small></button>
+  <div id="chkres"></div>
+  <button class="plate" id="rest">Back to last working settings<small id="restn"></small></button>
+  <div id="restbub"></div>
+  <button class="plate wr" id="reset">Reset radio to new<small>erases its settings, then setup runs again</small></button>
+  <div id="resetbub"></div>
+ </div>
+ <div style="height:30px"></div>
+</div>
+
+<div id="over"></div>
+
+<div id="setup">
+ <div class="prog" id="prog"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+ <div id="pages"></div>
+ <div class="foot"><button class="plate back" id="sback">Back</button><button class="plate acc" id="snext">Next</button></div>
+</div>
+</div>
+<div id="err" style="display:none"></div>
+
+<script>
+window.onerror=function(m,s,l){document.getElementById('err').textContent='ERR '+m+' line '+l};
+var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var T={radio:'set',out:'ok',trk:1,hunt:0,w:390,dark:0};
+var PRE=[['LONG_SLOW','Farthest, slowest'],['LONG_MODERATE','Very far'],['LONG_FAST','Far: what most radios use'],['LONG_TURBO','Far, quicker (new US radios)'],['MEDIUM_SLOW','Medium range'],['MEDIUM_FAST','Medium range, quicker'],['SHORT_SLOW','Near'],['SHORT_FAST','Near, quick'],['SHORT_TURBO','Nearest, quickest']];
+function mname(k){return k.toLowerCase().split('_').map(function(w){return w[0].toUpperCase()+w.slice(1)}).join(' ')}
+var REG=[['US','United States'],['EU_868','Europe 868'],['EU_433','Europe 433'],['ANZ','Australia, NZ'],['CN','China'],['JP','Japan'],['KR','Korea'],['TW','Taiwan'],['IN','India'],['TH','Thailand'],['UA_868','Ukraine'],['LORA_24','2.4 GHz (any)']];
+var TRK={name:'MF Trackers',lock:true,note:'private, exact positions',only:['Rex']};
+function freshCur(){return {ln:"Tim's Pixel",sn:'TP',region:'US',preset:2,chans:[{name:'Friends',primary:true,only:['Sam','Jo','Ann']},JSON.parse(JSON.stringify(TRK)),{name:'Trip',only:[]}]}}
+var cur=freshCur(),lastGood=JSON.parse(JSON.stringify(cur)),lastGoodAt='09:12';
+var $=function(i){return document.getElementById(i)};
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function bytes(s){return new TextEncoder().encode(s).length}
+function chars(s){return Array.from(s).length}
+function ease(from,to,ms,fn,done,curve){if(RM||ms<=0){fn(to);done&&done();return}var t0=performance.now();(function f(t){var p=Math.min(1,(t-t0)/ms),e=curve=='in3'?p*p*p:curve=='in'?p*p:1-Math.pow(1-p,3);fn(from+(to-from)*e);if(p<1)requestAnimationFrame(f);else done&&done()})(t0)}
+function freeze(on){$('scroll').style.overflowY=on?'hidden':'auto'}
+function shake(el){el&&el.animate&&el.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],{duration:240})}
+
+/* ================= pin slider: sticky pick-up, accelerating drop ================= */
+function makeSlider(host,opt){
+ var N=PRE.length,id='p'+Math.random().toString(36).slice(2,7),W=320,X0=26,X1=294,YH=62,YL=28,BREAK=34;
+ function SX(i){return X0+i*(X1-X0)/(N-1)}
+ host.innerHTML='<div class="readout" id="'+id+'r"><b></b><small></small></div><div class="pinbox" id="'+id+'b"></div><div class="ends"><span>farther, slower</span><span>closer, faster</span></div>';
+ var ro=$(id+'r'),box=$(id+'b'),val=opt.get(),phase='in',hover=val;
+ function read(i,mode){ro.className='readout'+(mode=='free'?' free':'');ro.firstChild.textContent=PRE[i][1];
+  ro.lastChild.textContent=mname(PRE[i][0])+(mode=='free'?'  (let go to drop the pin)':mode=='pull'?'  (keep pulling up to free it)':i==opt.now()?'  (now)':'  (chosen, not applied)')}
+ var h='<svg width="100%" viewBox="0 0 '+W+' 86" style="touch-action:none;max-width:340px;display:block;margin:0 auto;overflow:visible"><rect x="14" y="52" width="'+(W-28)+'" height="20" rx="10" fill="var(--line)" id="'+id+'tr"/>';
+ for(var i=0;i<N;i++)h+='<circle id="'+id+'h'+i+'" cx="'+SX(i)+'" cy="'+YH+'" r="5.5" fill="var(--card)" stroke="var(--steel)" stroke-width="1.5"/>';
+ h+='<line id="'+id+'st" x1="0" y1="0" x2="0" y2="0" stroke="var(--steel)" stroke-width="2" stroke-dasharray="2 3" opacity="0"/><circle id="'+id+'sh" r="9" fill="#000" opacity=".22"/><g id="'+id+'pin"><circle r="20" fill="transparent"/><circle r="9" fill="var(--steel)" stroke="var(--steel2)" stroke-width="2"/><circle r="3" cx="-2.5" cy="-2.5" fill="#fff" opacity=".45"/></g></svg>';
+ box.innerHTML=h;var svg=box.firstChild,pin=$(id+'pin'),sh=$(id+'sh'),stl=$(id+'st');
+ var px=SX(val),py=YH,lift=0,rail=0,sq=1;
+ function draw(){pin.setAttribute('transform','translate('+px.toFixed(1)+' '+py.toFixed(1)+') scale('+((1+lift*0.18)*sq).toFixed(3)+')');
+  sh.setAttribute('cx',(px+1+lift*3).toFixed(1));sh.setAttribute('cy',(YH+1.5+lift*6).toFixed(1));sh.setAttribute('r',(8+lift*4).toFixed(1));sh.setAttribute('opacity',(0.3-lift*0.15).toFixed(2));
+  $(id+'tr').setAttribute('y',(52+rail).toFixed(1));$(id+'tr').setAttribute('fill',phase=='free'?'var(--acc2)':'var(--line)');
+  for(var i=0;i<N;i++){var c=$(id+'h'+i);c.setAttribute('cy',(YH+rail).toFixed(1));c.setAttribute('stroke',i==hover&&phase=='free'?'var(--acc)':i==opt.now()?'var(--acc)':'var(--steel)')}}
+ function pt(e){var r=svg.getBoundingClientRect(),s=W/r.width;return {x:(e.clientX-r.left)*s,y:(e.clientY-r.top)*s}}
+ var drag=null;
+ pin.addEventListener('pointerdown',function(e){if(phase!='in')return;svg.setPointerCapture(e.pointerId);var p=pt(e);drag={y0:p.y};phase='pull';opt.onGrab&&opt.onGrab();read(val,'pull');draw();e.preventDefault()});
+ svg.addEventListener('pointermove',function(e){if(!drag)return;var p=pt(e);
+  if(phase=='pull'){var up=Math.max(0,drag.y0-p.y);
+   /* stiction: the pin moves only a third as far as your finger until it breaks free */
+   py=YH-Math.min(up*0.32,11);lift=Math.min(up/BREAK,1)*0.35;sq=1-Math.min(up/BREAK,1)*0.06;
+   if(up>=BREAK){phase='popping';sq=1;opt.freeze&&opt.freeze(true);ease(py,YL,90,function(v){py=v;lift=0.35+0.65*(YH-v)/(YH-YL);draw()},function(){phase='free';lift=1;draw();read(val,'free')})}
+   draw();return}
+  if(phase!='free')return;
+  var x=Math.max(X0,Math.min(X1,p.x)),k=Math.round((x-X0)/((X1-X0)/(N-1))),xk=SX(k);px=xk+(x-xk)*0.4;hover=k;read(k,'free');draw()});
+ function up(){if(!drag)return;drag=null;
+  if(phase=='pull'){phase='back';sq=1;ease(py,YH,200,function(v){py=v;lift=0.35*(YH-v)/11;draw()},function(){phase='in';lift=0;read(val);draw()});return}
+  if(phase=='popping'){setTimeout(up2,100);return}up2()}
+ function up2(){phase='drop';var k=hover;
+  ease(px,SX(k),110,function(v){px=v;draw()},function(){
+   /* drop: accelerates all the way down, then a hard stop */
+   ease(YL,YH,230,function(v){py=v;lift=(YH-v)/(YH-YL);draw()},function(){lift=0;thunk();phase='in';val=k;opt.freeze&&opt.freeze(false);read(val);draw();opt.set(k)},'in3')})}
+ function thunk(){if(RM)return;ease(1,0,170,function(v){rail=2.5*v;sq=1-0.07*v;draw()},function(){sq=1;draw()})}
+ svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+ draw();read(val);
+ return {refresh:function(){val=opt.get();hover=val;px=SX(val);py=YH;lift=0;phase='in';draw();read(val)},
+  snapBack:function(done){var to=opt.now();if(val==to){done&&done();return}phase='drop';hover=to;
+   ease(YH,YL,90,function(v){py=v;lift=(YH-v)/(YH-YL);draw()},function(){ease(px,SX(to),260,function(v){px=v;draw()},function(){ease(YL,YH,200,function(v){py=v;lift=(YH-v)/(YH-YL);draw()},function(){lift=0;thunk();val=to;phase='in';read(val);draw();done&&done()},'in3')})})}}
+}
+var sheetPin=null;
+function buildSheetPin(){sheetPin=makeSlider($('spHost'),{get:function(){return cur.preset},now:function(){return cur.preset},freeze:freeze,onGrab:function(){closeBubble(false)},
+ set:function(k){if(k==cur.preset)return;openBubble($('sbub'),{pill:'Change speed to <b>'+mname(PRE[k][0])+'</b>',rows:[['Speed',mname(PRE[cur.preset][0]),mname(PRE[k][0])]],
+  warn:'Sam, Jo and Ann (heard this hour) are on '+mname(PRE[cur.preset][0])+' and won\'t hear you after this. Share your QR with them.',
+  target:{preset:k},px:Math.round(9+k*82/8),onCancel:function(){sheetPin.snapBack()}})}})}
+
+/* ================= names (now in Advanced) ================= */
+function nameCheck(ln,sn,lnb,snb,note){var l=ln.value.trim(),s=sn.value.trim(),lb=bytes(l),sc=chars(s),n='',bad=false;
+ lnb.className='bb'+(lb>24?' over':'');lnb.firstChild.style.width=Math.min(100,lb/24*100)+'%';
+ snb.className='bb'+(sc>4?' over':'');snb.firstChild.style.width=Math.min(100,sc/4*100)+'%';
+ if(!l||!s){n='A name can\'t be blank.';bad=true}else if(lb>24){n='Long name is '+(lb-24)+' byte'+(lb-24>1?'s':'')+' too long (an emoji takes 4).';bad=true}else if(sc>4){n='Short name fits 4 characters.';bad=true}else n=(24-lb)+' bytes left';
+ note.textContent=n;note.className='note'+(bad?' w':'');return !bad}
+function sheetNames(){var ok=nameCheck($('ln'),$('sn'),$('lnb'),$('snb'),$('nnote'));$('nsave').disabled=!ok||($('ln').value.trim()==cur.ln&&$('sn').value.trim()==cur.sn);$('hname').textContent=cur.ln}
+$('ln').oninput=sheetNames;$('sn').oninput=sheetNames;
+$('nsave').onclick=function(){var old={ln:cur.ln,sn:cur.sn};cur.ln=$('ln').value.trim();cur.sn=$('sn').value.trim();sheetNames();
+ undoPlate($('nundo'),'Saved "'+cur.ln+'". Undo',8000,function(){cur.ln=old.ln;cur.sn=old.sn;$('ln').value=old.ln;$('sn').value=old.sn;sheetNames()})};
+function undoPlate(host,text,ms,fn){host.innerHTML='';var b=document.createElement('button');b.className='plate';b.innerHTML=text+'<span class="dr"></span>';host.appendChild(b);
+ var d=b.querySelector('.dr'),t0=performance.now(),dead=false;
+ (function f(t){if(dead)return;var p=Math.min(1,(t-t0)/ms);d.style.width=(100*(1-p))+'%';if(p<1)requestAnimationFrame(f);else{b.style.opacity=0;setTimeout(function(){if(b.parentNode)b.remove()},250)}})(t0);
+ b.onclick=function(e){e.stopPropagation();dead=true;fn();b.remove()};return b}
+
+/* ================= region ================= */
+function regLabel(k){for(var i=0;i<REG.length;i++)if(REG[i][0]==k)return REG[i][1];return k}
+var regPending=null;
+function drawRegion(){var v=regPending||cur.region;$('rval').textContent=v;$('rnote').textContent=regLabel(v)+(regPending?' (chosen, not applied)':'');
+ $('rpick').innerHTML=REG.map(function(r){return '<button data-k="'+r[0]+'" class="'+(r[0]==cur.region?'cur':'')+'"><span>'+r[1]+'</span><span>'+r[0]+(r[0]==cur.region?' (now)':'')+'</span></button>'}).join('')}
+$('advrow').onclick=function(){var p=$('adv');p.classList.toggle('open');$('advch').style.transform=p.classList.contains('open')?'rotate(180deg)':''};
+$('rrow').onclick=function(){closeBubble(false);var p=$('rpick');p.classList.toggle('open');$('rch').style.transform=p.classList.contains('open')?'rotate(180deg)':''};
+$('rpick').onclick=function(e){var b=e.target.closest('button');if(!b)return;e.stopPropagation();var k=b.dataset.k;$('rpick').classList.remove('open');$('rch').style.transform='';if(k==cur.region)return;
+ regPending=k;drawRegion();
+ openBubble($('rbub'),{pill:'Change region to <b>'+k+'</b>',rows:[['Region',cur.region,k]],warn:'Radios set to '+cur.region+' won\'t hear you after this. Only do this where '+regLabel(k)+' rules apply.',target:{region:k},px:88,onCancel:function(){regPending=null;drawRegion()}})};
+
+/* ================= channels: tethered, hold then drag right to snap the ties ================= */
+function onlyLine(c){return c.only&&c.only.length?'Only place you hear '+c.only.join(', ')+'.':'Nobody heard only here this week.'}
+function refuse(c){return c.primary?'The primary channel holds your radio together. A friend\'s QR can replace it.':c.lock?'Locked while a tracker is adopted. Release the tracker to remove it.':''}
+function removeCh(i){var rm=cur.chans.splice(i,1)[0];drawCh();undoPlate($('chundo'),'Removed "'+rm.name+'". Undo',8000,function(){cur.chans.splice(i,0,rm);drawCh()})}
+function drawCh(){var h='';cur.chans.forEach(function(c,i){h+='<div class="ch" data-i="'+i+'"><div class="fg"><span class="n">'+i+'</span><span class="nm">'+c.name+'<small>'+(c.note?c.note+'. ':'')+(c.only&&c.only.length?'only here: '+c.only.join(', '):'')+'</small></span>'+(c.primary?'<span class="tag">primary</span>':'')+(c.lock?'<span class="tag lock">locked</span>':'')+'</div><div class="hold"></div></div>'});
+ $('chs').innerHTML=h;[].forEach.call($('chs').querySelectorAll('.ch'),function(row){tether(row,+row.dataset.i,cur.chans[+row.dataset.i])})}
+/* lead snap language (docs/lead-snap.md): one lead from the post to the row, thins as you pull, snaps when you let go past 88% */
+function leadEase(u){if(u<=0.6)return u;var t=Math.min(1,(u-0.6)/0.55);return 0.6+0.4*(1-Math.exp(-1.6*t))/(1-Math.exp(-1.6))}
+function tether(row,i,c){var fg=row.querySelector('.fg'),hb=row.querySelector('.hold'),small=fg.querySelector('.nm small'),orig=small.textContent,st=null,tm=null,svg=null;
+ var hard=!!refuse(c),H=58,PY=29,PX=9;
+ function L(){return row.clientWidth*0.62}
+ function lead(p,dx,touch,brk){if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','tie');row.appendChild(svg)}
+  var ex=22+dx,w=hard?9:1.5+20.5*(1-Math.pow(p,1.8)),col=hard?'var(--steel2)':'var(--cord)',len=ex-PX;
+  svg.setAttribute('width',Math.max(40,ex+30));
+  var h='<circle cx="'+PX+'" cy="'+PY+'" r="7" fill="var(--steel2)"/><circle cx="'+PX+'" cy="'+PY+'" r="2.5" fill="var(--card)"/>';
+  if(brk==null){h+='<line x1="'+PX+'" y1="'+PY+'" x2="'+ex.toFixed(1)+'" y2="'+PY+'" stroke="'+col+'" stroke-width="'+Math.max(1.5,Math.min(w,18)).toFixed(2)+'" stroke-linecap="round"/>';
+   var wo=hard?0:touch?(p<0.78?0:p<0.88?0.6*(p-0.78)/0.1:0.95):0;
+   if(wo>0){var bx=PX+len*0.62,half=len*0.32;h+='<defs><linearGradient id="wg'+i+'" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity="'+wo.toFixed(2)+'"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><line x1="'+(bx-half).toFixed(1)+'" y1="'+PY+'" x2="'+(bx+half).toFixed(1)+'" y2="'+PY+'" stroke="url(#wg'+i+')" stroke-width="'+Math.max(1,w*0.55).toFixed(2)+'" stroke-linecap="round"/>'}}
+  else{var cut=PX+len*0.62,a=brk.a,b=brk.b,o=brk.o;
+   h+='<g opacity="'+o.toFixed(2)+'"><line x1="'+PX+'" y1="'+PY+'" x2="'+(PX+(cut-PX)*(1-a)).toFixed(1)+'" y2="'+PY+'" stroke="'+col+'" stroke-width="1.6" stroke-linecap="round"/><line x1="'+(cut+(ex-cut)*b).toFixed(1)+'" y1="'+PY+'" x2="'+ex.toFixed(1)+'" y2="'+PY+'" stroke="'+col+'" stroke-width="1.6" stroke-linecap="round"/></g>'}
+  svg.innerHTML=h}
+ function place(dx,p,touch){fg.style.transform='translateX('+dx.toFixed(1)+'px)';lead(p,dx,touch)}
+ fg.addEventListener('pointerdown',function(e){st={x:e.clientX,y:e.clientY,held:false,p:0};try{fg.setPointerCapture(e.pointerId)}catch(_){}
+  hb.style.transition='width .45s linear';hb.style.width='100%';
+  tm=setTimeout(function(){if(!st)return;st.held=true;hb.style.transition='none';hb.style.width='0';row.classList.add('held');fg.style.transition='none';
+   small.textContent=hard?refuse(c):onlyLine(c);small.style.color='var(--warn)';place(0,0,true)},450)});
+ fg.addEventListener('pointermove',function(e){if(!st)return;var dx=e.clientX-st.x,dy=e.clientY-st.y;if(!st.held){if(Math.hypot(dx,dy)>10)cancelHold();return}
+  var u=Math.max(0,dx)/L(),p=hard?Math.min(0.08,u*0.12):Math.min(1,leadEase(u));st.p=p;place(p*L(),p,true)});
+ function cancelHold(){clearTimeout(tm);hb.style.transition='width .2s';hb.style.width='0';st=null}
+ function up(){clearTimeout(tm);hb.style.transition='width .2s';hb.style.width='0';if(!st)return;var held=st.held,p=st.p;st=null;if(!held)return;
+  if(!hard&&p>=0.88){snap(p);return}
+  /* let go early: the lead pulls the row home with a small elastic settle */
+  var from=p*L(),t0=performance.now(),D=RM?0:380;
+  (function f(t){var q=D?Math.min(1,(t-t0)/D):1,e=q==1?1:1-Math.pow(2,-10*q)*Math.cos(q*Math.PI*2.2),dx=from*(1-e);place(dx,Math.max(0,dx/L()),false);if(q<1)requestAnimationFrame(f);
+   else{row.classList.remove('held');fg.style.transform='';small.textContent=orig;small.style.color='';if(svg){svg.remove();svg=null}}})(t0)}
+ function snap(p){var base=p*L();
+  if(RM){if(svg)svg.remove();fg.style.opacity=0;setTimeout(function(){removeCh(i)},150);return}
+  var t0=performance.now(),kick=14*0.75,jolt=3*0.75;
+  (function f(t){var q=Math.min(1,(t-t0)/445),c1=1.7*0.75,bo=function(x){x=Math.min(1,x);return 1+(c1+1)*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+   var k=q<0.35?kick*bo(q/0.35):kick*(1-bo((q-0.35)/0.65)*0.4),j=jolt*Math.sin(q*Math.PI*3)*(1-q);
+   fg.style.transform='translateX('+(base+k+j).toFixed(1)+'px)';lead(p,base+k,false,{a:bo(q*1.6),b:bo(q*1.6),o:1-q});
+   if(q<1)requestAnimationFrame(f);else{fg.style.transition='transform .3s ease-in,opacity .3s';fg.style.transform='translateX('+row.clientWidth+'px)';fg.style.opacity=0;if(svg)svg.remove();setTimeout(function(){removeCh(i)},300)}})(t0)}
+ fg.addEventListener('pointerup',up);fg.addEventListener('pointercancel',up)}
+
+/* ================= change bubble with the key ================= */
+var B=null,busy=false;
+function openBubble(host,cfg){closeBubble(false);busy=false;
+ var d=document.createElement('div');d.className='bub';d.style.setProperty('--px',(cfg.px||50)+'%');
+ var rows=cfg.rows||[];
+ d.innerHTML='<button class="bpill">'+cfg.pill+'<span>tap to change</span></button><div class="bbody">'+
+  (rows.length?'<div class="cmp"><div><small>Now</small>'+rows.map(function(r){return r[1]}).join('<br>')+'</div><div class="nw"><small>New</small>'+rows.map(function(r){return r[2]}).join('<br>')+'</div></div>':'')+
+  '<div class="warnl">'+(cfg.warn||'')+'</div><div class="kw"></div><div class="msg"></div><div class="pl"></div></div>';
+ host.appendChild(d);B={el:d,cfg:cfg,applied:false,host:host};
+ d.querySelector('.bpill').onclick=function(e){e.stopPropagation();if(d.classList.contains('open'))return;d.classList.add('open');
+  setTimeout(function(){d.scrollIntoView({behavior:RM?'auto':'smooth',block:'nearest'})},460)};
+ makeKey(d.querySelector('.kw'),function(){run(cfg)});
+ setTimeout(function(){$('frame').addEventListener('pointerdown',outside,true)},0)}
+function outside(e){if(!B)return;if(B.el.contains(e.target))return;if(busy)return;closeBubble(!B.applied)}
+function closeBubble(revert){$('frame').removeEventListener('pointerdown',outside,true);if(!B)return;var b=B;B=null;
+ if(revert&&!b.applied&&b.cfg.onCancel)b.cfg.onCancel();
+ b.el.classList.add('out');setTimeout(function(){b.el.remove()},220)}
+
+function makeKey(host,onCommit){host.innerHTML='<svg width="112" height="112" viewBox="0 0 200 200" aria-label="Key. Grab and turn 90 degrees to apply."><circle cx="100" cy="100" r="84" fill="none" stroke="var(--line)" stroke-width="7"/><circle class="kr" cx="100" cy="100" r="84" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="0 528"/><text x="100" y="32" text-anchor="middle" font-size="14" fill="var(--mute)">OFF</text><text x="170" y="105" text-anchor="middle" font-size="14" fill="var(--mute)">ON</text><g class="k"><rect x="74" y="40" width="52" height="120" rx="22" fill="var(--steel2)"/><rect x="95" y="52" width="10" height="40" rx="5" fill="var(--card)"/><circle cx="100" cy="128" r="10" fill="var(--card)"/></g></svg><div style="flex:1"><div class="khint"></div><div class="strip" style="display:none"><div>Trackers<div class="b"><i></i></div></div><div>Your radio<div class="b"><i></i></div></div><div>Listening<div class="b"><i></i></div></div></div></div>';
+ var S=host.firstChild,K=S.querySelector('.k'),KR=S.querySelector('.kr'),hint=host.querySelector('.khint'),KC=2*Math.PI*84,a=0,d=null,lock=false;
+ function draw(v,sc){K.setAttribute('transform','rotate('+v+' 100 100) translate(100 100) scale('+(sc||1)+') translate(-100 -100)');KR.setAttribute('stroke-dasharray',(v/90*KC)+' '+KC)}
+ function idle(){if(T.hunt){K.style.opacity=.3;hint.innerHTML='<b>Finish the search first.</b><br>This waits until you stop hunting.'}else{K.style.opacity=1;hint.innerHTML='Grab the key and turn it to apply.<br><small style="color:var(--faint)">Let go early and nothing changes.</small>'}}
+ function fa(e){var r=S.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI}
+ K.addEventListener('pointerdown',function(e){if(lock)return;if(T.hunt){shake(host);return}S.setPointerCapture(e.pointerId);d={s:fa(e),f:a}});
+ S.addEventListener('pointermove',function(e){if(!d)return;var x=fa(e)-d.s;if(x>180)x-=360;if(x<-180)x+=360;var raw=Math.max(0,d.f+x);a=Math.min(90,raw>60?60+(raw-60)*.5:raw);draw(a);hint.textContent=a>60?'Push through the detent':'Keep turning';
+  if(a>=88){lock=true;d=null;a=90;draw(90,.94);setTimeout(function(){draw(90,1)},120);hint.textContent='Click. Applying';onCommit()}});
+ function rel(){if(!d)return;d=null;if(lock)return;hint.textContent='Let go early: nothing changed';ease(a,0,350,function(v){a=v;draw(v)})}
+ S.addEventListener('pointerup',rel);S.addEventListener('pointercancel',rel);idle()}
+
+function bars(){return B.el.querySelectorAll('.strip .b i')}
+function bar(i,ms){var el=bars()[i];el.style.background='var(--acc)';el.style.transition='none';el.style.width='0';void el.offsetWidth;el.style.transition='width '+ms+'ms linear';el.style.width='100%';return new Promise(function(r){setTimeout(r,ms)})}
+function setBar(i,w,c){var el=bars()[i];el.style.transition='none';el.style.width=w;el.style.background=c||'var(--acc)'}
+function say(t){B.el.querySelector('.msg').textContent=t}
+function plate(text,ms,fn){return undoPlate(B.el.querySelector('.pl'),text,ms,fn)}
+async function run(cfg){busy=true;var b=B;b.el.querySelector('.strip').style.display='grid';var labels=b.el.querySelectorAll('.strip > div');
+ var before=clone(cur);
+ if(cfg.kind=='reset'){labels[0].firstChild.textContent='Saving keys';labels[1].firstChild.textContent='Erasing';labels[2].firstChild.textContent='Setup';
+  say('Saving your tracker key in Mesh Finder...');await bar(0,1200);say('Erasing the radio\'s settings (pairing is kept)...');await bar(1,1800);say('Starting setup...');await bar(2,800);
+  b.applied=true;busy=false;closeBubble(false);openSetup(true);return}
+ if(T.trk){say('Telling Rex\'s tag first...');await bar(0,1500);if(T.out=='off'){setBar(0,'100%','var(--warn)');say("Rex's tag didn't answer. Nothing was changed.");return end(false)}}else setBar(0,'100%','var(--line)');
+ say('Your radio is restarting...');await bar(1,1800);apply(cfg.target);
+ if(T.trk){say('Listening for Rex on the new settings...');await bar(2,2400);
+  if(T.out=='lost'){setBar(2,'100%','var(--warn)');say("Rex wasn't heard on the new settings. Your radio went back.");cur=before;redraw();
+   plate('Look for Rex on new settings',120000,function(){say('Your radio moved alone for 2 minutes. It comes back on its own if Rex stays quiet.')});return end(false)}
+  say('Done. Rex heard on the new settings.');lastGood=before;lastGoodAt=nowTime();plate('Undo (runs the same move back)',8000,function(){cur=before;redraw();say('Moved back, Rex first.')});return end(true)}
+ setBar(2,'100%','var(--line)');say('Done. No trackers to move.');lastGood=before;lastGoodAt=nowTime();plate('Go back',600000,function(){cur=before;redraw();say('Went back to the old settings.')});end(true)}
+function end(ok){B&&(B.applied=true);busy=false;regPending=null;redraw()}
+function nowTime(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function apply(t){if(t.preset!=null)cur.preset=t.preset;if(t.region)cur.region=t.region;if(t.chans)cur.chans=clone(t.chans);if(t.replace)cur.chans=[{name:t.replace,primary:true,only:['Lee','Max']}].concat(T.trk?[clone(TRK)]:[])}
+function redraw(){sheetPin&&sheetPin.refresh();drawRegion();drawCh();restNote();sheetNames()}
+
+/* ================= check, restore, reset ================= */
+$('chk').onclick=function(){var r=$('chkres'),items=[
+ ['Region',cur.region+' ('+regLabel(cur.region)+')',true],
+ ['Speed',cur.preset==2?'Long Fast, same as Sam, Jo and Ann':mname(PRE[cur.preset][0])+'. Sam, Jo and Ann are on Long Fast',cur.preset==2],
+ ['Tracker channel',T.trk?(cur.chans.some(function(c){return c.lock})?'present, Rex heard 1 min ago':'missing'):'no tracker adopted',!T.trk||cur.chans.some(function(c){return c.lock})],
+ ['Channels',cur.chans.length+' of 8',true],['Firmware','2.8.0',true],['Battery','82%',true]];
+ r.innerHTML='<div class="res">'+items.map(function(x){return '<div class="chkrow"><span>'+x[0]+'</span><span class="'+(x[2]?'ok':'bad')+'">'+x[1]+'</span></div>'}).join('')+'<div class="note" style="margin-top:6px">Read only. Nothing was changed.</div></div>'};
+function same(a,b){return JSON.stringify([a.region,a.preset,a.chans])==JSON.stringify([b.region,b.preset,b.chans])}
+function restNote(){var s=same(cur,lastGood);$('rest').disabled=s;$('restn').textContent=s?'You are on your last working settings':'Saved automatically at '+lastGoodAt+', before your last change'}
+$('rest').onclick=function(e){e.stopPropagation();var rows=[];if(lastGood.region!=cur.region)rows.push(['Region',cur.region,lastGood.region]);if(lastGood.preset!=cur.preset)rows.push(['Speed',mname(PRE[cur.preset][0]),mname(PRE[lastGood.preset][0])]);
+ if(JSON.stringify(lastGood.chans)!=JSON.stringify(cur.chans))rows.push(['Channels',cur.chans.length+' now',lastGood.chans.length+' saved']);
+ openBubble($('restbub'),{pill:'Go back to settings from <b>'+lastGoodAt+'</b>',rows:rows,warn:'Mesh Finder saves your radio\'s settings before every key turn. This puts those back.',target:{region:lastGood.region,preset:lastGood.preset,chans:lastGood.chans}})};
+$('reset').onclick=function(e){e.stopPropagation();
+ openBubble($('resetbub'),{pill:'Reset <b>'+cur.ln+'</b> to new',kind:'reset',rows:[],warn:'Erases name, region, speed and channels. Bluetooth pairing is kept, and Mesh Finder keeps your tracker key and adds it back after setup. Friends\' channels come back by scanning their QR again. Try "Check my radio" and "Back to last working settings" first.'})};
+
+/* ================= share sheets ================= */
+function sheet(h){$('over').innerHTML=h;$('over').classList.add('up')}
+function closeSheet(){closeBubble(false);$('over').classList.remove('up')}
+function scanUI(hostId){return '<div class="cam"><i style="left:18%;top:14%;border-right:0;border-bottom:0"></i><i style="right:18%;top:14%;border-left:0;border-bottom:0"></i><i style="left:18%;bottom:20%;border-right:0;border-top:0"></i><i style="right:18%;bottom:20%;border-left:0;border-top:0"></i><span>Camera (simulated)</span></div><div class="sec">SIMULATE A SCAN</div><div class="sim" id="'+hostId+'s"><button data-s="same">Friend, same speed</button><button data-s="diff">Friend, Medium Fast</button><button data-s="none">Not Meshtastic</button><button data-s="broken">Broken link</button></div><div class="sec">OR PASTE A LINK</div><input type="text" id="'+hostId+'p" placeholder="https://meshtastic.org/e/#..."><button class="plate" id="'+hostId+'g">Read link</button><div id="'+hostId+'r"></div>'}
+function wireScan(hostId,onRes){$(hostId+'s').onclick=function(e){var b=e.target.closest('button');if(b)onRes(b.dataset.s)};
+ $(hostId+'g').onclick=function(){var v=$(hostId+'p').value.trim();onRes(!v?'blank':/^https:\/\/meshtastic\.org\/e\/#.{8,}/.test(v)?'same':'none')}}
+function badScan(r,k){if(k=='blank'){r.innerHTML='<div class="note w">Paste a link first.</div>';return true}
+ if(k=='none'){r.innerHTML='<div class="res">Not a Meshtastic channel code. Nothing changed.</div>';return true}
+ if(k=='broken'){r.innerHTML='<div class="res">This link is cut off or damaged. Nothing changed. Ask for it again.</div>';return true}return false}
+$('scan').onclick=function(){sheet('<div class="grab"></div><div class="hd"><b>Scan a friend\'s QR</b></div>'+scanUI('sc')+'<button class="plate" id="scl">Close</button>');$('scl').onclick=closeSheet;
+ wireScan('sc',function(k){var r=$('scr');closeBubble(false);if(badScan(r,k))return;var diff=k=='diff';
+  r.innerHTML='<div class="res"><b>Adds 1 channel: Hike crew</b><div class="note">Your channels are kept.</div><button class="plate acc" id="add">Add channel</button><button class="ghost" id="rep">Replace all my channels instead</button><div id="scb"></div></div>';
+  $('add').onclick=function(e){e.stopPropagation();cur.chans.push({name:'Hike crew',only:['Lee','Max']});drawCh();
+   undoPlate($('chundo'),'Added "Hike crew". Undo',8000,function(){cur.chans=cur.chans.filter(function(c){return c.name!='Hike crew'});drawCh()});
+   if(diff){$('add').disabled=true;$('add').textContent='Added';openBubble($('scb'),{pill:'Also match their speed: <b>Medium Fast</b>',rows:[['Speed',mname(PRE[cur.preset][0]),'Medium Fast']],warn:'Hike crew uses Medium Fast. Your other channels go quiet unless their people change too.',target:{preset:5}})}else closeSheet()};
+  $('rep').onclick=function(e){e.stopPropagation();var rows=[['Channels','yours ('+cur.chans.length+')','only Hike crew'+(T.trk?' + trackers':'')]];if(diff)rows.push(['Speed',mname(PRE[cur.preset][0]),'Medium Fast']);
+   openBubble($('scb'),{pill:'Replace all with <b>Hike crew</b>',rows:rows,warn:'Friends and Trip are removed. Sam, Jo and Ann are only on Friends.',target:diff?{replace:'Hike crew',preset:5}:{replace:'Hike crew'}})}})};
+$('show').onclick=function(){var h='<div class="grab"></div><div class="hd"><b>Show my QR</b></div><p class="expl" style="font-size:14px">A friend scans this with Mesh Finder or the Meshtastic app and joins your channels, on the same speed and region.</p><canvas id="qr" class="qr" width="200" height="200"></canvas><div class="note" style="text-align:center">Pattern is a stand-in. The app makes a real Meshtastic code, offline.</div><div class="sec">WHAT IS IN IT</div>';
+ cur.chans.forEach(function(c,i){h+='<label class="chk"><input type="checkbox" data-i="'+i+'"'+(c.lock?'':' checked')+'><span>'+c.name+(c.lock?'<br><small style="color:var(--mute)">Lets a friend see your trackers exactly</small>':'')+'</span></label>'});
+ h+='<div class="lnk" id="lk" style="margin-top:8px"></div><button class="plate" id="qcl">Close</button>';sheet(h);$('qcl').onclick=closeSheet;$('over').onchange=drawQR;drawQR()};
+function fakeQR(c,seedS){var x=c.getContext('2d'),n=25,s=c.width/n,seed=7;seedS=String(seedS);for(var i=0;i<seedS.length;i++)seed=(seed*31+seedS.charCodeAt(i))&0x7fffffff;
+ x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#111';for(var j=0;j<n;j++)for(var i=0;i<n;i++){seed=(seed*1103515245+12345)&0x7fffffff;if(seed%2)x.fillRect(i*s,j*s,s,s)}
+ [[0,0],[n-7,0],[0,n-7]].forEach(function(p){x.fillStyle='#111';x.fillRect(p[0]*s,p[1]*s,7*s,7*s);x.fillStyle='#fff';x.fillRect((p[0]+1)*s,(p[1]+1)*s,5*s,5*s);x.fillStyle='#111';x.fillRect((p[0]+2)*s,(p[1]+2)*s,3*s,3*s)})}
+function drawQR(){var sel=[].map.call($('over').querySelectorAll('.chk input'),function(x){return x.checked?x.dataset.i:''}).join('');var c=$('qr');if(!c)return;fakeQR(c,sel);$('lk').textContent='https://meshtastic.org/e/#Cg'+btoa(sel+'x').replace(/=/g,'')+'...'}
+
+/* ================= first setup ================= */
+var S={},STEPS=['pair','check','region','name','join','done'];
+function openSetup(afterReset){S={step:afterReset?1:0,pin:'',region:'US',ln:'',sn:'',join:null,group:'My group',preset:2,first:false,reset:!!afterReset};$('pages').innerHTML='';$('setup').classList.add('up');renderStep(S.step,0)}
+function renderStep(n,dir){var old=$('pages').querySelector('.page:last-child');var p=document.createElement('div');p.className='page';p.innerHTML=pageHTML(STEPS[n]);
+ p.style.transform='translateX('+(dir>0?100:dir<0?-100:0)+'%)';$('pages').appendChild(p);
+ requestAnimationFrame(function(){requestAnimationFrame(function(){p.style.transform='none';if(old){old.style.transform='translateX('+(dir>0?-100:100)+'%)';old.style.opacity=0;setTimeout(function(){old.remove()},460)}})});
+ [].forEach.call($('prog').children,function(el,i){el.firstChild.style.width=(n==5||i<n?100:i==n?40:0)+'%'});
+ wireStep(STEPS[n]);foot()}
+function pageHTML(k){var tr=T.trk?'<div class="note">Your tracker channel will be added back at the end.</div>':'';
+ if(k=='pair')return '<h2>New radio found</h2><p>This radio hasn\'t been set up yet. A few steps and it\'s ready to share.</p><div class="chkrow"><span>Meshtastic_a1b2<br><small style="color:var(--mute)">signal good, 1 m away</small></span><span class="ok">found</span></div><div class="sec">PAIRING PIN</div><input type="text" id="spin" inputmode="numeric" placeholder="123456" maxlength="6"><div class="note">Shown on the radio\'s screen. Radios without a screen use 123456.</div>';
+ if(k=='check'){var old=T.radio=='old',low=T.radio=='low';return '<h2>'+(S.reset?'Radio erased. Checking it':'Checking the radio')+'</h2><p>Mesh Finder reads these; nothing is changed.</p><div class="chkrow"><span>Firmware</span><span class="'+(old?'bad':'ok')+'">'+(old?'2.6.11, too old':'2.8.0, good')+'</span></div><div class="chkrow"><span>Battery</span><span class="'+(low?'bad':'ok')+'">'+(low?'31%':'82%')+'</span></div><div class="chkrow"><span>Region</span><span style="color:var(--mute)">not set yet</span></div>'+(old?'<div class="res"><b>This radio needs an update first.</b><div class="note">Mesh Finder needs firmware 2.7.1 or newer. Update it in the Meshtastic app, keep it close and charged, then come back. Mesh Finder never updates firmware itself.</div></div>':'')+(low?'<div class="note">You can keep going. Charge it before a long outing.</div>':'')+tr}
+ if(k=='region')return '<h2>Where are you?</h2><p>The radio stays silent until this is set. It has to match where you are standing, by law.</p><div class="res" style="text-align:center"><small style="color:var(--mute)">Your phone says</small><div style="font-size:20px;font-weight:600" id="sreg">'+regLabel(S.region)+'</div><small style="color:var(--mute)" id="sregc">'+S.region+'</small></div><button class="ghost" id="sregb">Choose another region</button><div class="fold pick" id="sregp">'+REG.map(function(r){return '<button data-k="'+r[0]+'"><span>'+r[1]+'</span><span>'+r[0]+'</span></button>'}).join('')+'</div>';
+ if(k=='name')return '<h2>Name your radio</h2><p>This is what friends see on their map.</p><div class="field"><div class="inp" style="flex:3"><input type="text" id="sln" placeholder="Tim\'s radio" value="'+S.ln+'"><div class="bb" id="slnb"><i></i></div></div><div class="inp" style="flex:1"><input type="text" id="ssn" placeholder="TR" value="'+S.sn+'"><div class="bb" id="ssnb"><i></i></div></div></div><div class="note" id="snote"></div>';
+ if(k=='join')return '<h2>Join your friends</h2><p>Their QR sets everything at once: channels, speed and region. Nothing to choose.</p><button class="plate acc big" id="sjs">Scan a friend\'s QR<small>the usual way</small></button><div id="sjsw"></div><button class="plate big" id="sjf">I\'m the first<small>start a group and share it</small></button><div id="sjfw"></div><button class="ghost" id="sjk">Skip for now</button><div id="sjr"></div>';
+ if(k=='done')return '<h2>Your radio is ready</h2><p>'+(S.join?'Joined '+S.join+'.':S.first?'Started "'+S.group+'" on '+mname(PRE[S.preset][0])+'.':'Set up on its own for now.')+(T.trk?' Tracker channel added back; Rex heard.':'')+' Show this to a friend to bring them in.</p><canvas class="qr" width="200" height="200"></canvas><div class="note" style="text-align:center">Pattern is a stand-in for the real code.</div>'}
+function curPage(){return $('pages').lastChild}
+function wireStep(k){var p=curPage(),q=function(s){return p.querySelector(s)};
+ if(k=='pair'){q('#spin').oninput=function(){this.value=this.value.replace(/\D/g,'').slice(0,6);S.pin=this.value;foot()}}
+ if(k=='region'){q('#sregb').onclick=function(){q('#sregp').classList.toggle('open')};q('#sregp').onclick=function(e){var b=e.target.closest('button');if(!b)return;S.region=b.dataset.k;q('#sreg').textContent=regLabel(S.region);q('#sregc').textContent=S.region;q('#sregp').classList.remove('open');foot()}}
+ if(k=='name'){var f=function(){S.ln=q('#sln').value;S.sn=q('#ssn').value;foot()};q('#sln').oninput=f;q('#ssn').oninput=f}
+ if(k=='join'){
+  q('#sjs').onclick=function(){q('#sjfw').innerHTML='';S.first=false;q('#sjsw').innerHTML=scanUI('sj');wireScan('sj',function(r){var box=q('#sjr');if(badScan(box,r))return;
+   S.join='Friends and Hike crew';box.innerHTML='<div class="res"><b>Joins: Friends, Hike crew</b><div class="note">Speed '+(r=='diff'?'Medium Fast':'Long Fast')+', region US, from their QR.</div></div>';S.preset=r=='diff'?5:2;foot();box.scrollIntoView({behavior:RM?'auto':'smooth',block:'nearest'})})};
+  q('#sjf').onclick=function(){q('#sjsw').innerHTML='';S.join=null;S.first=true;q('#sjr').innerHTML='';
+   q('#sjfw').innerHTML='<div class="sec">GROUP NAME</div><input type="text" id="sgn" value="'+S.group+'"><div class="sec">SPEED</div><div class="sjpin"></div><div class="note">Long Fast is what most radios use. Friends match it by scanning your QR. Nobody to lose yet, so no key is needed here.</div>';
+   q('#sgn').oninput=function(){S.group=this.value;foot()};
+   makeSlider(q('.sjpin'),{get:function(){return S.preset},now:function(){return 2},freeze:function(on){curPage().style.overflowY=on?'hidden':'auto'},set:function(k){S.preset=k}});foot()};
+  q('#sjk').onclick=function(){S.join=null;S.first=false;S.step=5;renderStep(5,1)}}
+ if(k=='done')fakeQR(q('canvas'),S.group+S.join)}
+function foot(){var k=STEPS[S.step],nx=$('snext'),bk=$('sback');bk.style.visibility=S.step>(S.reset?1:0)&&S.step<5?'visible':'hidden';nx.disabled=false;nx.textContent='Next';
+ if(k=='pair')nx.disabled=S.pin.length!=6;
+ if(k=='check'&&T.radio=='old')nx.textContent='Check again';
+ if(k=='region')nx.textContent='Use '+S.region;
+ if(k=='name'){var p=curPage();if(p.querySelector('#sln'))nx.disabled=!nameCheck(p.querySelector('#sln'),p.querySelector('#ssn'),p.querySelector('#slnb'),p.querySelector('#ssnb'),p.querySelector('#snote'))}
+ if(k=='join'){nx.textContent=S.first?'Start group':'Join';nx.disabled=!(S.join||(S.first&&S.group.trim()))}
+ if(k=='done')nx.textContent='Open Mesh Finder'}
+$('snext').onclick=function(){var k=STEPS[S.step];
+ if(k=='check'&&T.radio=='old'){shake(curPage().querySelector('.res'));return}
+ if(k=='done'){finishSetup();return}S.step++;renderStep(S.step,1)};
+$('sback').onclick=function(){if(S.step>0){S.step--;renderStep(S.step,-1)}};
+function finishSetup(){cur.ln=S.ln.trim();cur.sn=S.sn.trim();cur.region=S.region;cur.preset=S.preset;
+ cur.chans=S.join?[{name:'Friends',primary:true,only:['Sam','Jo','Ann']},{name:'Hike crew',only:['Lee','Max']}]:S.first?[{name:S.group.trim(),primary:true,only:[]}]:[{name:'LongFast (public)',primary:true,only:[]}];
+ if(T.trk)cur.chans.push(clone(TRK));lastGood=clone(cur);lastGoodAt=nowTime();
+ $('ln').value=cur.ln;$('sn').value=cur.sn;redraw();$('setup').classList.remove('up')}
+
+/* ================= tests ================= */
+var SEGS=[['tR','radio'],['tO','out'],['tT','trk'],['tH','hunt'],['tW','w'],['tD','dark']];
+function seg(id,k){$(id).onclick=function(e){var b=e.target.closest('button');if(!b)return;T[k]=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;[].forEach.call($(id).querySelectorAll('button'),function(x){x.className=x===b?'sel':''});applyT(k)}}
+function applyT(k){$('frame').style.width='min(100%,'+T.w+'px)';if(T.dark)document.documentElement.setAttribute('data-dark','');else document.documentElement.removeAttribute('data-dark');
+ if(k=='radio'){if(T.radio=='set')$('setup').classList.remove('up');else openSetup(false)}
+ if(k=='trk'){cur.chans=cur.chans.filter(function(c){return !c.lock});if(T.trk)cur.chans.splice(1,0,clone(TRK));drawCh()}}
+SEGS.forEach(function(p){seg(p[0],p[1])});
+var H={};location.hash.slice(1).split('&').forEach(function(p){var a=p.split('=');if(!a[0])return;H[a[0]]=a[1];if(a[0] in T)T[a[0]]=isNaN(+a[1])?a[1]:+a[1]});
+SEGS.forEach(function(p){[].forEach.call($(p[0]).querySelectorAll('button'),function(x){x.className=String(T[p[1]])==x.dataset.v?'sel':''})});
+if(H.tall)$('frame').style.height=H.tall+'px';
+$('ln').value=cur.ln;$('sn').value=cur.sn;buildSheetPin();applyT(null);redraw();
+if(T.radio!='set')openSetup(false);
+if(H.adv){$('adv').classList.add('open');$('advch').style.transform='rotate(180deg)'}
+if(H.bub){sheetPin.refresh();openBubble($('sbub'),{pill:'Change speed to <b>Medium Fast</b>',rows:[['Speed','Long Fast','Medium Fast']],warn:'Sam, Jo and Ann (heard this hour) are on Long Fast and won\'t hear you after this. Share your QR with them.',target:{preset:5}});if(H.bub=='open')B.el.classList.add('open')}
+if(H.chk)$('chk').click();
+if(H.pull){var fg0=$('chs').querySelectorAll('.fg')[+(H.row||2)],r0=fg0.getBoundingClientRect(),x0=r0.left+60,y0=r0.top+20;fg0.dispatchEvent(new PointerEvent('pointerdown',{clientX:x0,clientY:y0,pointerId:1,bubbles:true}));setTimeout(function(){fg0.dispatchEvent(new PointerEvent('pointermove',{clientX:x0+(+H.pull),clientY:y0,pointerId:1,bubbles:true}))},600)}
+if(H.reset)$('reset').click();
+</script>
+</body>
+</html>

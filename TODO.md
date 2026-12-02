@@ -16,7 +16,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [x] Define M5: the last stretch (2026-12-01, `docs/milestone-5.md`, feel reference `prototypes/near-mode-dial.html`).
 - [x] Define M6: your radio (2026-12-01, `docs/milestone-6.md`, feel reference `prototypes/radio-key.html`).
 - [x] Build order picked (2026-12-01): M2, lead snap, M3, then M4, M5, M6, M7 (dog-finding first). The nRF Connect Bluetooth test must be done before M5 starts.
-- [ ] Prototype (design studio, 2026-12-01): All nodes moved into the menu, search in the group editor, side by side with today: `prototypes/all-nodes-menu.html`. Owner to try and decide; not for Claude Code until decided.
+- [x] Prototype (design studio, 2026-12-01): All nodes moved into the menu, search in the group editor: `prototypes/all-nodes-menu.html`. Owner picked the proposed version; spec in `docs/milestone-4.md` part 0b.
 - [ ] Rewrite-from-scratch review of v31-v36.
 
 - [ ] Optional: is about 80 s from losing your own radio to the knock acceptable? (5 tries, each waits for a connect timeout; retry count and gaps unchanged.)
@@ -104,6 +104,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] Run the M3 acceptance tests (in the spec).
 - [ ] M4: the direction arc. Spec: `docs/milestone-4.md` (defined 2026-12-01). Build 4th: after M3.
   - [ ] Part 0 first (added 2026-12-01): old (over 10 min) and out-of-view nodes show only their bezel bead; no radar dot, trail or edge pin; auto range fits fresh nodes only, ceiling 3 mi (never below leash x 1.08); followed node keeps its hollow dot when old and in range; edge pins parked behind a flag.
+  - [ ] Part 0b (added 2026-12-01): All nodes moves into the menu (tall sheet with search; radar shows everyone while open); tabs are only groups plus "+"; search and "New since you last looked" in the group editor; Start tab when there are no groups. Match the proposed side of `prototypes/all-nodes-menu.html`.
   - [ ] Spread from fix age, speed (3 m/s your trackers, 1.5 m/s others) and distance; followed node only; nothing under 1 degree.
   - [ ] Band only (Overflow parked); only inside 200 m, fading in from 250 m; damped; information only.
   - [ ] Map view: same spread on the heading tape, or dial only if it clutters (show the owner).

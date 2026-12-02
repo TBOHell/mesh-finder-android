@@ -38,6 +38,30 @@ Owner: old nodes and nodes that are too far away show only their bead on the bez
 | Edge pins with chevrons | removed; code kept behind a flag (parked). The bead already shows the direction |
 | Unrolled map | far nodes ride the heading tape as beads; outside the tape's span they wait at its ends, as today |
 
+## Part 0b: All nodes moves into the menu (added 2026-12-01, owner picked the proposed version)
+
+Feel reference: `prototypes/all-nodes-menu.html` (today and proposed side by side; match the proposed side).
+
+| | Today | Proposed (build this) |
+|---|---|---|
+| Notebook tabs | All nodes, then your groups | only your groups, then a "+" tab for a new group |
+| Every node heard | the All nodes tab | Menu > **All nodes** (first row), a tall sheet |
+| Menu row | none | "All nodes" with "12 heard · 2 new" on the right |
+| Radar | the open tab's group; All = everyone | the open tab's group; **everyone while the All nodes sheet is open** |
+| Finding a node to add | scroll the group editor's checklist | **search** at the top of the group editor |
+| New nodes | appear somewhere in the All list | top of the group editor under "New since you last looked", and a "new" mark in All nodes |
+| No groups yet | All nodes is the only tab | one "Start" tab: "No groups yet", a big **New group** plate; the radar shows everyone |
+
+Details:
+
+- **All nodes sheet:** search field, one hint line ("Tap to follow. The radar shows everyone while this is open."), then the list: fresh nodes by distance, nodes not heard for an hour greyed at the bottom (design rule 2.8). Tap a row to follow. Hold a row for the node sheet, as today. Closing it marks everyone in it as seen.
+- **"New"** means heard for the first time since you last opened All nodes or a group editor. Saved between sessions.
+- **Search** (All nodes and the group editor): filters as you type, case-insensitive, on long name, short name and node ID (`!959fee2`); spaces trimmed; emoji fine. Nothing matches: "No nodes match "xyz"."
+- **Group editor:** name field (new groups), search, "New since you last looked" (if any), then "Everyone else" (fresh by distance, old greyed at the bottom), checkboxes as today. Delete group stays as it is.
+- **Following someone outside the open group** works as today: faded and dashed on the radar, with the "not in this group, shown faded" note on the page.
+- **Saved state:** a saved active tab of 'all' opens the first group instead (or Start when there are none).
+- Remove before adding: the All nodes tab and its "+ Group" button go away; nothing else is added to the notebook.
+
 ## How much could the direction be off
 
 ```
@@ -64,6 +88,10 @@ None (one style). The earlier Band/Overflow setting is dropped.
 
 ## Acceptance tests (Pixel 8a)
 
+- [ ] Part 0b: no All nodes tab; Menu > All nodes lists everyone with search; the radar shows everyone while it is open and the group again when closed; tap to follow works.
+- [ ] Part 0b: hear a new node: "1 new" on the menu row, and it sits under "New since you last looked" in the group editor; after opening All nodes it is no longer new (also after a restart).
+- [ ] Part 0b: search with blank, spaces, emoji, a node ID, no match; 60+ nodes stays smooth.
+- [ ] Part 0b: delete every group: the Start tab appears, the radar shows everyone; create a group from it.
 - [ ] Part 0: a node not heard for 11 min leaves the radar (fades) and keeps a faded bezel bead; heard again: back on the radar with no jump.
 - [ ] Part 0: fixed range 0.5 mi with a node at 1 mi: no edge pin, bead only. Unrolled map: no edge pins; far nodes on the tape.
 - [ ] Part 0: auto range with an old node 20 mi away does not zoom out; a fresh node at 10 mi is bead-only, radar stays at 3 mi or less; a 5 mi leash keeps the range at least 5.4 mi.

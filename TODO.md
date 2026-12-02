@@ -176,6 +176,13 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - First setup for a new radio (region not set): pair, check firmware and battery, region, name, join friends by QR or "I'm the first", done shows your QR.
   - Remove primary-channel rename from the sheet (the name sets the frequency slot); primary changes only via QR Replace all.
   - Decided (owner, 2026-12-02: "go with your suggestions"): speed and region live under a folded Advanced section, pin-locked; normal changes come from setup and friends' QRs. Firmware: setup checks the version (2.7.1 or newer) and battery, never updates; old firmware points to the Meshtastic app. Primary rename removed.
+  - [x] v2 tried by the owner (2026-12-02). Right: small plain explanations of advanced settings; the first setup walk-through. Decided: the speed control is the pin slider (dial parked). Changes for v3:
+    - Every radio-wide option, name included, moves into Advanced.
+    - Moving the speed slider shows a bubble under it, "tap to change", which opens the key turn. Touching anything else snaps the slider back to the current speed and removes the bubble. (Same for region.) This replaces the bottom tray.
+    - Slider feel: resistance when picking the pin up, acceleration when it drops.
+    - Fray is the channel-removal gesture (slide A and two-tap C parked): the row is tied to a post by cords; hold, then drag the row away and the cords snap one by one.
+    - Advanced gets a radio check (read only), "Back to last working settings" and "Reset radio to new".
+  - [ ] v3 prototype built: `prototypes/radio-sheet-v3.html` (v1, v2 kept). Owner to try.
   - [ ] v2 prototype built: `prototypes/radio-sheet-v2.html` (v1 kept). Owner to try: pin dial vs pin slider, removal A/B/C, first setup (Radio: New / old firmware / low battery).
 - [ ] M6 design studio first (2026-12-02): prototype built (`prototypes/radio-sheet.html`, speed control A dial vs B slider); waiting on the owner. Original note: prototype the whole Your radio sheet (name, region, speed dial with detents, channels, QR, staged tray) beside the existing key prototype. Deck: do not start M6 until this is ticked.
 - [ ] M6: your radio (field-kit settings). Spec: `docs/milestone-6.md` (defined 2026-12-01), feel reference `prototypes/radio-key.html`. Build 6th: after M5 (reuses M3's encoder and adopted trackers).
@@ -200,6 +207,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 - [ ] Radio test: connect, gate and leash buzzes.
 - [ ] Bench tests: fixed interval under 15 s; GPS wander; battery in Hunt; buzzer on message; barometer altitude in position packets; Bluetooth signal at distance.
+
+- [ ] M8 (final milestone, added by the owner 2026-12-02): first-time app welcome: setup, test and walk-through, once. Placeholder spec: `docs/milestone-8.md`. Define in the design studio after M7.
 
 ## Parked
 

@@ -82,7 +82,7 @@ speed   = 3 m/s for your own trackers (the dog), 1.5 m/s (walking) for other nod
 - Only inside 200 m: opacity = clamp((250 - distance) / 50, 0, 1), eased over about 0.8 s, so it never blinks at the edge.
 - Information only. The gate and every buzz stay exactly as set.
 - Damped (owner, 2026-12-01): the band's direction ignores small changes (dead zone max(3 deg, a quarter of the band)) and glides (about 1.2 s, at most 25 deg/s); its width widens in about 1.5 s and tightens in about 3 s. See `docs/milestone-5.md` for the shared damping table.
-- Map view (unrolled heading tape): the same spread as a faint band on the tape, or dial only if it clutters; show the owner both.
+- Map view (unrolled heading tape): **decided 2026-12-02 (owner): option A, the same spread as a faint band under the node's bead on the tape.** Same fade (inside 200 m only) and same damping as the dial. Option B (dial only) is parked; keep the tape band behind a single flag so it can be switched off if it clutters on the phone.
 
 ## Setting
 

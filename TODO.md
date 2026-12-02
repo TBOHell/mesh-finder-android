@@ -159,7 +159,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [ ] Part 0b (added 2026-12-01): All nodes moves into the menu (tall sheet with search; radar shows everyone while open); tabs are only groups plus "+"; search and "New since you last looked" in the group editor; Start tab when there are no groups. Match the proposed side of `prototypes/all-nodes-menu.html`.
   - [ ] Spread from fix age, speed (3 m/s your trackers, 1.5 m/s others) and distance; followed node only; nothing under 1 degree.
   - [ ] Band only (Overflow parked); only inside 200 m, fading in from 250 m; damped; information only.
-  - [ ] Map view: same spread on the heading tape, or dial only if it clutters (show the owner). Owner still to pick A (band on tape) or B (dial only), 2026-12-02.
+  - [ ] Map view: the same spread as a faint band on the heading tape (owner picked option A, 2026-12-02). Same fade and damping as the dial; behind one flag. Dial-only (B) is parked.
   - [ ] Run the M4 acceptance tests (in the spec).
 - [ ] M5: the last stretch (combined guess and near mode). Spec: `docs/milestone-5.md` (defined 2026-12-01). Build 5th: after M4. Do not start until the owner has done the nRF Connect test; if it is not done, stop and ask.
   - [ ] Bench: does the T1000-E advertise Bluetooth while nothing is connected? (decides near mode; GPS-only otherwise)

@@ -96,6 +96,12 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .roster .nm2 small{font-size:12px}
 .roster .d{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .pg-note{font-size:13px;color:var(--mute);margin:8px 0 0}
+/* signal bars: SNR of the last packet your radio heard from the node (or from the last relay) */
+.nsig{display:inline-flex;align-items:flex-end;gap:2px;height:11px;margin-left:8px;vertical-align:-1px}
+.nsig i{width:3px;border-radius:1px;background:var(--line)}
+.stale .nsig{opacity:.4}   /* an old reading: the signal then, not now */
+.nsig i:nth-child(1){height:4px}.nsig i:nth-child(2){height:6px}.nsig i:nth-child(3){height:8px}.nsig i:nth-child(4){height:11px}
+.nsig[data-l="1"] i:nth-child(-n+1),.nsig[data-l="2"] i:nth-child(-n+2),.nsig[data-l="3"] i:nth-child(-n+3),.nsig[data-l="4"] i:nth-child(-n+4){background:var(--ink)}
 /* M3: your trackers breathe (slow ring = Calm, quick double ring = Hunt); reduce motion: a static ring, thicker for Hunt */
 .roster i{position:relative}
 .roster i.brC::after,.roster i.brH::after,.roster i.brH::before{content:'';position:absolute;inset:-2px;border-radius:50%;border:1.5px solid var(--c);opacity:0;animation:breath 4s ease-out infinite}
@@ -791,7 +797,7 @@ function update() {
   if (any('groups')) renderTabs(); else if (any('active')) styleTabs();
   if (any('settings') || menu.open) syncSettingsUI();
   render();
-  if (any('target')) demoTrackerSpeed();
+  if (any('target')) { demoTrackerSpeed(); wantSpeeds(); }
   if (any('target', 'nodes')) syncTracking();
   if (!renderPage(d.has('all'))) setTimeout(() => changed('page'), 120);   /* mid page-turn or hold: try again shortly */
 }
@@ -857,6 +863,15 @@ function breathe(ctx, x, y, r, color, speed, tNow) {
     ctx.beginPath(); ctx.arc(x, y, r + 2 + e * 9, 0, TAU); ctx.stroke();
   }
   ctx.restore();
+}
+/* SNR -> 0..4 bars. LongFast decodes down to about -17.5 dB, so 1 bar means "only just". */
+const SIG_STEPS = [-17, -10, -2, 5];
+const sigLevel = snr => Number.isFinite(snr) ? SIG_STEPS.filter(t => snr >= t).length : -1;
+function nodeSigBars(n) {
+  const l = sigLevel(n.snr); if (l < 0) return null;
+  const sp = document.createElement('span'); sp.className = 'nsig'; sp.dataset.l = l;
+  sp.setAttribute('role', 'img'); sp.setAttribute('aria-label', 'signal ' + l + ' of 4, ' + (n.snr > 0 ? '+' : '') + Math.round(n.snr) + ' dB');
+  sp.innerHTML = '<i></i><i></i><i></i><i></i>'; return sp;
 }
 const battText = n => Number.isFinite(n.batt) ? (n.batt > 100 ? 'plugged in' : 'battery ' + Math.round(n.batt) + '%') : '';
 
@@ -979,6 +994,39 @@ async function setTagSpeed(num, speed) {
     async () => { const b = (await adminGet(num, k => MF.adminGetConfig(MF.CFG.POSITION, k), true)).position; return b.minInterval === sp.minInterval && b.minDist === sp.minDist; },
     true, speed === 'hunt' ? 'Hunt' : 'Calm');
 }
+
+/* ---- M3 part 2: two speeds. Follow one of your trackers -> Hunt; let go -> Calm. Each change is confirmed by reading
+   it back; until then it is retried every 30 s while the app runs and the radio is connected (Last spot: it waits).
+   tk.speed is what the tag confirmed (the breathing shows that), tk.want is what it should be. Friends' nodes: never. ---- */
+const SPEED_RETRY_MS = 30000;
+const speedSync = { busy: false, nextTry: 0 };
+function wantSpeeds() {
+  let any = false;
+  for (const tk of state.trackers.values()) {
+    if (tk.demo || tk.broken) continue;
+    const want = state.target === tk.num ? 'hunt' : 'calm';
+    if (tk.want !== want) { tk.want = want; tk.err = ''; any = true; }
+  }
+  if (any) { saveTrackers(); speedSync.nextTry = 0; syncSpeeds(); }
+}
+async function syncSpeeds() {
+  if (speedSync.busy || !radioLive() || adopt.onTag || Date.now() < speedSync.nextTry) return;
+  const tk = [...state.trackers.values()].find(t => !t.demo && !t.broken && t.want && t.want !== t.speed);
+  if (!tk) return;
+  speedSync.busy = true;
+  const want = tk.want, n = getNode(tk.num);
+  log('Setting ' + nodeName(n) + ' to ' + (want === 'hunt' ? 'Hunt' : 'Calm'));
+  try {
+    await setTagSpeed(tk.num, want);
+    tk.speed = want; tk.err = ''; log(nodeName(n) + ' confirmed ' + (want === 'hunt' ? 'Hunt' : 'Calm'));
+  } catch (e) {
+    tk.err = e.message; speedSync.nextTry = Date.now() + SPEED_RETRY_MS;
+    log(nodeName(n) + ': ' + e.message + ' Trying again in 30 s.');
+  }
+  speedSync.busy = false; saveTrackers(); changed('nodes');
+  if (tk.want !== tk.speed || [...state.trackers.values()].some(t => !t.demo && !t.broken && t.want !== t.speed)) setTimeout(syncSpeeds, 500);   /* the next one, or a new want */
+}
+setInterval(() => { try { syncSpeeds(); } catch (e) {} }, 5000);
 
 /* ---- the flow: rows, state and the two drivers (real radio, demo) ---- */
 const ADOPT_ROWS = ['Checking your radio', 'Find the tag', 'Checking the tag', 'Making your private tracker channel', 'Adding it to the tag',
@@ -2771,7 +2819,8 @@ function refreshNodeStats() {
   const batt = Number.isFinite(n.batt) ? (n.batt > 100 ? 'plugged in' : Math.round(n.batt) + '%') : '—';
   box.textContent = '';
   const tk = myTracker(n);
-  for (const [k, v, cls] of [[dlab, dist], ['Heard', MF.fmtAge(age), MF.ageClass(age)], ['Battery', batt]].concat(tk ? [['Speed', tk.speed === 'hunt' ? 'Hunt' : 'Calm']] : [])) {
+  const sig = Number.isFinite(n.snr) && n.num !== state.myNum ? (n.snr > 0 ? '+' : '') + Math.round(n.snr) + ' dB · ' + sigLevel(n.snr) + '/4' : '—';
+  for (const [k, v, cls] of [[dlab, dist], ['Heard', MF.fmtAge(age), MF.ageClass(age)], ['Battery', batt], ['Signal', sig]].concat(tk ? [['Speed', tk.speed === 'hunt' ? 'Hunt' : 'Calm']] : [])) {
     const b = el('b', { text: v }); if (cls) b.className = cls;
     box.append(el('div', {}, el('small', { text: k }), b));
   }
@@ -2959,9 +3008,14 @@ function renderPage(force) {
     li.querySelector('i').className = tk ? (tk.speed === 'hunt' ? 'brH' : 'brC') : '';
     sm.textContent = '';
     if (note) sm.textContent = note;
-    else if (tk) { const sp = document.createElement('span'); sp.className = 'spd'; sp.textContent = tk.speed === 'hunt' ? 'Hunt' : 'Calm'; sm.append(sp, ' · ' + MF.fmtAge(age) + (battText(n) ? ' · ' + battText(n) : '')); }
+    else if (tk) {
+      const sp = document.createElement('span'); sp.className = 'spd'; sp.textContent = tk.speed === 'hunt' ? 'Hunt' : 'Calm';
+      const pend = tk.want && tk.want !== tk.speed ? ' \u2192 ' + (tk.want === 'hunt' ? 'Hunt' : 'Calm') + (radioLive() ? '...' : ' (waiting for your radio)') : '';
+      sm.append(sp, pend + ' · ' + MF.fmtAge(age) + (battText(n) ? ' · ' + battText(n) : ''));
+    }
     else sm.textContent = MF.fmtAge(age) + (inN ? ' · in ' + inN + (inN === 1 ? ' group' : ' groups') : '');
     sm.className = note ? '' : MF.ageClass(age);
+    if (!note && n.num !== state.myNum) { const sb = nodeSigBars(n); if (sb) sm.append(sb); }
     li.querySelector('.d').textContent = hasPos(n) && state.me ? MF.fmtDist(MF.distance(state.me, n)) + ' ' + MF.cardinal(MF.bearing(state.me, n)) : hasPos(n) ? 'has GPS' : 'no position yet';
   });
   return true;

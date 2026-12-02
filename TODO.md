@@ -30,6 +30,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 ## Small stuff
 
+- [x] Owner request (2026-12-01): signal strength in the node lists. Picked A (bars): 4 bars from the SNR of the last packet heard (steps -17, -10, -2, +5 dB; 1 bar = LongFast only just decodes), exact dB on the node sheet. For relayed nodes it is the last relay's signal. Built in v45.
+
 - [x] v43: rough positions (channel position precision, grid-exact numbers) no longer replace an exact fix younger than 30 min and never join the trail; saved trails cleaned on load (fixed the green lines jumping from the centre, seen with the second radio 2026-12-01). 30 min is a number Claude picked; tell the owner before changing.
 
 - [x] Get a USB-C hub for the Steam Deck (charge while the phone is plugged in). Done 2026-12-01.
@@ -83,7 +85,9 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
     - [x] v44 (built): Adopt sheet (menu > Your trackers > Adopt a tracker) and flow; Release in the same list. Rows run in the order Bluetooth allows with two hops (radio, tag, radio): check radio, find tag, check tag (save its settings), channel key, add to tag, position off on LongFast and exact on MF Trackers, trust radio + tracker role + Calm (one edit, tag restarts), add to radio, test Hunt/Calm/exact Ping. Failure puts things back. Tried on Demo: all 9 rows tick, demo dog becomes your tracker.
     - [x] Adopted the real T1000-E ("Meshtastic test 1", !959fee2) on 2026-12-01. First run: all tag changes landed, but step 9 said "did not take Calm" (read back too early over the mesh) and the clean-up wrongly said the tag was put back (nothing was confirmed). Fixed in v44: every change is re-sent up to 3 times until reading it back matches; clean-up says only what it confirmed. Finished by hand with the fixed code: MF Trackers on 7498 slot 3 (key matches the tag, 7498's own position there off), Hunt confirmed, Calm confirmed, Ping on the tracker channel exact (32 bits, 21 m) once the tag had a GPS fix (indoors after its restart it answered "no response", error 8).
     - [ ] Note for Release: the tag's original settings were lost in the first run and rebuilt (role client mute and position settings from the 16:16 read, LongFast precise). Check them when releasing.
-  - [ ] Two speeds: Hunt on follow, Calm on unfollow, each confirmed by reading back, retry every 30 s.
+  - [x] Two speeds: Hunt on follow, Calm on unfollow, each confirmed by reading back, retry every 30 s.
+    - [x] v45 (2026-12-01, T1000-E with 7498): follow -> "Setting ... to Hunt", confirmed in 35 s; let go -> Calm confirmed 12 s later. Row shows "Calm -> Hunt..." until confirmed ("waiting for your radio" when not connected); the breathing shows the confirmed speed. Retries every 30 s.
+    - [ ] Design studio: a heartbeat for Hunt. A tag that is not moving only sends when "broadcast every" comes round (3600 s on the T1000-E, unchanged by Calm/Hunt), so following a sleeping dog knocks "gone silent" after 5 min (seen 6:10:45). Hunt probably needs a short broadcast interval; it is a tuned number.
   - [x] v42 (built): breathing dot for your trackers on the radar, bezel and notebook row (Calm one ring 4 s, Hunt two rings 1 s); row says "your tracker" and "Hunt/Calm · age · battery"; Speed on the node sheet. Reduce motion: static ring, thicker for Hunt (checked with Remove animations on). Demo dog counts as your tracker (Hunt when followed).
   - [x] v42 (built): Ping now on every node row and the node sheet (not your own radio): ring fills while waiting, "No answer" after 30 s, 3 min cooldown arc with grey centre, shake + "Ping again in m:ss" during cooldown, "Connect your radio to ping" offline. No buzz. Demo answers in 1.5-4 s. Real ping: second-radio batch.
   - [ ] The way back to Calm: line plus notification until confirmed; after a swipe-away, notification hint and Calm first thing on next start.

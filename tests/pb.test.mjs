@@ -92,6 +92,20 @@ const lora = MF.parseAdmin(MF.pbEncode({ 6: [MF.W.msg({ 6: [MF.W.msg(MF.msg([1, 
 eq('lora preset', [lora.usePreset, lora.presetName, lora.region], [true, 'LongFast', 1]);
 eq('ping on channel 1', hex(MF.positionRequest(1, 2, 1)), '0a 16 15 01 00 00 00 18 01 22 06 08 03 12 00 18 01 35 02 00 00 00 48 03');
 
+// 10. Trails: impossible jumps and smoothing (owner requests 2026-12-01)
+const R = 6371008.8, mLat = Math.PI * R / 180, at = (m, t, gt) => ({ lat: 43 + m / mLat, lon: -89.5, t: t * 1000, ...(gt ? { gt: gt * 1000 } : {}) });
+eq('2 km in 10 s from the last point: held', MF.trailStep(at(0, 0), null, at(2000, 10), 15), 'pend');
+eq('then a fix near the jump: real move', MF.trailStep(at(0, 0), at(2000, 10), at(2010, 20), 15), 'real');
+eq('then a fix near the old trail: glitch', MF.trailStep(at(0, 0), at(2000, 10), at(5, 20), 15), 'glitch');
+eq('dog sprinting 12 m/s for 10 s: normal', MF.trailStep(at(0, 0), null, at(120, 10), 15), 'add');
+eq('5 min GPS gap, 400 m away: joins', MF.trailStep(at(0, 0), null, at(400, 300), 15), 'add');
+eq('friend 30 m/s (car): normal at 45 limit', MF.trailStep(at(0, 0), null, at(300, 10), 45), 'add');
+eq('GPS times win over heard times', MF.trailStep(at(0, 0, 1000), null, at(1500, 10, 1100), 15), 'add');
+// smoothing: a 5 min sniffing stop (30 fixes within 5 m) becomes one point; ends never move
+const sniff = [at(0, 0)]; for (let i = 1; i <= 30; i++) sniff.push(at(100 + (i % 3) * 2, i * 10)); sniff.push(at(200, 320));
+const sm = MF.smoothTrail(sniff);   /* thin: start, the stop (one point), the newest = 3; rounding x2: 3 -> 6 -> 12 */
+eq('sniff stop: 32 fixes thin to 3 (12 after rounding), ends kept', [sm.length, sm[0].lat === sniff[0].lat, sm[sm.length - 1].lat === sniff[sniff.length - 1].lat], [3 * 4, true, true]);
+
 // 8. A message read from the radio and written back is byte-identical (decode -> encode round trip)
 const sample = MF.pbEncode({ 1: [MF.W.varint(-5)], 2: [MF.W.sfixed32(-890000000)], 3: [MF.W.float(1.5)], 4: [MF.W.str('héllo')], 8: [MF.W.bytes([0, 255])], 8: [MF.W.bytes([1]), MF.W.bytes([2])] });
 eq('round trip identical', hex(MF.pbEncode(MF.pb(sample))), hex(sample));

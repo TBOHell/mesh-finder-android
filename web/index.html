@@ -14,6 +14,8 @@
 :root{--bg:#f4f2ec;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#cfcabd;--accent:#d2691e;--north:#c0392b;--fresh:#2e8b57;--warm:#b97c0c;--stale:#8a8880;--bezel:#ddd8ca;--radar:#eeebe2;--topo:#b9a888;--paper:#fffdf7;--tab:#e4dece;--edge:#d6cfbd;--status:var(--stale)}
 @media (prefers-color-scheme:dark){:root{--bg:#121311;--card:#1d1e1b;--ink:#ecebe6;--mute:#9a988f;--line:#3a3b35;--accent:#ff8c3a;--north:#ff5a4a;--fresh:#4cc38a;--warm:#f0b429;--stale:#77766f;--bezel:#2d2e2a;--radar:#171815;--topo:#5a5444;--paper:#22231f;--tab:#191a17;--edge:#2c2d28}}
 *{box-sizing:border-box;min-width:0}
+html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* owner: no UI text is selectable (long press opened Copy/Share) */
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html{-webkit-tap-highlight-color:transparent}
 #inst:focus,#inst:active{outline:none}
 #inst{-webkit-tap-highlight-color:transparent;-webkit-user-drag:none}
@@ -568,6 +570,36 @@ const MF = (() => {
   const applySpeed = (raw, sp) => withFields(raw, Object.assign({ 2: W.bool(sp.smart), 5: W.varint(sp.gpsUpdate), 10: W.varint(sp.minDist), 11: W.varint(sp.minInterval) },
     sp.broadcastSecs ? { 1: W.varint(sp.broadcastSecs) } : {}));   /* heartbeat: sends even when still */
 
+  /* ---------- Trails (owner requests, 2026-12-01, on a walk) ----------
+     Impossible jumps: a fix that would need more than the node's speed limit (minus 30 m of GPS slack) from the last trail
+     point gets no trail line; it is held as unconfirmed. The next fix decides: agrees with it = a real move (trail restarts
+     there), agrees with the old trail = a glitch (dropped). Times are GPS times when the fix has one (gt), else heard (t).
+     Tuned numbers are Claude's picks: tell the owner before changing. */
+  const JUMP_SLACK_M = 30, TRAIL_THIN_M = 15;
+  function speedOk(a, b, limit) { const dt = Math.max(1, Math.abs((b.gt || b.t) - (a.gt || a.t)) / 1000); return (distance(a, b) - JUMP_SLACK_M) / dt <= limit; }
+  function trailStep(last, pend, p, limit) {
+    if (!last) return 'add';
+    if (pend) return speedOk(pend, p, limit) ? 'real' : speedOk(last, p, limit) ? 'glitch' : 'pend';
+    return speedOk(last, p, limit) ? 'add' : 'pend';
+  }
+  /* Smoothing, display only: thin (15 m), average (prev + 2 x self + next) / 4, round (2 passes of corner cutting).
+     First and newest points are kept and never moved, so the trail still ends on the dot. */
+  function smoothTrail(pts) {
+    if (pts.length < 3) return pts.map(p => ({ lat: p.lat, lon: p.lon }));
+    const thin = [pts[0]];
+    for (let i = 1; i < pts.length - 1; i++) if (distance(thin[thin.length - 1], pts[i]) >= TRAIL_THIN_M) thin.push(pts[i]);
+    thin.push(pts[pts.length - 1]);
+    let a = thin.map((p, i) => i === 0 || i === thin.length - 1 ? { lat: p.lat, lon: p.lon }
+      : { lat: (thin[i - 1].lat + 2 * p.lat + thin[i + 1].lat) / 4, lon: (thin[i - 1].lon + 2 * p.lon + thin[i + 1].lon) / 4 });
+    for (let k = 0; k < 2 && a.length > 2; k++) {
+      const o = [a[0]];
+      for (let i = 0; i < a.length - 1; i++) { const p = a[i], q = a[i + 1];
+        o.push({ lat: p.lat * 0.75 + q.lat * 0.25, lon: p.lon * 0.75 + q.lon * 0.25 }, { lat: p.lat * 0.25 + q.lat * 0.75, lon: p.lon * 0.25 + q.lon * 0.75 }); }
+      o.push(a[a.length - 1]); a = o;
+    }
+    return a;
+  }
+
   function varintBytes(n) { const o = []; n = Math.floor(n); while (n > 127) { o.push((n % 128) | 128); n = Math.floor(n / 128); } o.push(n); return o; }
   function wantConfig(id) { return new Uint8Array([0x18, ...varintBytes(id)]); }
 
@@ -638,7 +670,7 @@ const MF = (() => {
     const a = Math.abs(lat).toFixed(5) + '° ' + hemi(lat, 'N', 'S'), b = Math.abs(lon).toFixed(5) + '° ' + hemi(lon, 'E', 'W');
     return { lines: [a + '  ' + b], copy: lat.toFixed(5) + ', ' + lon.toFixed(5) };
   }
-  return { gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
+  return { trailStep, smoothTrail, speedOk, gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
     adminBeginEdit, adminCommitEdit, positionRequest, parseAdmin, applySpeed, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal, utm, mgrs, fmtCoord };
 })();
 if (typeof module !== 'undefined') module.exports = MF;
@@ -744,6 +776,16 @@ function nodeColor(n) {
 /* Feedback: a ripple each time a node reports a fresh position */
 const pulses = new Map(), RIPPLE_MS = 1100;
 const reduceMotion = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+/* The trail as drawn: smoothed (display only), cached until the trail changes; its end meets the dot unless the dot sits
+   on an unconfirmed (impossible) fix or a rough position. */
+const trailCache = new Map();
+function drawTrail(n) {
+  const raw = n.trail, last = raw[raw.length - 1], key = raw.length + '|' + (last ? last.t + ',' + last.lat : '') + '|' + n.lat + ',' + n.lon + '|' + !!n.pend + !!n.approx;
+  const hit = trailCache.get(n.num); if (hit && hit.key === key) return hit.pts;
+  const pts = MF.smoothTrail(raw.slice(-300));
+  if (pts.length && !n.pend && !n.approx && hasPos(n)) pts[pts.length - 1] = { lat: n.lat, lon: n.lon };
+  trailCache.set(n.num, { key, pts }); return pts;
+}
 /* Rough positions (channel precision, see MF.gridLike) never replace an exact fix younger than this, and never join the trail:
    mixing them drew lines jumping between the real spot and the grid point (seen 2026-12-01 with a second radio). */
 const APPROX_KEEP_MS = 30 * 60000;
@@ -759,10 +801,17 @@ function setPosition(num, pos, when) {
   }
   n.exactT = t; n.approx = false;
   pulses.set(n.num, performance.now());
-  n.lat = pos.lat; n.lon = pos.lon; if (pos.alt !== undefined) n.alt = pos.alt;
+  n.lat = pos.lat; n.lon = pos.lon; if (pos.alt !== undefined) n.alt = pos.alt;   /* the dot always moves: never hide where the dog might be */
+  const tk = myTracker(n), limit = tk && !tk.demo ? 15 : 45;   /* m/s: your trackers / everyone else */
+  const gt = pos.time && Math.abs(pos.time * 1000 - t) < 86400000 ? pos.time * 1000 : 0;
+  const pt = gt ? { lat: pos.lat, lon: pos.lon, t, gt } : { lat: pos.lat, lon: pos.lon, t };
+  const step = MF.trailStep(n.trail[n.trail.length - 1], n.pend, pt, limit);
+  if (step === 'pend') { n.pend = pt; return; }   /* impossible jump: no trail line, unconfirmed */
+  if (step === 'real') { log(nodeName(n) + ' moved far: new trail'); n.trail = [n.pend]; }
+  n.pend = null;
   const lp = n.trail[n.trail.length - 1];
   if (!lp || MF.distance(lp, pos) > 3 || t - lp.t > 60000) {
-    n.trail.push({ lat: pos.lat, lon: pos.lon, t });
+    n.trail.push(pt);
     if (n.trail.length > TRAIL_MAX) n.trail.splice(0, n.trail.length - TRAIL_MAX);
   }
 }
@@ -2001,10 +2050,11 @@ function watchLeash(center, pnow) {
      The knock means one thing: a node you could hear went quiet while you followed it. Following a node that is
      already quiet never knocks (owner, 2026-12-01); it knocks once per loss, and again only after it is heard again. */
   if (tgt && tgt.heard && state.mode !== 'off') {   /* only while listening to a radio (or the demo), never just because the app was closed */
-    const tkk = myTracker(tgt), quiet = nowMs - tgt.heard >= (tkk && !tkk.demo && tkk.speed === 'hunt' && tkk.beat === 120 ? 2 * SILENT_MS : SILENT_MS);   /* 2 min heartbeat: 5 missed beats = 10 min */
+    const tkk = myTracker(tgt), waitMs = tkk && !tkk.demo && tkk.speed === 'hunt' && tkk.beat === 120 ? 2 * SILENT_MS : SILENT_MS;   /* 2 min heartbeat: 5 missed beats = 10 min */
+    const quiet = nowMs - tgt.heard >= waitMs;
     if (inst.silentFor !== tgt.num) { inst.silentFor = tgt.num; inst.heardAlive = false; }
     if (!quiet) inst.heardAlive = true;
-    else if (inst.heardAlive) { inst.heardAlive = false; buzz(SILENT_BUZZ, true); log(nodeName(tgt) + ' has not been heard for 5 minutes'); }
+    else if (inst.heardAlive) { inst.heardAlive = false; buzz(SILENT_BUZZ, true); log(nodeName(tgt) + ' has not been heard for ' + Math.round(waitMs / 60000) + ' minutes'); }
   }
 }
 /* Tracking, shared by the round compass and the map view: leash watch, then the gate in/out buzzes (gate needs the drawn heading).
@@ -2173,7 +2223,7 @@ function drawScene(dt) {
       }
     }
     for (const n of shown) {
-      const c = nodeColor(n), tr = n.trail.slice(-300);
+      const c = nodeColor(n), tr = drawTrail(n);
       ctx.lineWidth = lerp(2, 2.5, mr); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = c;
       for (let i = 1; i < tr.length; i++) {
         const [x0, y0] = xy(tr[i - 1]), [x1, y1] = xy(tr[i]);

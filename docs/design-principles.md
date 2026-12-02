@@ -78,7 +78,7 @@
 - **Examples:** Today's fading trail and dot beat fog circles and breadcrumbs; the outer band is damped like a needle in oil; old and far nodes leave the radar and keep only their bezel bead (2026-12-01).
 
 ### 2.8 Old has two steps, one meaning
-- **What:** Gray means "old", in two steps. After 10 minutes the position is old: the age text turns gray and the node leaves the radar (bezel bead only). After 1 hour the node is probably gone: the whole row greys and sinks to the bottom of lists.
+- **What:** Gray means "old", in two steps. After 10 minutes the position is old: the age text turns gray and the radar dot fades to 40% and loses its name (2026-12-02; it no longer leaves the radar). After 1 hour the node is probably gone: the whole row greys and sinks to the bottom of lists.
 - **Why:** One color, one meaning (2.2), just stronger as it ages. Nothing else uses gray this way.
 
 ### 2.9 Contrast is hierarchy (check it in grayscale)

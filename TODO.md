@@ -62,7 +62,14 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - Next fix agrees with the old trail instead: the unconfirmed fix was a glitch. It is dropped and the trail carries on.
   - No buzz, no message; the leash and gate use the dot as today. Tuned numbers (15, 45, 30 m) are Claude's picks; tell the owner before changing.
   - Tests: Demo with a fake jump of 2 km in 10 s (no line, then reset or drop); a fast but real run (dog at 12 m/s) never resets; a long GPS gap (5 min, 400 m away) joins normally.
-- [ ] Owner request (2026-12-01, on a walk): trail smoothing; Hunt makes so many points the trail turns to scribble. Options side by side in `prototypes/trail-smoothing.html` (Raw, Average, Thin, Thin + round, Thin + avg + round; owner asked for the last, Claude's pick too; avg = each point with its neighbours, not a trailing average). Waiting for the owner to pick; not for Claude Code until decided. Whatever is picked: display only (raw fixes kept), the trail's end always meets the dot, and it works with the impossible-jump rule above.
+- [ ] Owner request (2026-12-01, on a walk): trail smoothing. **Decided: Thin + avg + round** (owner, 2026-12-01; feel reference `prototypes/trail-smoothing.html`, the green-bordered card). Hunt makes so many points the raw trail turns to scribble; in 300 simulated walks this cut the fake wiggle from +44% (typical GPS) and +91% (forest) to under 10%, while staying within about 1 m of raw for accuracy.
+  - **Thin:** keep a fix only if it is 15 m or more from the last kept one (about 2.5x GPS wobble). The first fix and the newest fix are always kept.
+  - **Average:** each kept point becomes (previous + 2 x itself + next) / 4. Never a trailing average (that lags about 20 m behind the dog). First and last points are not moved.
+  - **Round:** 2 passes of corner cutting (Chaikin: new points at 1/4 and 3/4 along each segment), ends kept.
+  - Display only: raw fixes stay saved; the leash, gate, distance and Last spot use the real dot. The trail's end always meets the dot exactly.
+  - Works per trail piece: the impossible-jump rule above breaks or resets the trail first, and each piece is smoothed on its own (never across a break).
+  - All nodes, radar and map view. The fading by age stays as it is.
+  - Tests: match the prototype's look on Demo; a sniffing stop (dog still for 5 min) shows as one point, not a knot; a sharp turn after a long straight still reads as a turn; the end of the trail sits on the dot at every update; 15 m is Claude's pick, tell the owner before changing.
 - [ ] Owner screenshot (2026-12-01): a long press on the Edit button selected its text and opened Android's Copy / Share bar. No UI text should be selectable: `user-select: none` (and `-webkit-touch-callout: none`) on everything except text fields. Check buttons, tabs, rows, the node line under the radar.
 - [ ] Before sharing the app with friends: remove the INTERNET permission Capacitor adds by default (offline-only rule; nothing uses it). Check the app still loads.
 

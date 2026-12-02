@@ -68,3 +68,7 @@ Real topo lines on the map view and honest heights ("Dog +40 m"), from elevation
 - Roads and buildings.
 - Hillshading.
 - More region packs (CO, UT, MT) in later app versions.
+
+## Note (2026-12-01)
+
+The smoothed trail (thin + average + round, in `TODO.md`) is drawn over the contour lines in the map view, so a dog's route can be read against the land: a trail following a valley or a creek line. Keep the trail above the contours, and keep contour colours calm so the node-coloured trail stays the brightest thing.

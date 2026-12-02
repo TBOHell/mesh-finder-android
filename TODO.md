@@ -30,6 +30,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 ## Small stuff
 
+- [x] Owner request (2026-12-01): nodes not heard for an hour (or never) are greyed in the node lists and always sorted to the bottom; each half stays sorted by distance (rows do not jump while tapping). Built in v46.
+
 - [x] Owner request (2026-12-01): signal strength in the node lists. Picked A (bars): 4 bars from the SNR of the last packet heard (steps -17, -10, -2, +5 dB; 1 bar = LongFast only just decodes), exact dB on the node sheet. For relayed nodes it is the last relay's signal. Built in v45.
 
 - [x] v43: rough positions (channel position precision, grid-exact numbers) no longer replace an exact fix younger than 30 min and never join the trail; saved trails cleaned on load (fixed the green lines jumping from the centre, seen with the second radio 2026-12-01). 30 min is a number Claude picked; tell the owner before changing.

@@ -89,6 +89,7 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .pg-head button{flex:none;min-height:36px;font-size:13px;padding:0 12px;color:var(--mute)}
 .roster{list-style:none;margin:0;padding:0}
 .roster li{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 6px;margin:0 -6px;border-radius:10px;cursor:pointer}
+.roster li.old{opacity:.45}   /* not heard for an hour: greyed, at the bottom */
 .roster li.sel{background:color-mix(in srgb,var(--accent) 13%,transparent)}
 .roster i{width:12px;height:12px;border-radius:50%;flex:none}
 .roster .nm2{flex:1;min-width:0}
@@ -2953,11 +2954,14 @@ function styleTabs() {
     if (Math.abs(left - strip.scrollLeft) > 1) strip.scrollTo({ left, behavior: reduceMotion ? 'auto' : 'smooth' });
   }
 }
+/* Owner (2026-12-01): nodes not heard for an hour (or never) are greyed and always at the bottom; each half by distance. */
+const OLD_NODE_MS = 60 * 60000;
+const isOld = (n, now = Date.now()) => !n.heard || now - n.heard >= OLD_NODE_MS;
 function pageRows() {
-  const g = activeGroupObj();
+  const g = activeGroupObj(), now = Date.now();
   const list = [...state.nodes.values()].filter(n => n.num !== state.myNum && (!g || g.members.has(n.num)));
   const d = n => hasPos(n) && state.me ? MF.distance(state.me, n) : Infinity;
-  return list.sort((a, b) => d(a) - d(b) || nodeName(a).localeCompare(nodeName(b)));
+  return list.sort((a, b) => isOld(a, now) - isOld(b, now) || d(a) - d(b) || nodeName(a).localeCompare(nodeName(b)));
 }
 function renderPage(force) {
   if (!force && (nb.busy || nb.drag || nb.holding)) return false;
@@ -3004,6 +3008,7 @@ function renderPage(force) {
     const n = state.nodes.get(+li.dataset.num); if (!n) return;
     const age = n.heard ? (now - n.heard) / 1000 : NaN, sm = li.querySelector('small');
     const inN = activeGroupObj() ? 0 : state.groups.filter(x => x.members.has(n.num)).length;
+    li.classList.toggle('old', isOld(n, now));
     const tk = myTracker(n), pn = pings.get(n.num), note = pn && pn.note && now < pn.noteUntil ? pn.note : '';
     li.querySelector('i').className = tk ? (tk.speed === 'hunt' ? 'brH' : 'brC') : '';
     sm.textContent = '';

@@ -309,6 +309,26 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 .rs-warn{font-size:13px;color:var(--mute);border-left:3px solid var(--line);padding:4px 10px;margin:8px 0 4px}
 .rs-val{text-align:center;margin:8px 0 2px}.rs-val b{display:block;font-size:20px}.rs-val small{color:var(--mute);font-size:13px}
 @media (prefers-reduced-motion:reduce){.rs-fold,.rs-chev,.rs-bb i,.rs-plate,.rs-plate .dr{transition:none}}
+/* M6 step 2: speed pin slider, region picker, change bubble (closed state; the key comes next) */
+.rs-readout{text-align:center;margin:8px 0 2px;min-height:48px}.rs-readout b{display:block;font-size:20px;transition:color .2s}.rs-readout small{color:var(--mute);font-size:13px}
+.rs-readout.free b{color:var(--accent)}
+.rs-pinbox{touch-action:none;--steel:var(--stale);--steel2:var(--mute);--acc2:color-mix(in srgb,var(--accent) 28%,var(--line))}
+.rs-pinbox svg{touch-action:none;max-width:340px;display:block;margin:0 auto;overflow:visible}
+.rs-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin:0 auto;max-width:300px}
+.rs-pick button{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:15px;padding:12px 8px;min-height:46px;text-align:left}
+.rs-pick button.cur{color:var(--accent);font-weight:600}.rs-pick button span+span{color:var(--mute);font-size:13px}
+.rs-bub{position:relative;margin:14px 0 6px;border:1.5px solid var(--accent);border-radius:14px;background:var(--card);box-shadow:0 8px 20px rgba(0,0,0,.14);transform-origin:var(--px,50%) 0;animation:rsPop .28s cubic-bezier(.2,.9,.3,1.15)}
+.rs-bub:before{content:'';position:absolute;top:-8px;left:calc(var(--px,50%) - 7px);width:12px;height:12px;background:var(--card);border-left:1.5px solid var(--accent);border-top:1.5px solid var(--accent);transform:rotate(45deg)}
+.rs-bub.out{animation:none;opacity:0;transform:scale(.92);transition:opacity .2s,transform .2s}
+@keyframes rsPop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+.rs-bpill{display:block;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;padding:12px 14px;min-height:50px;text-align:left}
+.rs-bpill b{color:var(--accent)}.rs-bpill span{float:right;color:var(--mute);font-size:13px}.rs-bub.open .rs-bpill span{display:none}
+.rs-bbody{max-height:0;overflow:hidden;transition:max-height .45s cubic-bezier(.2,.8,.2,1);padding:0 14px}.rs-bub.open .rs-bbody{max-height:640px;padding-bottom:12px}
+.rs-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:15px}.rs-cmp>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.rs-cmp small{display:block;color:var(--mute);font-size:12px}
+.rs-cmp .nw{border-color:var(--accent)}
+.rs-warnl{font-size:13px;margin:10px 0 4px;line-height:1.45}
+@media (prefers-reduced-motion:reduce){.rs-bub{animation:none}.rs-bub.out,.rs-bbody,.rs-readout b{transition:none}}
+
 </style>
 </head>
 <body>
@@ -3033,6 +3053,7 @@ function openSheet(kind, opts, originEl) {
 function closeSheet(instant) {
   if (sheet.clip.hidden || sheet.closing) return;
   clearTimeout(sheet.armed); sheet.armed = null; layerPop('sheet'); menu.btn.setAttribute('aria-expanded', 'false');
+  rsCloseBubble(false); rs.pinActive = false; rsFreeze(false);
   const done = () => { sheet.closing = false; sheet.clip.hidden = true; sheet.el.style.transform = ''; sheet.kind = null; stashMenu(); sheet.inner.textContent = ''; $('nbBox').classList.remove('lifted'); };
   sheet.scrim.classList.remove('on'); document.body.style.overflow = '';
   const back = sheet.lastFocus; sheet.lastFocus = null;
@@ -3200,8 +3221,8 @@ function refreshYouStats() {
     : 'Your position appears here once the phone has a GPS fix. Outdoors with a clear sky helps.';
 }
 /* ---------- M6: the Your radio sheet (docs/milestone-6.md; feel reference prototypes/radio-sheet-v4.html) ----------
-   Step 1 (v56): read-only view plus the safe name change. Region and speed are shown; changing them, QR, channel removal,
-   check and reset come with the change bubble and the key. Nothing here vibrates. */
+   Step 1 (v56): read-only view plus the safe name change. Step 2 (v57): region picker and speed pin slider, each opening
+   the change bubble; the key, QR, channel removal, check and reset come next. Nothing here vibrates. */
 const RADIO_NAME_MAX = { long: 24, short: 4 };   /* bytes; the radio stores the short name in 4 bytes, so one emoji fills it */
 const PRESET_WORDS = { LongSlow: 'Farthest, slowest', VeryLongSlow: 'Farthest, slowest (old)', LongModerate: 'Very far', LongFast: 'Far: what most radios use',
   LongTurbo: 'Far, quicker (new US radios)', MediumSlow: 'Medium range', MediumFast: 'Medium range, quicker', ShortSlow: 'Near', ShortFast: 'Near, quick', ShortTurbo: 'Nearest, quickest' };
@@ -3210,8 +3231,9 @@ const REGION_WORDS = { US: 'United States', EU_868: 'Europe 868', EU_433: 'Europ
 const HW_WORDS = { 4: 'T-Beam', 9: 'RAK WisBlock', 43: 'Heltec V3', 71: 'T1000-E' };
 const presetLabel = name => name === 'custom' ? 'Custom' : name.replace(/([a-z])([A-Z])/g, '$1 $2');
 const utf8Len = t => new TextEncoder().encode(t).length;
-const rs = { undo: null, busy: false, advOpen: false };
+const rs = { undo: null, busy: false, advOpen: false, regOpen: false, pin: null, pinActive: false, bub: null };
 function buildRadioSheet() {
+  rsCloseBubble(false); rs.pinActive = false; rsFreeze(false);
   sheet.inner.append(sheetHead('Your radio', 'var(--status)'));
   sheet.inner.append(el('div', { id: 'rsBody' }));
   refreshRadioSheet(true);
@@ -3334,17 +3356,159 @@ function renderRadioInfo() {
     ['Node', state.myNum != null ? '!' + state.myNum.toString(16).padStart(8, '0') : '—']])
     box.append(el('span', {}, document.createTextNode(k + ' '), el('b', { text: v })));
 }
+/* M6 step 2: region picker and the speed pin slider (numbers from the v4 prototype; docs/milestone-6.md).
+   Picking a new value opens the change bubble; touching anything else snaps the control back. The key comes next. */
+const SLIDER_PRESETS = ['LongSlow', 'LongModerate', 'LongFast', 'LongTurbo', 'MediumSlow', 'MediumFast', 'ShortSlow', 'ShortFast', 'ShortTurbo'];
+const REGION_PICK = ['US', 'EU_868', 'EU_433', 'ANZ', 'NZ_865', 'CN', 'JP', 'KR', 'TW', 'IN', 'TH', 'UA_868', 'UA_433', 'RU', 'LORA_24'];
+function rsEase(from, to, ms, fn, done, curve) {
+  if (reduceMotion || ms <= 0) { fn(to); done && done(); return; }
+  const t0 = performance.now();
+  const f = t => { const p = Math.min(1, (t - t0) / ms), e = curve === 'in3' ? p * p * p : 1 - Math.pow(1 - p, 3); fn(from + (to - from) * e); if (p < 1) requestAnimationFrame(f); else done && done(); };
+  requestAnimationFrame(f);
+}
+function rsFreeze(on) { sheet.el.style.overflowY = on ? 'hidden' : ''; }
 function renderRadioAdvanced() {
-  const box = $('rsAdv'), r = state.radio; if (!box || !r) return; box.textContent = '';
+  const box = $('rsAdv'), r = state.radio; if (!box || !r) return;
+  if (rs.bub || rs.pinActive) return;   /* a config packet must not pull the pin from under a finger or close an open choice */
+  box.textContent = ''; rs.pin = null;
   const lo = r.lora, reg = lo ? lo.regionName : '', pre = lo ? lo.presetName : '';
+  const regRow = el('button', { class: 'rs-row', id: 'rsRegRow', 'aria-expanded': String(!!rs.regOpen) },
+    el('span', {}, document.createTextNode((lo ? REGION_WORDS[reg] || reg : '—') + ' '), el('small', { id: 'rsRegNote', text: lo ? reg : '' })), el('span', { class: 'rs-chev', text: '▾' }));
+  const pick = el('div', { class: 'rs-fold rs-pick' + (rs.regOpen ? ' open' : ''), id: 'rsRegPick' });
+  const regs = REGION_PICK.includes(reg) || !reg || reg === 'UNSET' ? REGION_PICK : [reg, ...REGION_PICK];
+  for (const k of regs) {
+    const b = el('button', { class: k === reg ? 'cur' : '' }, el('span', { text: REGION_WORDS[k] || k }), el('span', { text: k + (k === reg ? ' (now)' : '') }));
+    b.onclick = () => {
+      rs.regOpen = false; pick.classList.remove('open'); regRow.setAttribute('aria-expanded', 'false');
+      if (k === reg) return;
+      $('rsRegNote').textContent = k + ' (chosen, not applied)';
+      rsOpenBubble($('rsRegBub'), { pill: ['Change region to ', k], rows: [['Region', reg, k]], px: 30,
+        warn: 'Radios set to ' + reg + ' won’t hear you after this. Only do this where ' + (REGION_WORDS[k] || k) + ' rules apply.',
+        onCancel: () => { const n = $('rsRegNote'); if (n) n.textContent = reg; } });
+    };
+    pick.append(b);
+  }
+  regRow.onclick = () => { rs.regOpen = !rs.regOpen; pick.classList.toggle('open', rs.regOpen); regRow.setAttribute('aria-expanded', String(rs.regOpen)); };
   box.append(el('div', { class: 'rs-warn', text: 'Everything here belongs to the whole radio, not one channel. Most people only change these once, in setup. A friend’s QR normally sets region and speed for you.' }),
     el('div', { class: 'rs-sec', text: 'Region' }),
     el('div', { class: 'rs-expl', text: 'Which radio band your country allows. It must match where you’re standing; radios set to another region can’t hear you.' }),
-    el('div', { class: 'rs-val' }, el('b', { text: lo ? REGION_WORDS[reg] || reg : '—' }), el('small', { text: lo ? reg : '' })),
+    regRow, pick, el('div', { id: 'rsRegBub' }),
     el('div', { class: 'rs-sec', text: 'Speed' }),
-    el('div', { class: 'rs-expl', text: 'Trade between reach and quickness. Radios only hear each other on the same speed, so this changes for your whole group at once, or you go quiet to them.' }),
-    el('div', { class: 'rs-val' }, el('b', { text: lo ? (lo.usePreset ? PRESET_WORDS[pre] || presetLabel(pre) : 'Custom settings') : '—' }), el('small', { text: lo && lo.usePreset ? presetLabel(pre) + ' (now)' : '' })),
-    el('p', { class: 'hint left', text: 'Changing region and speed comes with the change bubble and the key, in a later build.' }));
+    el('div', { class: 'rs-expl', text: 'Trade between reach and quickness. Radios only hear each other on the same speed, so this changes for your whole group at once, or you go quiet to them.' }));
+  const now = lo && lo.usePreset ? SLIDER_PRESETS.indexOf(pre) : -1;
+  if (now < 0) {
+    box.append(el('div', { class: 'rs-val' }, el('b', { text: lo ? (lo.usePreset ? PRESET_WORDS[pre] || presetLabel(pre) : 'Custom settings') : '—' }),
+      el('small', { text: lo ? (lo.usePreset ? presetLabel(pre) + ' (now)' : 'set outside Mesh Finder') : '' })));
+    return;
+  }
+  const host = el('div'), bubHost = el('div', { id: 'rsSpdBub' });
+  box.append(host, bubHost);
+  rs.pin = makePinSlider(host, now, k => {
+    const name = presetLabel(SLIDER_PRESETS[k]), cur = presetLabel(pre);
+    rsOpenBubble(bubHost, { pill: ['Change speed to ', name], rows: [['Speed', cur, name]], px: rs.pin ? rs.pin.holePct(k) : 50,
+      warn: rsLoseLine(cur), onCancel: () => rs.pin && rs.pin.snapBack() });
+  });
+}
+/* who you'd lose: nodes heard in the last hour (on the current settings, since that's all the radio can hear) */
+function rsLoseLine(cur) {
+  const hour = Date.now() - 3600e3, names = [];
+  for (const n of state.nodes.values()) if (n.num !== state.myNum && n.heard >= hour) names.push(nodeName(n));
+  if (!names.length) return 'Nobody heard this hour. Radios on ' + cur + ' won’t hear you after this.';
+  const list = names.length <= 3 ? names.slice(0, -1).join(', ') + (names.length > 1 ? ' and ' : '') + names[names.length - 1] : names.slice(0, 3).join(', ') + ' and ' + (names.length - 3) + ' more';
+  return list + ' (heard this hour) ' + (names.length > 1 ? 'are' : 'is') + ' on ' + cur + ' and won’t hear you after this. Share your QR with them.';
+}
+/* the pin slider: sticky pick-up, accelerating drop, hard stop. No vibration. */
+function makePinSlider(host, now, onPick) {
+  const N = SLIDER_PRESETS.length, W = 320, X0 = 26, X1 = 294, YH = 62, YL = 28, BREAK = 34, NS = 'http://www.w3.org/2000/svg';
+  const SX = i => X0 + i * (X1 - X0) / (N - 1);
+  const ro = el('div', { class: 'rs-readout', 'aria-live': 'polite' }, el('b'), el('small')), box = el('div', { class: 'rs-pinbox' });
+  host.append(ro, box, el('div', { class: 'rs-ends' }, el('span', { text: 'farther, slower' }), el('span', { text: 'closer, faster' })));
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' 86'); svg.setAttribute('width', '100%');
+  svg.setAttribute('aria-label', 'Speed. Pull the pin up, slide it to a hole, let go.');
+  const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); svg.append(e); return e; };
+  const tr = mk('rect', { x: 14, y: 52, width: W - 28, height: 20, rx: 10, fill: 'var(--line)' });
+  const holes = []; for (let i = 0; i < N; i++) holes.push(mk('circle', { cx: SX(i), cy: YH, r: 5.5, fill: 'var(--card)', stroke: 'var(--steel)', 'stroke-width': 1.5 }));
+  const sh = mk('circle', { r: 9, fill: '#000', opacity: 0.22 });
+  const pin = mk('g', {}); pin.innerHTML = '<circle r="20" fill="transparent"/><circle r="9" fill="var(--steel)" stroke="var(--steel2)" stroke-width="2"/><circle r="3" cx="-2.5" cy="-2.5" fill="#fff" opacity=".45"/>';
+  box.append(svg);
+  let val = now, phase = 'in', hover = now, px = SX(now), py = YH, lift = 0, rail = 0, sq = 1, drag = null;
+  const read = (i, mode) => {
+    ro.className = 'rs-readout' + (mode === 'free' ? ' free' : ''); ro.firstChild.textContent = PRESET_WORDS[SLIDER_PRESETS[i]] || presetLabel(SLIDER_PRESETS[i]);
+    ro.lastChild.textContent = presetLabel(SLIDER_PRESETS[i]) + (mode === 'free' ? '  (let go to drop the pin)' : mode === 'pull' ? '  (keep pulling up to free it)' : i === now ? '  (now)' : '  (chosen, not applied)');
+  };
+  const draw = () => {
+    pin.setAttribute('transform', 'translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ') scale(' + ((1 + lift * 0.18) * sq).toFixed(3) + ')');
+    sh.setAttribute('cx', (px + 1 + lift * 3).toFixed(1)); sh.setAttribute('cy', (YH + 1.5 + lift * 6).toFixed(1)); sh.setAttribute('r', (8 + lift * 4).toFixed(1)); sh.setAttribute('opacity', (0.3 - lift * 0.15).toFixed(2));
+    tr.setAttribute('y', (52 + rail).toFixed(1)); tr.setAttribute('fill', phase === 'free' ? 'var(--acc2)' : 'var(--line)');
+    holes.forEach((c, i) => { c.setAttribute('cy', (YH + rail).toFixed(1)); c.setAttribute('stroke', (i === hover && phase === 'free') || i === now ? 'var(--accent)' : 'var(--steel)'); c.setAttribute('stroke-width', i === now ? 2.5 : 1.5); });
+  };
+  const pt = e => { const r = svg.getBoundingClientRect(), s = W / r.width; return { x: (e.clientX - r.left) * s, y: (e.clientY - r.top) * s }; };
+  const thunk = () => { if (reduceMotion) return; rsEase(1, 0, 170, v => { rail = 2.5 * v; sq = 1 - 0.07 * v; draw(); }, () => { sq = 1; draw(); }); };
+  pin.addEventListener('pointerdown', e => {
+    if (phase !== 'in') return;
+    svg.setPointerCapture(e.pointerId); drag = { y0: pt(e).y }; phase = 'pull'; rs.pinActive = true; read(val, 'pull'); draw(); e.preventDefault();
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!drag) return; const p = pt(e);
+    if (phase === 'pull') {
+      const up = Math.max(0, drag.y0 - p.y);
+      /* stiction: the pin moves only a third as far as your finger until it breaks free */
+      py = YH - Math.min(up * 0.32, 11); lift = Math.min(up / BREAK, 1) * 0.35; sq = 1 - Math.min(up / BREAK, 1) * 0.06;
+      if (up >= BREAK) { phase = 'popping'; sq = 1; rsFreeze(true); rsEase(py, YL, 90, v => { py = v; lift = 0.35 + 0.65 * (YH - v) / (YH - YL); draw(); }, () => { phase = 'free'; lift = 1; draw(); read(hover, 'free'); }); }
+      draw(); return;
+    }
+    if (phase !== 'free') return;
+    const x = Math.max(X0, Math.min(X1, p.x)), k = Math.round((x - X0) / ((X1 - X0) / (N - 1))), xk = SX(k);
+    px = xk + (x - xk) * 0.4; hover = k; read(k, 'free'); draw();
+  });
+  const up2 = () => {
+    phase = 'drop'; const k = hover;
+    rsEase(px, SX(k), 110, v => { px = v; draw(); }, () => {
+      /* drop: accelerates all the way down, then a hard stop */
+      rsEase(YL, YH, 230, v => { py = v; lift = (YH - v) / (YH - YL); draw(); }, () => {
+        lift = 0; thunk(); phase = 'in'; val = k; rsFreeze(false); rs.pinActive = false; read(val); draw();
+        if (k !== now) onPick(k);
+      }, 'in3');
+    });
+  };
+  const up = () => {
+    if (!drag) return; drag = null;
+    if (phase === 'pull') { phase = 'back'; sq = 1; rsEase(py, YH, 200, v => { py = v; lift = 0.35 * (YH - v) / 11; draw(); }, () => { phase = 'in'; lift = 0; rs.pinActive = false; read(val); draw(); }); return; }
+    if (phase === 'popping') { setTimeout(up2, 100); return; }
+    up2();
+  };
+  svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+  draw(); read(val);
+  return {
+    holePct(i) { const a = holes[i].getBoundingClientRect(), b = host.getBoundingClientRect(); return b.width ? Math.round((a.left + a.width / 2 - b.left) / b.width * 100) : 50; },
+    snapBack(done) {
+      const to = now; if (val === to) { done && done(); return; }
+      phase = 'drop'; hover = to; rs.pinActive = true;
+      rsEase(YH, YL, 90, v => { py = v; lift = (YH - v) / (YH - YL); draw(); }, () => rsEase(px, SX(to), 260, v => { px = v; draw(); }, () =>
+        rsEase(YL, YH, 200, v => { py = v; lift = (YH - v) / (YH - YL); draw(); }, () => { lift = 0; thunk(); val = to; phase = 'in'; rs.pinActive = false; read(val); draw(); done && done(); }, 'in3')));
+    }
+  };
+}
+/* the change bubble (rule 3.8): closed, one line; tapped, Now vs New and who you'd lose. Touching anything else closes it and snaps the control back. */
+function rsOpenBubble(host, cfg) {
+  rsCloseBubble(false);
+  const d = el('div', { class: 'rs-bub' }); d.style.setProperty('--px', (cfg.px || 50) + '%');
+  const pill = el('button', { class: 'rs-bpill' }, document.createTextNode(cfg.pill[0]), el('b', { text: cfg.pill[1] }), el('span', { text: 'tap to change' }));
+  const now = el('div', {}, el('small', { text: 'Now' })), nw = el('div', { class: 'nw' }, el('small', { text: 'New' }));
+  for (const r of cfg.rows) { now.append(el('div', { text: r[1] })); nw.append(el('div', { text: r[2] })); }
+  d.append(pill, el('div', { class: 'rs-bbody' }, el('div', { class: 'rs-cmp' }, now, nw), el('div', { class: 'rs-warnl', text: cfg.warn || '' }),
+    el('p', { class: 'hint left', text: 'The key to apply this comes in the next build. Nothing was changed.' })));
+  pill.onclick = () => { if (d.classList.contains('open')) return; d.classList.add('open'); setTimeout(() => d.isConnected && d.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' }), 460); };
+  host.append(d); rs.bub = { el: d, cfg };
+  setTimeout(() => d.isConnected && d.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' }), reduceMotion ? 0 : 280);
+  setTimeout(() => document.addEventListener('pointerdown', rsOutside, true), 0);
+}
+function rsOutside(e) { const b = rs.bub; if (!b) return; if (!b.el.isConnected) { rsCloseBubble(false); return; } if (b.el.contains(e.target)) return; rsCloseBubble(true); }
+function rsCloseBubble(revert) {
+  document.removeEventListener('pointerdown', rsOutside, true);
+  const b = rs.bub; if (!b) return; rs.bub = null;
+  if (revert && b.cfg.onCancel) b.cfg.onCancel();
+  if (reduceMotion) b.el.remove(); else { b.el.classList.add('out'); setTimeout(() => b.el.remove(), 220); }
 }
 function checkRow(text, color, on, onchange) {
   const btn = el('button', { class: 'chk' + (on ? ' on' : ''), 'aria-pressed': String(on) }, el('span', { text: on ? '✓' : '' }));

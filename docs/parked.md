@@ -31,3 +31,4 @@ Every parked idea comes back in the Mesh Finder Lab build eventually (owner, 202
 - Edge pins with chevrons for off-view nodes (removed by M4 part 0, 2026-12-01; code behind a flag).
 - Radio sheet extras (M6, parked 2026-12-01): hop limit and transmit power; "Ask each time" and "Match Meshtastic" QR behaviors; hold-a-plate and lever gestures for applying; writing the channel link to an NFC tag.
 - Always-watch leash (`prototypes/watch-leash.html`); drag handle on the leash ring; the fun spring on the bezel unroll (`prototypes/unroll.html`); by-distance gate.
+- Thin groove line between the direction arc and the gate (design studio, 2026-12-05): tried to separate the same-colour arc from a full-ring gate; did not read in the sketch. Replaced by the outlined, bumped capsule (`docs/small-specs.md`).

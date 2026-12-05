@@ -36,3 +36,18 @@ From `TODO.md`: Owner request (2026-12-01, on a walk): trail smoothing. **Decide
 - Works per trail piece: the impossible-jump rule above breaks or resets the trail first, and each piece is smoothed on its own (never across a break).
 - All nodes, radar and map view. The fading by age stays as it is.
 - Tests: match the prototype's look on Demo; a sniffing stop (dog still for 5 min) shows as one point, not a knot; a sharp turn after a long straight still reads as a turn; the end of the trail sits on the dot at every update; 15 m is Claude's pick, tell the owner before changing.
+
+## Direction arc capsule
+
+From `TODO.md`: Direction arc: outlined capsule on the bezel's outer lip (design studio, 2026-12-05). Decided, not built; waits for the owner's bump size B.
+
+- **Why:** the arc is drawn at Ro+10, 6 px wide, while Ro = S/2-3, so about 10 px fall off the drawing area (flat cut at the bottom, off screen at the sides on the Pixel). Rule: nothing draws past the screen edge.
+- **Where:** on the bezel's outer lip (option A; beat B "make room", 22 px smaller, and C "inner lip", which crowds the beads on the inner edge).
+- **Shape:** a capsule (rounded ends), 8 px wide, with a 3 px outline: `--ink` in light themes, `--bg` in dark themes (a background-coloured outline in light themes measured only 1.8 to 2.6:1).
+- **Bump:** the capsule stands out B px past the bezel rim; the bezel shrinks by 2B in diameter to make room, so nothing passes the screen edge. Sketch default B = 4 (8 px of diameter, about 2% at 360 wide). **Owner picks B before building.**
+- **Fill:** 75% normally, 100% in near mode (M5), so it stays readable as the Bluetooth guess when the gate fills the bezel.
+- **Notch:** on the capsule's inner side, at the best guess.
+- **Contrast targets:** outline vs gate 2.0:1 or more (dark, 34% gate) up to 5.7:1 (light, 70% gate); outline vs arc 3.9:1 (light), 4.7:1 (dark). A plain 40% arc on a full-ring gate measured 1.13:1 (light), 1.17:1 (dark), which is why the outline exists.
+- **Rule (owner, 2026-12-05):** look-alike shades side by side get a thick contrasting outline plus a physical bump; a hairline is not enough. The thin groove line was tried and parked (`docs/parked.md`).
+- **Open (owner):** hide the arc below a minimum distance (for example 30 m)? It sits near its widest at close range (drift capped at 98% of distance; about 88 degrees across at 9 ft).
+- **Check:** 360x640, 390x844, 412x915, every theme light and dark, arc widths 2 and 85 degrees, near mode with a full-ring gate; nothing clipped at any edge; the bead drag-off distance (`Ro + 10` in `web/index.html`) still feels right with the smaller bezel.

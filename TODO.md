@@ -64,6 +64,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
     - [ ] Sheets: notebook sinks; sheet runs behind the tab row to the pages with the tabs' shadow; text fades above the tabs; page stack on both sides.
     - [ ] All nodes: two stops (half under the radar, full at the top), radar rides along (mini radar hand-over), ripples, row pulse, search filters both radars.
     - [ ] Run the Part 0c acceptance tests (in the spec).
+  - [ ] Direction arc: outlined capsule on the bezel's outer lip (design studio, 2026-12-05; waits for the owner's bump size B). Fixes the arc being cut off by the screen edge on the Pixel. Spec: `docs/small-specs.md` (Direction arc capsule).
   - [ ] Run the M4 acceptance tests (in the spec).
 - [ ] M6: your radio (field-kit settings and first setup). Spec: `docs/milestone-6.md` (final 2026-12-02), feel reference `prototypes/radio-sheet-v4.html`. Build next (owner, 2026-12-05: ahead of M4's remaining items and M5; reuses M3's encoder and adopted trackers).
   - Done so far: 2 items, in `docs/done-log.md`.

@@ -47,6 +47,8 @@ Output: best-guess position, spread (meters). Distance = you to best guess. Band
 
 GPS-only (no Bluetooth heard, or not your tracker): the same filter with GPS updates only.
 
+Note (design studio, 2026-12-05): the outer band and the bead are drawn with M4's direction arc capsule (`docs/small-specs.md`, Direction arc capsule): on the bezel's outer lip, outlined, bumped out past the rim, 100% fill in near mode, so they stay readable when the gate fills the bezel.
+
 ## Display rules and damping (owner-approved feel)
 
 | Element | Rule |

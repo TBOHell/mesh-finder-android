@@ -3,6 +3,7 @@
 // from the protobuf wire format and Meshtastic's field numbers. Recheck with the T1000-E's real answers.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
 
 const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
 const core = html.match(/<script id="core">([\s\S]*?)<\/script>/)[1];
@@ -157,6 +158,14 @@ eq('sniff stop: 32 fixes thin to 3 (12 after rounding), ends kept', [sm.length, 
 // 8. A message read from the radio and written back is byte-identical (decode -> encode round trip)
 const sample = MF.pbEncode({ 1: [MF.W.varint(-5)], 2: [MF.W.sfixed32(-890000000)], 3: [MF.W.float(1.5)], 4: [MF.W.str('héllo')], 8: [MF.W.bytes([0, 255])], 8: [MF.W.bytes([1]), MF.W.bytes([2])] });
 eq('round trip identical', hex(MF.pbEncode(MF.pb(sample))), hex(sample));
+
+// M6 QR: the default-channel link as a QR, module for module the same as the reference encoder (npm qrcode, level M, same mask),
+// and decoded by jsQR (both checked by hand in a scratch folder, 2026-12-05; neither is a dependency)
+const qr = MF.qrMatrix('https://meshtastic.org/e/#CgMSAQESBggBQANIAQ');
+eq('QR default link: version 4', qr.length, 33);
+eq('QR default link: modules match the reference', createHash('sha1').update(qr.map(r => r.map(b => b ? 1 : 0).join('')).join('/')).digest('hex').slice(0, 16), '9be488b12220cb09');
+eq('QR one letter: version 1', MF.qrMatrix('A').length, 21);
+eq('QR too long for any version', MF.qrMatrix('x'.repeat(2400)), null);
 
 console.log(`\n${n - fails}/${n} passed`);
 process.exit(fails ? 1 : 0);

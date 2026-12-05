@@ -55,11 +55,10 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
     - Done so far: 3 items, in `docs/done-log.md`.
   - [ ] Run the M3 acceptance tests (in the spec).
 - [ ] M4: the direction arc. Spec: `docs/milestone-4.md` (defined 2026-12-01). Build 4th: after M3.
-  - Done so far: 4 items, in `docs/done-log.md`.
+  - Done so far: 5 items, in `docs/done-log.md`.
   - [ ] (built v61, 2026-12-05, installed, committed with v61 (owner said commit 2026-12-05); checked on the Pixel: menu row count and "new", All nodes sheet, search edge cases, new-since-you-looked clears on close. Owner to try; Start tab not tried on the phone, it needs zero groups) Part 0b, next (owner, 2026-12-05: build now; favorites in All nodes = nodes in any of your groups, shown apart from nodes only heard): All nodes moves into the menu (tall sheet with search; radar shows everyone while open); tabs are only groups plus "+"; search and "New since you last looked" in the group editor; Start tab when there are no groups. Match the proposed side of `prototypes/all-nodes-menu.html`.
   - [ ] Found 2026-12-05 (design studio): the All nodes sheet covers the radar on the phone, so "the radar shows everyone while this is open" can't be seen. Shorter sheet, see-through like the menu settings, or drop the line?
   - [ ] Part 0c (defined 2026-12-05, design studio; Part 0b committed; ready to build): notebook depth, menu tab, index tab, two-stop All nodes sheet. Spec: `docs/notebook-depth.md`, feel reference `prototypes/notebook-depth.html` (After phone, B. Index tab, Menu tab) and `prototypes/all-nodes-two-stops.html`.
-    - [x] Rows drop the line under the name (44 px rows). Built v62 as option B (owner, 2026-12-05): one line, except your tracker and a fresh Ping reply keep theirs.
     - [ ] Tabs: inactive tabs solid (owner to confirm); menu tab replaces the square; index tab "All" pinned right opens All nodes; menu plate removed.
     - [ ] Sheets: notebook sinks; sheet runs behind the tab row to the pages with the tabs' shadow; text fades above the tabs; page stack on both sides.
     - [ ] All nodes: two stops (half under the radar, full at the top), radar rides along (mini radar hand-over), ripples, row pulse, search filters both radars.

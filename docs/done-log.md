@@ -155,6 +155,7 @@ First batch moved 2026-12-05. New ticks move here at each checkpoint.
 - [x] (built v54) Spread from fix age, speed (3 m/s your trackers, 1.5 m/s others) and distance; followed node only; nothing under 1 degree.
 - [x] (built v54) Band only (Overflow parked); only inside 200 m, fading in from 250 m; damped; information only.
 - [x] (built v54) Map view: the same spread as a faint band on the heading tape (owner picked option A, 2026-12-02). Same fade and damping as the dial; behind one flag. Dial-only (B) is parked.
+- [x] Part 0c (from its sub-list): Rows drop the line under the name (44 px rows). Built v62 as option B (owner, 2026-12-05): one line, except your tracker and a fresh Ping reply keep theirs.
 
 ## Milestones
 

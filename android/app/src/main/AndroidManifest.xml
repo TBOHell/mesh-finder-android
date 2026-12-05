@@ -43,7 +43,6 @@
 
     <!-- Permissions -->
 
-    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Tracking buzzes (leash exit, gone-silent). Bluetooth and location come from the plugins. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- M2: tracking in the pocket (foreground service, its silent notification, CPU on with the screen off) -->

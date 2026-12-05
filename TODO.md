@@ -33,7 +33,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [ ] Owner request (2026-12-05): You and Your radio move into the menu; tapping the radar centre no longer opens You (with nodes close by it kept selecting and following them). Built in v59, checked on the Pixel (both plates open their sheets), committed b008201.
 - [ ] Found 2026-12-05: after Disconnect, a second leftover Bluetooth connection kept 7498 connected (not advertising, so Connect found nothing). v59 closes any earlier connection before connecting. Check: Disconnect, then Connect finds 7498 again.
 - [ ] Owner request (2026-12-05): drop the bearing and heard line under the follow plate (kept only in Last spot, no radio) and sit the plate low by the tabs so the radar has room. Built v63, committed.
-- [ ] Before sharing the app with friends: remove the INTERNET permission Capacitor adds by default (offline-only rule; nothing uses it). Check the app still loads.
+- [x] (v68, 2026-12-05: removed, not in the merged manifest; checked on the Pixel: app loads, syncs, connects to 7498) Before sharing the app with friends: remove the INTERNET permission Capacitor adds by default (offline-only rule; nothing uses it). Check the app still loads.
 
 ## Milestones
 

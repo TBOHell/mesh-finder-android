@@ -70,7 +70,7 @@ ADVANCED  region, speed, check, reset      folded
 
 - Each channel row says who you hear only there ("only here: Sam, Jo, Ann"), from nodes heard on that channel this week.
 - **Show QR**: tick which channels to share (default: all except "MF Trackers"; ticking it lets a friend see your trackers exactly). The standard Meshtastic channel URL (`https://meshtastic.org/e/#...`, a base64url ChannelSet with channels plus LoRa config), so the Meshtastic app can scan it too. Generated offline.
-- **Scan QR**: camera view on a tall sheet, plus "Paste a link". Not a Meshtastic code, or a broken link: a plain line and nothing changes. Result: "Adds 1 channel: Hike crew. Your channels are kept." with Add (default) and a quiet "Replace all my channels instead".
+- **Scan QR**: camera view on a tall sheet, plus "Paste a link". Not a Meshtastic code, or a broken link: a plain line and nothing changes. Result: "Adds 1 channel: Hike crew. Your channels are kept." with Add (default) and a quiet "Replace all my channels instead". A code matches speed only; a different region gets a plain line pointing to Advanced. Replace all keeps "MF Trackers" and, while a tracker is adopted, is refused if the primary channel would change (it picks the frequency slot) (owner, 2026-12-05).
 
 ## The speed pin slider (match the v4 prototype)
 

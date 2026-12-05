@@ -124,6 +124,19 @@ eq('contact link is not read as channels', MF.parseChannelUrl(contact), null);
 eq('contact link decodes: node, names, T1000-E, tracker role', [cm[1][0].n.toString(16), new TextDecoder().decode(cu[2][0].bytes), new TextDecoder().decode(cu[3][0].bytes), cu[5][0].n, cu[7][0].n, cu[8][0].bytes.length],
   ['959fee2', 'Meshtastic test 1', 'tst1', 71, 5, 32]);
 eq('contact link re-encodes identically', MF.b64url(MF.pbEncode(cm)), contact.split('#')[1]);
+// The config stream: FromRadio config (5), channel (10), metadata (13) read like admin answers
+const fr = (f, inner) => MF.parseFromRadio(MF.pbEncode({ [f]: [MF.W.msg(inner)] }));
+const frL = fr(5, { 6: [MF.W.msg(MF.applyLora({}, { preset: 4, region: 1 }))] }), frC = fr(10, chMsg), frM = fr(13, MF.msg([1, MF.W.str('2.7.15')]));
+eq('config stream: lora, channel, metadata', [frL.type, frL.admin.lora.presetName, frL.admin.lora.regionName, frC.admin.channel.name, frC.admin.channel.index, frM.admin.metadata.firmware],
+  ['config', 'MediumFast', 'US', 'MF Trackers', 1, '2.7.15']);
+// The channel a packet or node was heard on
+const onCh = MF.parseFromRadio(MF.pbEncode({ 2: [MF.W.msg({ 1: [MF.W.fixed32(9)], 3: [MF.W.varint(2)], 4: [MF.W.msg({ 1: [MF.W.varint(1)], 2: [MF.W.bytes([104, 105])] })] })] }));
+const niCh = MF.parseFromRadio(MF.pbEncode({ 4: [MF.W.msg(MF.msg([1, MF.W.varint(9)], [7, MF.W.varint(3)]))] }));
+eq('heard on channel', [onCh.channel, onCh.pki, niCh.channel], [2, false, 3]);
+// set_owner keeps the radio's other User fields (is_licensed 6 here)
+const ownRaw = MF.pb(MF.pbEncode(MF.msg([1, MF.W.str('!abc')], [2, MF.W.str('Old')], [3, MF.W.str('OL')], [6, MF.W.bool(true)])));
+eq('set owner keeps other fields', hex(MF.adminSetOwner('Tim', 'TP', null, ownRaw)), '82 02 11 0a 04 21 61 62 63 12 03 54 69 6d 1a 02 54 50 30 01');
+
 // Not channel links: nothing, wrong site, empty, not base64, no channels
 eq('rejects junk', ['', 'hello', 'https://example.com/e/#CgMSAQE', 'https://meshtastic.org/e/#', 'https://meshtastic.org/e/#!!!', 'https://meshtastic.org/e/#EgA', null].map(MF.parseChannelUrl), [null, null, null, null, null, null, null]);
 

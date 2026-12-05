@@ -279,6 +279,36 @@ html.touched :focus-visible{outline:none}
 h2{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
 details{margin-top:12px;color:var(--mute);font-size:13px}
 #log{white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:12px;max-height:220px;overflow:auto}
+/* M6: the Your radio sheet (feel reference prototypes/radio-sheet-v4.html) */
+.rs-sec{font-size:12px;color:var(--mute);margin:18px 0 6px;letter-spacing:.04em;text-transform:uppercase}
+.rs-expl{font-size:13px;color:var(--mute);margin:2px 2px 8px;line-height:1.45}
+.rs-plate{width:100%;min-height:52px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-weight:600;margin-top:8px;position:relative;overflow:hidden;transition:transform .08s,opacity .2s}
+.rs-plate:active:not([disabled]){transform:scale(.97)}.rs-plate[disabled]{opacity:.4}
+.rs-plate.acc{border-color:var(--accent);color:var(--accent)}
+.rs-plate small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.rs-plate .dr{position:absolute;left:0;bottom:0;height:4px;background:var(--accent);width:100%}
+.rs-share{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rs-share .rs-plate{min-height:84px;border-width:1.5px}
+.rs-share svg{display:block;margin:0 auto 4px}
+.rs-field{display:flex;gap:8px}.rs-field>div{min-width:0}
+.rs-field input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
+.rs-field input:focus{outline:none;border-color:var(--accent)}
+.rs-bb{height:4px;border-radius:2px;background:var(--line);margin:5px 2px 0;overflow:hidden}.rs-bb i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.rs-bb.over i{background:var(--danger,#c0502a)}
+.rs-note{font-size:12px;color:var(--mute);min-height:18px;margin:3px 2px 0}.rs-note.w{color:var(--danger,#c0502a)}
+.rs-ch{display:flex;align-items:center;gap:10px;min-height:58px;border-bottom:1px solid var(--line);padding:4px 4px}
+.rs-ch .n{width:22px;height:22px;border-radius:6px;border:1px solid var(--line);font-size:12px;color:var(--mute);display:flex;align-items:center;justify-content:center;flex:none}
+.rs-ch .nm{flex:1;min-width:0;overflow-wrap:anywhere}.rs-ch .nm small{display:block;color:var(--mute);font-size:12px}
+.rs-tag{font-size:11px;padding:2px 7px;border-radius:7px;border:1px solid var(--accent);color:var(--accent);font-weight:600;flex:none}
+.rs-tag.lock{border-color:var(--line);color:var(--mute)}
+.rs-ro{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px;color:var(--mute);margin-top:10px}.rs-ro b{color:var(--ink);font-weight:500}
+.rs-row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:15px;padding:0 2px;text-align:left}
+.rs-row small{color:var(--mute);font-size:12px}
+.rs-chev{color:var(--mute);font-size:13px;display:inline-block;transition:transform .3s}.rs-row[aria-expanded=true] .rs-chev{transform:rotate(180deg)}
+.rs-fold{overflow:hidden;max-height:0;transition:max-height .5s ease}.rs-fold.open{max-height:3000px}
+.rs-warn{font-size:13px;color:var(--mute);border-left:3px solid var(--line);padding:4px 10px;margin:8px 0 4px}
+.rs-val{text-align:center;margin:8px 0 2px}.rs-val b{display:block;font-size:20px}.rs-val small{color:var(--mute);font-size:13px}
+@media (prefers-reduced-motion:reduce){.rs-fold,.rs-chev,.rs-bb i,.rs-plate,.rs-plate .dr{transition:none}}
 </style>
 </head>
 <body>
@@ -453,7 +483,7 @@ const MF = (() => {
     /* approx: the channel's position precision rounded it to a grid cell (privacy setting), so it is not where the node is */
     return { lat, lon, alt: Number.isFinite(alt) ? alt : undefined, time: uint(m, 4) || 0, bits, approx: (bits > 0 && bits < 32) || gridLike(li || 0, lo || 0) };
   }
-  function parseUser(m) { return { id: str(m, 1), long: str(m, 2).slice(0, 40), short: str(m, 3).slice(0, 8) }; }
+  function parseUser(m) { return { id: str(m, 1), long: str(m, 2).slice(0, 40), short: str(m, 3).slice(0, 8), hw: uint(m, 5) || 0 }; }
 
   function parseFromRadio(buf) {
     const m = pb(buf);
@@ -462,11 +492,13 @@ const MF = (() => {
       const n = sub(m, 4), dm = n[6] ? sub(n, 6) : null;
       return { type: 'node', num: (uint(n, 1) || 0) >>> 0, user: n[2] ? parseUser(sub(n, 2)) : null,
         pos: n[3] ? parsePosition(sub(n, 3)) : null, lastHeard: uint(n, 5) || 0,
-        batt: dm ? uint(dm, 1) : undefined, snr: float(n, 4), hops: uint(n, 9) };
+        batt: dm ? uint(dm, 1) : undefined, snr: float(n, 4), hops: uint(n, 9), channel: uint(n, 7) || 0 };
     }
+    /* M6: your radio's settings arrive in the config stream (FromRadio config 5, channel 10, metadata 13); read them as admin answers */
+    if (m[5] || m[10] || m[13]) return { type: 'config', admin: parseAdmin(pbEncode(m[5] ? { 6: m[5] } : m[10] ? { 2: m[10] } : { 13: m[13] })) };
     if (m[2]) {
       const p = sub(m, 2);
-      const out = { type: 'packet', from: (uint(p, 1) || 0) >>> 0, id: (uint(p, 6) || 0) >>> 0, rxTime: uint(p, 7) || 0, snr: float(p, 8), rssi: int32(p, 12) };
+      const out = { type: 'packet', from: (uint(p, 1) || 0) >>> 0, id: (uint(p, 6) || 0) >>> 0, rxTime: uint(p, 7) || 0, snr: float(p, 8), rssi: int32(p, 12), channel: uint(p, 3) || 0, pki: !!uint(p, 17) };
       if (p[4]) {
         const d = sub(p, 4); out.port = uint(d, 1) || 0; out.requestId = (uint(d, 6) || 0) >>> 0;
         const pl = bytes(d, 2) || new Uint8Array(0);
@@ -541,7 +573,8 @@ const MF = (() => {
   const adminGetConfig = (type, passkey) => withKey([[ADMIN.GET_CONFIG, W.varint(type)]], passkey);
   const adminGetOwner = passkey => withKey([[ADMIN.GET_OWNER, W.bool(true)]], passkey);
   const adminSetConfig = (type, cfgMap, passkey) => withKey([[ADMIN.SET_CONFIG, W.msg({ [CFG_FIELD[type]]: [W.msg(cfgMap)] })]], passkey);
-  const adminSetOwner = (long, short, passkey) => withKey([[ADMIN.SET_OWNER, W.msg(msg([2, W.str(long)], [3, W.str(short)]))]], passkey);
+  /* raw: the radio's User as read; every other field (licensed, key, ...) goes back unchanged */
+  const adminSetOwner = (long, short, passkey, raw) => withKey([[ADMIN.SET_OWNER, W.msg(withFields(raw || {}, { 2: W.str(long), 3: W.str(short) }))]], passkey);
   const adminBeginEdit = passkey => withKey([[ADMIN.BEGIN_EDIT, W.bool(true)]], passkey);
   const adminCommitEdit = passkey => withKey([[ADMIN.COMMIT_EDIT, W.bool(true)]], passkey);
   /* Channels. get_channel asks with index + 1 (protobuf can't send a zero). Channel { index 1, settings 2, role 3 };
@@ -620,7 +653,7 @@ const MF = (() => {
       if (c[8]) { const r = sub(c, 8); out.security = { raw: r, publicKey: bytes(r, 1), adminKeys: (r[3] || []).map(e => e.bytes) }; }
       if (c[6]) out.lora = loraInfo(sub(c, 6));
     }
-    if (m[ADMIN.OWNER]) out.owner = parseUser(sub(m, ADMIN.OWNER));
+    if (m[ADMIN.OWNER]) { const r = sub(m, ADMIN.OWNER); out.owner = Object.assign(parseUser(r), { raw: r }); }
     if (m[ADMIN.CHANNEL]) {
       const c = sub(m, ADMIN.CHANNEL), st = sub(c, 2), ms = sub(st, 7);
       out.channel = { index: uint(c, 1) || 0, role: uint(c, 3) || 0, name: str(st, 3), psk: bytes(st, 2) || new Uint8Array(0),
@@ -952,6 +985,7 @@ function load() {
       n.trail = Array.isArray(n.trail) ? n.trail.filter(p => MF.validLL(p.lat, p.lon) && Number.isFinite(p.t) && !MF.gridLike(Math.round(p.lat * 1e7), Math.round(p.lon * 1e7))).slice(-TRAIL_MAX) : [];   /* v43: drop rough points saved earlier */
       n.long = String(n.long || '').slice(0, 40); n.short = String(n.short || '').slice(0, 8); n.nick = String(n.nick || '').slice(0, 40);
       n.leash = LEASH_STOPS.includes(n.leash) ? n.leash : 0;
+      if (n.chs && typeof n.chs === 'object') { const c = {}; for (const k in n.chs) if (/^[0-7]$/.test(k) && Number.isFinite(n.chs[k])) c[k] = n.chs[k]; n.chs = c; } else delete n.chs;
       state.nodes.set(n.num >>> 0, n);
     }
     state.groups = [];
@@ -1468,6 +1502,12 @@ function drawAdopt() {
 }
 
 /* ---------- Handling radio messages ---------- */
+/* M6: when each node was last heard on each of your channel slots (for "only here" on the Your radio sheet) */
+function heardOn(n, ch, t) {
+  if (!Number.isInteger(ch) || ch < 0 || ch > 7) return;
+  const c = n.chs && typeof n.chs === 'object' ? n.chs : (n.chs = {});
+  if (!(c[ch] >= t)) c[ch] = t;
+}
 function handleFromRadio(buf) {
   let msg;
   try { msg = MF.parseFromRadio(buf); } catch (e) { log('Skipped bad packet (' + e.message + ')'); return; }
@@ -1477,21 +1517,30 @@ function handleFromRadio(buf) {
     else if (msg.type === 'packet' && msg.requestId && replies.has(msg.requestId)) replies.get(msg.requestId)(msg);
     return;
   }
-  if (msg.type === 'myInfo') { state.myNum = msg.num; log('My node: !' + msg.num.toString(16)); }
+  if (msg.type === 'myInfo') { state.myNum = msg.num; state.radio = { lora: null, channels: [], meta: null }; log('My node: !' + msg.num.toString(16)); }
+  else if (msg.type === 'config') {   /* M6: your radio's region, speed, channels and firmware, from the config stream */
+    const a = msg.admin, r = state.radio || (state.radio = { lora: null, channels: [], meta: null });
+    if (a.lora) r.lora = a.lora;
+    if (a.channel && a.channel.index >= 0 && a.channel.index < 8) r.channels[a.channel.index] = a.channel;
+    if (a.metadata) r.meta = a.metadata;
+    if (sheet.kind === 'radio') refreshRadioSheet();
+  }
   else if (msg.type === 'node') {
     const n = getNode(msg.num);
-    if (msg.user) { n.long = msg.user.long || n.long; n.short = msg.user.short || n.short; }
+    if (msg.user) { n.long = msg.user.long || n.long; n.short = msg.user.short || n.short; if (msg.user.hw) n.hw = msg.user.hw; }
     const heard = plausibleTime(msg.lastHeard);
     if (heard && heard > n.heard) n.heard = heard;
     if (msg.pos) setPosition(msg.num, msg.pos, plausibleTime(msg.pos.time) || heard || Date.now());
     if (Number.isFinite(msg.batt)) n.batt = msg.batt;
     if (Number.isFinite(msg.snr)) n.snr = msg.snr;
+    if (heard && msg.num !== state.myNum) heardOn(n, msg.channel, heard);
   }
   else if (msg.type === 'packet') {
     if (msg.requestId && replies.has(msg.requestId)) replies.get(msg.requestId)(msg);
     if (!msg.from) return;
     const n = getNode(msg.from);
     n.heard = Date.now();
+    if (!msg.pki && !msg.encrypted && msg.from !== state.myNum) heardOn(n, msg.channel, n.heard);
     if (Number.isFinite(msg.snr)) n.snr = msg.snr;
     if (msg.pos) { setPosition(msg.from, msg.pos, Date.now()); log(nodeName(n) + ' position'); }
     if (msg.user) { n.long = msg.user.long || n.long; n.short = msg.user.short || n.short; }
@@ -3024,6 +3073,7 @@ function buildSheet(opts) {
   if (sheet.kind === 'menu') { sheet.el.style.setProperty('--sheetc', 'var(--status)'); sheet.inner.append(menu.el); syncSettingsUI(); }
   else if (sheet.kind === 'node') buildNodeSheet();
   else if (sheet.kind === 'you') buildYouSheet();
+  else if (sheet.kind === 'radio') buildRadioSheet();
   else if (sheet.kind === 'adopt') buildAdoptSheet();
   else buildGroupSheet(opts);
 }
@@ -3127,6 +3177,9 @@ function buildYouSheet() {
   };
   sheet.inner.append(el('div', { class: 'sh-row' }, copy));
   sheet.inner.append(el('p', { class: 'hint left', id: 'youHint' }));
+  const radioBtn = el('button', { class: 'rs-plate', text: 'Your radio' }, el('small', { text: 'name, channels, sharing' }));
+  radioBtn.onclick = () => openSheet('radio', {}, radioBtn);
+  sheet.inner.append(radioBtn);
   refreshYouStats();
 }
 function refreshYouStats() {
@@ -3145,6 +3198,153 @@ function refreshYouStats() {
   const hint = $('youHint'); if (hint) hint.textContent = real
     ? 'Copy gives the position exactly as shown. Change the format in Menu → Coordinates.'
     : 'Your position appears here once the phone has a GPS fix. Outdoors with a clear sky helps.';
+}
+/* ---------- M6: the Your radio sheet (docs/milestone-6.md; feel reference prototypes/radio-sheet-v4.html) ----------
+   Step 1 (v56): read-only view plus the safe name change. Region and speed are shown; changing them, QR, channel removal,
+   check and reset come with the change bubble and the key. Nothing here vibrates. */
+const RADIO_NAME_MAX = { long: 24, short: 4 };   /* bytes; the radio stores the short name in 4 bytes, so one emoji fills it */
+const PRESET_WORDS = { LongSlow: 'Farthest, slowest', VeryLongSlow: 'Farthest, slowest (old)', LongModerate: 'Very far', LongFast: 'Far: what most radios use',
+  LongTurbo: 'Far, quicker (new US radios)', MediumSlow: 'Medium range', MediumFast: 'Medium range, quicker', ShortSlow: 'Near', ShortFast: 'Near, quick', ShortTurbo: 'Nearest, quickest' };
+const REGION_WORDS = { US: 'United States', EU_868: 'Europe 868', EU_433: 'Europe 433', ANZ: 'Australia, NZ', CN: 'China', JP: 'Japan', KR: 'Korea', TW: 'Taiwan',
+  IN: 'India', TH: 'Thailand', UA_868: 'Ukraine 868', UA_433: 'Ukraine 433', LORA_24: '2.4 GHz (any)', NZ_865: 'New Zealand 865', RU: 'Russia', UNSET: 'Not set' };
+const HW_WORDS = { 4: 'T-Beam', 9: 'RAK WisBlock', 43: 'Heltec V3', 71: 'T1000-E' };
+const presetLabel = name => name === 'custom' ? 'Custom' : name.replace(/([a-z])([A-Z])/g, '$1 $2');
+const utf8Len = t => new TextEncoder().encode(t).length;
+const rs = { undo: null, busy: false, advOpen: false };
+function buildRadioSheet() {
+  sheet.inner.append(sheetHead('Your radio', 'var(--status)'));
+  sheet.inner.append(el('div', { id: 'rsBody' }));
+  refreshRadioSheet(true);
+}
+function refreshRadioSheet(first) {
+  const box = $('rsBody'); if (!box) return;
+  const r = state.radio, live = radioLive(), me = state.myNum != null ? state.nodes.get(state.myNum) : null;
+  /* typing in the name fields must not be wiped by a config packet arriving: rebuild only what is safe */
+  if (!first && box.dataset.ready === '1') { renderRadioChannels(); renderRadioInfo(); renderRadioAdvanced(); return; }
+  box.textContent = '';
+  if (!r || !live) {
+    box.append(el('p', { class: 'hint left', text: live ? 'Reading your radio…' : 'Connect your radio to see its name, channels and settings (Menu → Connect).' }));
+    return;
+  }
+  box.dataset.ready = '1';
+  const qrIcon = '<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="3" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="20" y="3" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="3" y="20" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="21" y="21" width="4" height="4" fill="currentColor"/><rect x="27" y="27" width="4" height="4" fill="currentColor"/></svg>';
+  const scanIcon = '<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M3 11V5a2 2 0 0 1 2-2h6M23 3h6a2 2 0 0 1 2 2v6M31 23v6a2 2 0 0 1-2 2h-6M11 31H5a2 2 0 0 1-2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="7" y1="17" x2="27" y2="17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  const show = el('button', { class: 'rs-plate acc', disabled: '' }), scan = el('button', { class: 'rs-plate', disabled: '' });
+  show.innerHTML = qrIcon + 'Show my QR<small>coming in the next build</small>'; scan.innerHTML = scanIcon + 'Scan a friend’s QR<small>coming in the next build</small>';
+  box.append(el('div', { class: 'rs-sec', text: 'Share' }), el('div', { class: 'rs-share' }, show, scan));
+
+  /* NAME: safe; Save, then an 8 s Undo */
+  const ln = el('input', { type: 'text', id: 'rsLn', 'aria-label': 'Long name', autocomplete: 'off', enterkeyhint: 'next' });
+  const sn = el('input', { type: 'text', id: 'rsSn', 'aria-label': 'Short name', autocomplete: 'off', enterkeyhint: 'done' });
+  ln.value = me ? me.long || '' : ''; sn.value = me ? me.short || '' : '';
+  const lnb = el('div', { class: 'rs-bb' }, el('i')), snb = el('div', { class: 'rs-bb' }, el('i'));
+  const save = el('button', { class: 'rs-plate acc', id: 'rsSave', text: 'Save name' });
+  ln.oninput = sn.oninput = () => checkRadioName();
+  save.onclick = () => applyRadioName(ln.value.trim(), sn.value.trim(), true);
+  box.append(el('div', { class: 'rs-sec', text: 'Name' }), el('div', { class: 'rs-expl', text: 'What friends see on their maps. Change it as often as you like; it doesn’t touch your channels.' }),
+    el('div', { class: 'rs-field' }, el('div', { style: 'flex:3' }, ln, lnb), el('div', { style: 'flex:1' }, sn, snb)),
+    el('div', { class: 'rs-note', id: 'rsNote' }), save, el('div', { id: 'rsUndo' }));
+
+  box.append(el('div', { class: 'rs-sec', text: 'Channels' }),
+    el('div', { class: 'rs-expl', text: 'Channels are groups you talk and share with. Each one says who you hear only there.' }),
+    el('div', { id: 'rsChs' }), el('div', { class: 'rs-ro', id: 'rsInfo' }));
+
+  const adv = el('button', { class: 'rs-row', id: 'rsAdvRow', 'aria-expanded': String(rs.advOpen), style: 'margin-top:14px;border-top:1px solid var(--line)' },
+    el('span', {}, document.createTextNode('Advanced '), el('small', { text: 'region, speed' })), el('span', { class: 'rs-chev', text: '▾' }));
+  const fold = el('div', { class: 'rs-fold' + (rs.advOpen ? ' open' : ''), id: 'rsAdv' });
+  adv.onclick = () => { rs.advOpen = !rs.advOpen; adv.setAttribute('aria-expanded', String(rs.advOpen)); fold.classList.toggle('open', rs.advOpen); };
+  box.append(adv, fold, el('div', { style: 'height:20px' }));
+  checkRadioName(); renderRadioChannels(); renderRadioInfo(); renderRadioAdvanced(); renderRadioUndo();
+}
+function checkRadioName() {
+  const ln = $('rsLn'), sn = $('rsSn'), note = $('rsNote'), save = $('rsSave'); if (!ln) return false;
+  const l = ln.value.trim(), s = sn.value.trim(), lb = utf8Len(l), sb = utf8Len(s), me = state.nodes.get(state.myNum);
+  const bar = (b, n, max) => { b.classList.toggle('over', n > max); b.firstChild.style.width = Math.min(100, n / max * 100) + '%'; };
+  bar(ln.nextSibling, lb, RADIO_NAME_MAX.long); bar(sn.nextSibling, sb, RADIO_NAME_MAX.short);
+  let msg = '', bad = true;
+  if (!l || !s) msg = 'A name can’t be blank.';
+  else if (lb > RADIO_NAME_MAX.long) msg = 'Long name is ' + (lb - RADIO_NAME_MAX.long) + ' byte' + (lb - RADIO_NAME_MAX.long > 1 ? 's' : '') + ' too long (an emoji takes 4).';
+  else if (sb > RADIO_NAME_MAX.short) msg = 'Short name fits 4 bytes: 4 letters or one emoji.';
+  else { bad = false; msg = (RADIO_NAME_MAX.long - lb) + ' bytes left'; }
+  if (rs.busy) msg = rs.busy;
+  note.textContent = msg; note.className = 'rs-note' + (bad && !rs.busy ? ' w' : '');
+  save.disabled = bad || !!rs.busy || !radioLive() || (me && l === me.long && s === me.short);
+  return !bad;
+}
+/* write the name, confirmed by reading it back; the radio's other user fields go back unchanged */
+async function applyRadioName(l, s, offerUndo) {
+  if (rs.busy || !radioLive() || state.myNum == null) return;
+  const num = state.myNum;
+  rs.busy = 'Saving…'; checkRadioName();
+  try {
+    const cur = (await adminGet(num, k => MF.adminGetOwner(k))).owner;
+    const before = { l: cur.long, s: cur.short };
+    if (cur.long !== l || cur.short !== s)
+      await setConfirmed(num, k => MF.adminSetOwner(l, s, k, cur.raw), async () => { const o = (await adminGet(num, k => MF.adminGetOwner(k))).owner; return o.long === l && o.short === s; }, false, 'the new name');
+    const n = getNode(num); n.long = l; n.short = s; changed('nodes');
+    log('Radio name: ' + l + ' (' + s + ')');
+    clearTimeout(rs.undo && rs.undo.t);
+    rs.undo = offerUndo ? { before, until: Date.now() + 8000, t: setTimeout(() => { rs.undo = null; renderRadioUndo(); }, 8000) } : null;
+    rs.busy = false;
+    if ($('rsLn')) { $('rsLn').value = l; $('rsSn').value = s; }
+  } catch (e) {
+    rs.busy = false; log('Name not saved: ' + e.message);
+    checkRadioName(); const note = $('rsNote'); if (note) { note.textContent = 'Not saved: ' + e.message; note.className = 'rs-note w'; }
+    renderRadioUndo(); return;
+  }
+  checkRadioName(); renderRadioUndo();
+}
+function renderRadioUndo() {
+  const box = $('rsUndo'); if (!box) return; box.textContent = '';
+  const u = rs.undo; if (!u) return;
+  const left = Math.max(0, u.until - Date.now()), b = el('button', { class: 'rs-plate', text: 'Undo: back to ' + u.before.l }), dr = el('i', { class: 'dr' });
+  b.append(dr); b.onclick = () => { const was = u.before; clearTimeout(u.t); rs.undo = null; renderRadioUndo(); applyRadioName(was.l, was.s, false); };
+  box.append(b);
+  /* the bar drains over the time left (8 s Undo, design rule) */
+  if (reduceMotion) dr.style.width = (left / 80) + '%';
+  else play(dr, [{ width: (left / 80) + '%' }, { width: '0%' }], { duration: left, easing: 'linear', fill: 'forwards' });
+}
+function renderRadioChannels() {
+  const box = $('rsChs'), r = state.radio; if (!box || !r) return; box.textContent = '';
+  const now = Date.now(), WEEK = 7 * 864e5, only = {};
+  for (const n of state.nodes.values()) {
+    if (n.num === state.myNum || !n.chs) continue;
+    const on = Object.keys(n.chs).filter(k => now - n.chs[k] < WEEK);
+    if (on.length === 1) (only[on[0]] || (only[on[0]] = [])).push(n);
+  }
+  const hasTracker = [...state.trackers.values()].some(t => !t.demo);
+  const chs = r.channels.filter(c => c && c.role !== MF.CH_ROLE.DISABLED).sort((a, b) => a.index - b.index);
+  if (!chs.length) { box.append(el('p', { class: 'hint left', text: 'Reading channels…' })); return; }
+  for (const c of chs) {
+    const primary = c.role === MF.CH_ROLE.PRIMARY, trk = c.name === TRACK_CH;
+    const name = c.name || (primary && r.lora ? presetLabel(r.lora.presetName) : 'Channel ' + c.index);
+    const who = (only[c.index] || []).sort((a, b) => (b.chs[c.index] || 0) - (a.chs[c.index] || 0)).map(nodeName);
+    const line = who.length ? 'only here: ' + who.slice(0, 3).join(', ') + (who.length > 3 ? ' and ' + (who.length - 3) + ' more' : '') : 'nobody heard only here this week';
+    box.append(el('div', { class: 'rs-ch' }, el('span', { class: 'n', text: String(c.index) }),
+      el('span', { class: 'nm' }, document.createTextNode(name), el('small', { text: (trk ? 'private, exact positions · ' : '') + line })),
+      primary ? el('span', { class: 'rs-tag', text: 'primary' }) : trk && hasTracker ? el('span', { class: 'rs-tag lock', text: 'locked' }) : null));
+  }
+}
+function renderRadioInfo() {
+  const box = $('rsInfo'), r = state.radio; if (!box || !r) return; box.textContent = '';
+  const me = state.myNum != null ? state.nodes.get(state.myNum) : null, b = me && Number.isFinite(me.batt) ? me.batt : null;
+  const fw = r.meta && r.meta.firmware ? (/^\d+\.\d+\.\d+/.exec(r.meta.firmware) || [r.meta.firmware])[0] : '—';
+  const hw = (r.meta && r.meta.hwModel) || (me && me.hw) || 0;
+  for (const [k, v] of [['Battery', b == null ? '—' : b > 100 ? 'plugged in' : b + '%'], ['Firmware', fw], ['Model', hw ? HW_WORDS[hw] || 'model ' + hw : '—'],
+    ['Node', state.myNum != null ? '!' + state.myNum.toString(16).padStart(8, '0') : '—']])
+    box.append(el('span', {}, document.createTextNode(k + ' '), el('b', { text: v })));
+}
+function renderRadioAdvanced() {
+  const box = $('rsAdv'), r = state.radio; if (!box || !r) return; box.textContent = '';
+  const lo = r.lora, reg = lo ? lo.regionName : '', pre = lo ? lo.presetName : '';
+  box.append(el('div', { class: 'rs-warn', text: 'Everything here belongs to the whole radio, not one channel. Most people only change these once, in setup. A friend’s QR normally sets region and speed for you.' }),
+    el('div', { class: 'rs-sec', text: 'Region' }),
+    el('div', { class: 'rs-expl', text: 'Which radio band your country allows. It must match where you’re standing; radios set to another region can’t hear you.' }),
+    el('div', { class: 'rs-val' }, el('b', { text: lo ? REGION_WORDS[reg] || reg : '—' }), el('small', { text: lo ? reg : '' })),
+    el('div', { class: 'rs-sec', text: 'Speed' }),
+    el('div', { class: 'rs-expl', text: 'Trade between reach and quickness. Radios only hear each other on the same speed, so this changes for your whole group at once, or you go quiet to them.' }),
+    el('div', { class: 'rs-val' }, el('b', { text: lo ? (lo.usePreset ? PRESET_WORDS[pre] || presetLabel(pre) : 'Custom settings') : '—' }), el('small', { text: lo && lo.usePreset ? presetLabel(pre) + ' (now)' : '' })),
+    el('p', { class: 'hint left', text: 'Changing region and speed comes with the change bubble and the key, in a later build.' }));
 }
 function checkRow(text, color, on, onchange) {
   const btn = el('button', { class: 'chk' + (on ? ' on' : ''), 'aria-pressed': String(on) }, el('span', { text: on ? '✓' : '' }));

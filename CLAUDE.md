@@ -15,7 +15,7 @@ The owner's working agreement, reply rules, and the end-of-reply footer (Still t
 - **claude.ai chat ("the design studio")**: research, interactive prototypes, design principles, specs, reviews. It cannot build Android apps.
 - **Claude Code in Android Studio ("the workshop", you)**: builds, runs on the phone, tests with the real radio, writes the Android code.
 - **Pace (owner's rule, 2026-12-01):** the big picture is set in the design studio first; step-by-step building and testing happen here after. Work only on items in `TODO.md` that belong to a defined milestone. When those run out, stop and say so plainly ("The list is done; next step is defining M_ in the design studio") instead of inventing new work. A fast, open-ended pace feels frantic to the owner.
-- **This repo is the shared source of truth.** Specs and prototypes arrive in `docs/` and `prototypes/`. `TODO.md` is the single shared to-do list. Keep it current: tick items off, add new ones, never silently delete; move dropped ideas to the Parked section.
+- **This repo is the shared source of truth.** Specs and prototypes arrive in `docs/` and `prototypes/`. `TODO.md` is the single shared to-do list. Keep it current: tick items off, add new ones, never silently delete; move dropped ideas to the Parked section. At each checkpoint, move ticked items to `docs/done-log.md` (wording unchanged, under the section and item they came from) and leave a "Done so far" pointer, so `TODO.md` stays short.
 
 ## Design rules the app must keep
 
@@ -67,5 +67,6 @@ Hybrid: the existing web UI runs inside a Capacitor shell; small native pieces d
 | `docs/design-principles.md` | The owner's design principles, full version (authoritative) |
 | `prototypes/` | Interactive prototypes, some parked (open in Chrome) |
 | `TODO.md` | The shared to-do list |
+| `docs/done-log.md` | Ticked TODO items, moved out at each checkpoint |
 | `design-brain/` | Local link to Design Brain (not in git) |
 | `scripts/link-design-brain.sh` | Creates or repairs the `design-brain/` link on this machine |

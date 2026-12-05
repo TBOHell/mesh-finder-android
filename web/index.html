@@ -309,7 +309,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 .rs-warn{font-size:13px;color:var(--mute);border-left:3px solid var(--line);padding:4px 10px;margin:8px 0 4px}
 .rs-val{text-align:center;margin:8px 0 2px}.rs-val b{display:block;font-size:20px}.rs-val small{color:var(--mute);font-size:13px}
 @media (prefers-reduced-motion:reduce){.rs-fold,.rs-chev,.rs-bb i,.rs-plate,.rs-plate .dr{transition:none}}
-/* M6 step 2: speed pin slider, region picker, change bubble (closed state; the key comes next) */
+/* M6 step 2: speed pin slider, region picker, change bubble */
 .rs-readout{text-align:center;margin:8px 0 2px;min-height:48px}.rs-readout b{display:block;font-size:20px;transition:color .2s}.rs-readout small{color:var(--mute);font-size:13px}
 .rs-readout.free b{color:var(--accent)}
 .rs-pinbox{touch-action:none;--steel:var(--stale);--steel2:var(--mute);--acc2:color-mix(in srgb,var(--accent) 28%,var(--line))}
@@ -327,6 +327,17 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 .rs-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:15px}.rs-cmp>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.rs-cmp small{display:block;color:var(--mute);font-size:12px}
 .rs-cmp .nw{border-color:var(--accent)}
 .rs-warnl{font-size:13px;margin:10px 0 4px;line-height:1.45}
+/* M6 step 3: the key (docs/milestone-6.md, "The key"; matches prototypes/radio-key.html). No vibration. */
+.rs-keywrap{display:flex;justify-content:center;margin:10px 0 2px}
+.rs-keywrap svg{width:168px;height:168px;overflow:visible}
+.rs-key{cursor:grab;touch-action:none}.rs-key.locked{cursor:default}
+.rs-keywrap.hunt .rs-key{opacity:.3}
+.rs-keywrap.shake svg{animation:rsShake .32s}
+@keyframes rsShake{20%{transform:translateX(-5px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}
+.rs-khint{text-align:center;font-size:13px;color:var(--mute);min-height:20px}
+.rs-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.rs-strip div{font-size:12px;color:var(--mute)}.rs-strip i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:4px}
+@media (prefers-reduced-motion:reduce){.rs-keywrap.shake svg{animation:none}}
 @media (prefers-reduced-motion:reduce){.rs-bub{animation:none}.rs-bub.out,.rs-bbody,.rs-readout b{transition:none}}
 
 </style>
@@ -3222,7 +3233,7 @@ function refreshYouStats() {
 }
 /* ---------- M6: the Your radio sheet (docs/milestone-6.md; feel reference prototypes/radio-sheet-v4.html) ----------
    Step 1 (v56): read-only view plus the safe name change. Step 2 (v57): region picker and speed pin slider, each opening
-   the change bubble; the key, QR, channel removal, check and reset come next. Nothing here vibrates. */
+   the change bubble. Step 3 (v58): the key in the bubble; applying (move together), QR, removal, check and reset come next. Nothing here vibrates. */
 const RADIO_NAME_MAX = { long: 24, short: 4 };   /* bytes; the radio stores the short name in 4 bytes, so one emoji fills it */
 const PRESET_WORDS = { LongSlow: 'Farthest, slowest', VeryLongSlow: 'Farthest, slowest (old)', LongModerate: 'Very far', LongFast: 'Far: what most radios use',
   LongTurbo: 'Far, quicker (new US radios)', MediumSlow: 'Medium range', MediumFast: 'Medium range, quicker', ShortSlow: 'Near', ShortFast: 'Near, quick', ShortTurbo: 'Nearest, quickest' };
@@ -3497,11 +3508,64 @@ function rsOpenBubble(host, cfg) {
   const now = el('div', {}, el('small', { text: 'Now' })), nw = el('div', { class: 'nw' }, el('small', { text: 'New' }));
   for (const r of cfg.rows) { now.append(el('div', { text: r[1] })); nw.append(el('div', { text: r[2] })); }
   d.append(pill, el('div', { class: 'rs-bbody' }, el('div', { class: 'rs-cmp' }, now, nw), el('div', { class: 'rs-warnl', text: cfg.warn || '' }),
-    el('p', { class: 'hint left', text: 'The key to apply this comes in the next build. Nothing was changed.' })));
+    rsKey()));
   pill.onclick = () => { if (d.classList.contains('open')) return; d.classList.add('open'); setTimeout(() => d.isConnected && d.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' }), 460); };
   host.append(d); rs.bub = { el: d, cfg };
   setTimeout(() => d.isConnected && d.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' }), reduceMotion ? 0 : 280);
   setTimeout(() => document.addEventListener('pointerdown', rsOutside, true), 0);
+}
+/* the key: grab the head, turn clockwise to 90; past 60 it turns half as far as the finger; at 88 it snaps to 90 with a
+   press-in and locks. Early release springs back (350 ms). Greyed while hunting. Tuned values: ask the owner. No vibration. */
+const rsHunting = () => !!(state.target != null && state.trackers.has(state.target));
+function rsKey() {
+  const NS = 'http://www.w3.org/2000/svg', C = 2 * Math.PI * 80;
+  const sv = (t, a) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); return n; };
+  const svg = sv('svg', { viewBox: '0 0 200 200', role: 'img', 'aria-label': 'Key. Grab the head and turn it 90 degrees clockwise to apply.' });
+  const ring = sv('circle', { cx: 100, cy: 100, r: 80, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 5, 'stroke-linecap': 'round', transform: 'rotate(-90 100 100)', 'stroke-dasharray': '0 ' + C });
+  const key = sv('g', { class: 'rs-key' });
+  key.append(sv('rect', { x: 76, y: 40, width: 48, height: 120, rx: 20, fill: 'var(--mute)' }), sv('rect', { x: 96, y: 52, width: 8, height: 40, rx: 4, fill: 'var(--card)' }), sv('circle', { cx: 100, cy: 128, r: 9, fill: 'var(--card)' }));
+  const off = sv('text', { x: 100, y: 30, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--mute)' }), on = sv('text', { x: 172, y: 104, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--mute)' });
+  off.textContent = 'OFF'; on.textContent = 'ON';
+  svg.append(sv('circle', { cx: 100, cy: 100, r: 80, fill: 'none', stroke: 'var(--line)', 'stroke-width': 5 }), ring, sv('circle', { cx: 100, cy: 100, r: 58, fill: 'none', stroke: 'var(--line)', 'stroke-width': 1 }), off, on, key);
+  const wrap = el('div', { class: 'rs-keywrap' }), hint = el('div', { class: 'rs-khint' });
+  wrap.append(svg);
+  const strip = el('div', { class: 'rs-strip' }, el('div', { text: 'Trackers' }, el('i')), el('div', { text: 'Your radio' }, el('i')), el('div', { text: 'Listening' }, el('i')));
+  let angle = 0, drag = null, locked = false, anim = 0;
+  const draw = (a, sc = 1) => { key.setAttribute('transform', `rotate(${a} 100 100) translate(100 100) scale(${sc}) translate(-100 -100)`); ring.setAttribute('stroke-dasharray', `${a / 90 * C} ${C}`); };
+  const idle = () => { const h = rsHunting(); wrap.classList.toggle('hunt', h); hint.textContent = h ? 'Finish the search first' : 'Grab the key and turn'; };
+  const fing = e => { const r = svg.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
+  const shown = raw => { raw = Math.max(0, raw); return Math.min(90, raw > 60 ? 60 + (raw - 60) * 0.5 : raw); };
+  key.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    if (locked) return;
+    if (rsHunting()) { idle(); if (!reduceMotion) { wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake'); } return; }
+    cancelAnimationFrame(anim); key.setPointerCapture(e.pointerId);
+    drag = { start: fing(e), from: angle }; key.style.cursor = 'grabbing';
+  });
+  key.addEventListener('pointermove', e => {
+    if (!drag) return;
+    let d = fing(e) - drag.start; if (d > 180) d -= 360; if (d < -180) d += 360;
+    angle = shown(drag.from + d); draw(angle);
+    hint.textContent = angle > 60 ? 'Push through the detent' : 'Keep turning';
+    if (angle >= 88) commit();
+  });
+  const release = () => {
+    if (!drag) return; drag = null; key.style.cursor = '';
+    if (locked) return;
+    hint.textContent = 'Let go early: nothing changed';
+    if (reduceMotion) { angle = 0; draw(0); return; }
+    const a0 = angle, t0 = performance.now();
+    const step = t => { const p = Math.min(1, (t - t0) / 350); angle = a0 * Math.pow(1 - p, 3); draw(angle); if (p < 1) anim = requestAnimationFrame(step); };
+    anim = requestAnimationFrame(step);
+  };
+  key.addEventListener('pointerup', release); key.addEventListener('pointercancel', release);
+  function commit() {
+    locked = true; drag = null; angle = 90; key.classList.add('locked');
+    draw(90, 0.94); setTimeout(() => draw(90, 1), 120);
+    hint.textContent = 'Click. Applying comes in the next build: nothing was changed.';
+  }
+  draw(0); idle();
+  return el('div', {}, wrap, hint, strip);
 }
 function rsOutside(e) { const b = rs.bub; if (!b) return; if (!b.el.isConnected) { rsCloseBubble(false); return; } if (b.el.contains(e.target)) return; rsCloseBubble(true); }
 function rsCloseBubble(revert) {

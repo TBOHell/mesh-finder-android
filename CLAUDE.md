@@ -15,7 +15,7 @@ The owner's working agreement, reply rules, and the end-of-reply footer (Still t
 - **claude.ai chat ("the design studio")**: research, interactive prototypes, design principles, specs, reviews. It cannot build Android apps.
 - **Claude Code in Android Studio ("the workshop", you)**: builds, runs on the phone, tests with the real radio, writes the Android code.
 - **Pace (owner's rule, 2026-12-01):** the big picture is set in the design studio first; step-by-step building and testing happen here after. Work only on items in `TODO.md` that belong to a defined milestone. When those run out, stop and say so plainly ("The list is done; next step is defining M_ in the design studio") instead of inventing new work. A fast, open-ended pace feels frantic to the owner.
-- **This repo is the shared source of truth.** Specs and prototypes arrive in `docs/` and `prototypes/`. `TODO.md` is the single shared to-do list. Keep it current: tick items off, add new ones, never silently delete; move dropped ideas to the Parked section. At each checkpoint, move ticked items to `docs/done-log.md` (wording unchanged, under the section and item they came from) and leave a "Done so far" pointer, so `TODO.md` stays short.
+- **This repo is the shared source of truth.** Specs and prototypes arrive in `docs/` and `prototypes/`. `TODO.md` is the single shared to-do list. Keep it current: tick items off, add new ones, never silently delete; move dropped ideas to `docs/parked.md`. Milestones not being built yet live in `docs/roadmap.md`; move a block back to `TODO.md` unchanged when it becomes next. At each checkpoint, move ticked items to `docs/done-log.md` (wording unchanged, under the section and item they came from) and leave a "Done so far" pointer, so `TODO.md` stays short.
 
 ## Design rules the app must keep
 
@@ -68,5 +68,8 @@ Hybrid: the existing web UI runs inside a Capacitor shell; small native pieces d
 | `prototypes/` | Interactive prototypes, some parked (open in Chrome) |
 | `TODO.md` | The shared to-do list |
 | `docs/done-log.md` | Ticked TODO items, moved out at each checkpoint |
+| `docs/roadmap.md` | Milestones not being built yet (M5, M7, M8, X1 tests), moved out of `TODO.md` |
+| `docs/parked.md` | Parked ideas, moved out of `TODO.md` |
+| `docs/small-specs.md` | Detail for the "Small stuff" items in `TODO.md` (app icon, impossible jumps, trail smoothing) |
 | `design-brain/` | Local link to Design Brain (not in git) |
 | `scripts/link-design-brain.sh` | Creates or repairs the `design-brain/` link on this machine |

@@ -13,6 +13,15 @@
    LAYOUT: instrument first, readout under it, node list last. */
 :root{--bg:#f4f2ec;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#cfcabd;--accent:#d2691e;--north:#c0392b;--fresh:#2e8b57;--warm:#b97c0c;--stale:#8a8880;--bezel:#ddd8ca;--radar:#eeebe2;--topo:#b9a888;--paper:#fffdf7;--tab:#e4dece;--edge:#d6cfbd;--status:var(--stale)}
 @media (prefers-color-scheme:dark){:root{--bg:#121311;--card:#1d1e1b;--ink:#ecebe6;--mute:#9a988f;--line:#3a3b35;--accent:#ff8c3a;--north:#ff5a4a;--fresh:#4cc38a;--warm:#f0b429;--stale:#77766f;--bezel:#2d2e2a;--radar:#171815;--topo:#5a5444;--paper:#22231f;--tab:#191a17;--edge:#2c2d28}}
+/* Themes (owner, 2026-12-05): one picker, each recolours the whole app. Earth = the palettes above (default).
+   Stone and Slate keep Earth's lightness with the hue taken out / turned cool; topo = the M7 index-line colour.
+   Navy is always dark, ground #00263A from the logo. Signal colours (accent, north, fresh, warm) never change. */
+:root[data-theme=stone]{--bg:#f0f0f0;--card:#ffffff;--ink:#1c1c1c;--mute:#686868;--line:#c7c6c5;--stale:#858585;--bezel:#d4d4d3;--radar:#e8e8e8;--paper:#fbfbfb;--tab:#dad9d8;--edge:#cbcac9;--topo:#a5a5a4}
+:root[data-theme=slate]{--bg:#ebf0f5;--card:#ffffff;--ink:#191c1f;--mute:#5d6873;--line:#b9c6d3;--stale:#778593;--bezel:#c7d3e0;--radar:#e1e8ef;--paper:#f7fbff;--tab:#ccd9e6;--edge:#bacad9;--topo:#92a8bf}
+@media (prefers-color-scheme:dark){
+:root[data-theme=stone]{--bg:#121212;--card:#1d1d1c;--ink:#e9e9e9;--mute:#959594;--line:#383838;--stale:#737373;--bezel:#2c2c2c;--radar:#171716;--paper:#212121;--tab:#191918;--edge:#2b2b2a;--topo:#555555}
+:root[data-theme=slate]{--bg:#101214;--card:#191c20;--ink:#e5e9ed;--mute:#8794a2;--line:#31383f;--stale:#667380;--bezel:#272c31;--radar:#13161a;--paper:#1d2125;--tab:#15181c;--edge:#252a30;--topo:#4b5764}}
+:root[data-theme=navy]{color-scheme:dark;--bg:#00263a;--card:#08344c;--ink:#e8eef0;--mute:#8fa6b2;--line:#22526c;--accent:#ff8c3a;--north:#ff5a4a;--fresh:#4cc38a;--warm:#f0b429;--stale:#6f8794;--bezel:#134460;--radar:#032c42;--topo:#2e6078;--paper:#0c3a53;--tab:#052f46;--edge:#164660}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* owner: no UI text is selectable (long press opened Copy/Share) */
 input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
@@ -357,6 +366,12 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
     <button type="button" data-v="dd" aria-pressed="true">Decimal</button><button type="button" data-v="ddm" aria-pressed="false">Deg Min</button><button type="button" data-v="dms" aria-pressed="false">D M S</button><button type="button" data-v="mgrs" aria-pressed="false">MGRS</button>
   </div>
   <p id="coordHint" class="hint left"></p>
+
+  <h4 class="msec">Theme</h4>
+  <div class="seg" id="theme" role="group" aria-label="App colours">
+    <button type="button" data-v="earth" aria-pressed="true">Earth</button><button type="button" data-v="stone" aria-pressed="false">Stone</button><button type="button" data-v="slate" aria-pressed="false">Slate</button><button type="button" data-v="navy" aria-pressed="false">Navy</button>
+  </div>
+  <p id="themeHint" class="hint left"></p>
 
   <h4 class="msec">Compass</h4>
   <p id="headingNote" class="hint left"></p>
@@ -706,9 +721,15 @@ function cleanSettings(o) {
   const num = (v, lo, hi, d, step) => { if (v === null || v === undefined || (typeof v === 'string' && !v.trim()) || typeof v === 'boolean') return d; v = Number(v); if (!Number.isFinite(v)) return d; v = Math.min(hi, Math.max(lo, v)); return step ? Math.round(v / step) * step : v; };
   return { gateMode: 'fixed' /* by-distance gate parked */, gateDeg: num(o.gateDeg, 4, 40, 10, 1), corridorFt: num(o.corridorFt, 50, 1000, 200, 25),
     rangeIdx: num(o.rangeIdx, 0, RANGE_STOPS.length - 1, 0, 1), rangeBuzz: true, exitBuzzes: num(o.exitBuzzes, 0, 3, 1, 1), heartbeat: o.heartbeat === 120 ? 120 : 60, releaseMode: BEAD_RELEASE && o.releaseMode === 'bead' ? 'bead' : 'slide',   /* lead snap: the slide is the only way; a saved 'bead' acts as the slide */
-    unrollStyle: 'bend', unrollFade: true, spring: 0 /* spring parked for now: always settles smoothly, no bounce */, unrollMs: o.v === 2 ? num(o.unrollMs, 150, 650, 400, 50) : 400, coordFmt: ['dd', 'ddm', 'dms', 'mgrs'].includes(o.coordFmt) ? o.coordFmt : 'dd', v: 2 };
+    unrollStyle: 'bend', unrollFade: true, spring: 0 /* spring parked for now: always settles smoothly, no bounce */, unrollMs: o.v === 2 ? num(o.unrollMs, 150, 650, 400, 50) : 400, coordFmt: ['dd', 'ddm', 'dms', 'mgrs'].includes(o.coordFmt) ? o.coordFmt : 'dd', theme: ['stone', 'slate', 'navy'].includes(o.theme) ? o.theme : 'earth', v: 2 };
 }
 state.settings = (() => { try { return cleanSettings(JSON.parse(localStorage.getItem(SKEY) || 'null')); } catch (e) { return cleanSettings(); } })();
+function applyTheme() {   /* data-theme on <html> (none = Earth); refreshColors follows it (MutationObserver below) */
+  const t = state.settings.theme, meta = document.querySelector('meta[name=theme-color]');
+  if (t === 'earth') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#121311';
+}
+applyTheme();
 function saveSettings() { try { localStorage.setItem(SKEY, JSON.stringify(state.settings)); } catch (e) {} }
 function gateHalf(distM) {
   const st = state.settings;
@@ -3282,6 +3303,8 @@ function syncSettingsUI() {
   $('unrollMs').value = st.unrollMs; $('unrollMsVal').textContent = st.unrollMs + ' ms';
   $('coordFmt').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === st.coordFmt)));
   $('coordHint').textContent = COORD_HINT[st.coordFmt] + ' Used in the You sheet (tap the centre of the compass) and by Copy.';
+  $('theme').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === st.theme)));
+  $('themeHint').textContent = THEME_HINT[st.theme];
 
 }
 $('adoptBtn').onclick = () => startAdopt();
@@ -3297,6 +3320,13 @@ const COORD_HINT = {
   dms: 'Degrees, minutes, seconds, e.g. 43° 01\' 14.0" N. Paper maps and older references.',
   mgrs: 'MGRS / USNG grid, e.g. 16T BN 12345 67890 (1 m). What US search and rescue uses. Falls back to decimal past 84° N / 80° S.' };
 $('coordFmt').querySelectorAll('button').forEach(b => b.onclick = () => { state.settings.coordFmt = b.dataset.v; changed('settings'); if (sheet.kind === 'you') refreshYouStats(); });
+const THEME_HINT = {
+  earth: 'Earth: warm paper and stone. Light or dark, following the phone.',
+  stone: 'Stone: plain greys, no tint. Light or dark, following the phone.',
+  slate: 'Slate: cool blue-grey. Light or dark, following the phone.',
+  navy: 'Navy: the deep blue of the logo. Always dark.' };
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) {}
+$('theme').querySelectorAll('button').forEach(b => b.onclick = () => { if (state.settings.theme === b.dataset.v) return; state.settings.theme = b.dataset.v; applyTheme(); changed('settings'); });
 $('releaseMode').querySelectorAll('button').forEach(b => b.onclick = () => {
   if (state.settings.releaseMode === b.dataset.v) return;
   state.settings.releaseMode = b.dataset.v; changed('settings');

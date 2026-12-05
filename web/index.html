@@ -11,17 +11,17 @@
    PICTURE: one round instrument, bezel ring with colored beads, radar inside.
    COLOUR and TYPE: warm stone ground, signal orange, system sans.
    LAYOUT: instrument first, readout under it, node list last. */
-:root{--bg:#f4f2ec;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#cfcabd;--accent:#d2691e;--north:#c0392b;--fresh:#2e8b57;--warm:#b97c0c;--stale:#8a8880;--bezel:#ddd8ca;--radar:#eeebe2;--topo:#b9a888;--paper:#fffdf7;--tab:#e4dece;--edge:#d6cfbd;--status:var(--stale)}
-@media (prefers-color-scheme:dark){:root{--bg:#121311;--card:#1d1e1b;--ink:#ecebe6;--mute:#9a988f;--line:#3a3b35;--accent:#ff8c3a;--north:#ff5a4a;--fresh:#4cc38a;--warm:#f0b429;--stale:#77766f;--bezel:#2d2e2a;--radar:#171815;--topo:#5a5444;--paper:#22231f;--tab:#191a17;--edge:#2c2d28}}
+:root{--bg:#f4f2ec;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#cfcabd;--accent:#d2691e;--north:#c0392b;--fresh:#2e8b57;--warm:#b97c0c;--stale:#8a8880;--bezel:#ddd8ca;--radar:#eeebe2;--topo:#b9a888;--paper:#fffdf7;--tab:#e4dece;--edge:#d6cfbd;--cover:#cdc5b1;--status:var(--stale)}
+@media (prefers-color-scheme:dark){:root{--bg:#121311;--card:#1d1e1b;--ink:#ecebe6;--mute:#9a988f;--line:#3a3b35;--accent:#ff8c3a;--north:#ff5a4a;--fresh:#4cc38a;--warm:#f0b429;--stale:#77766f;--bezel:#2d2e2a;--radar:#171815;--topo:#5a5444;--paper:#22231f;--tab:#191a17;--edge:#2c2d28;--cover:#34352f}}
 /* Themes (owner, 2026-12-05): one picker, each recolours the whole app. Earth = the palettes above (default).
    Stone and Slate keep Earth's lightness with the hue taken out / turned cool; topo = the M7 index-line colour.
    Navy is always dark, ground #00263A from the logo. Signal colours (accent, north, fresh, warm) never change. */
-:root[data-theme=stone]{--bg:#f0f0f0;--card:#ffffff;--ink:#1c1c1c;--mute:#686868;--line:#c7c6c5;--stale:#858585;--bezel:#d4d4d3;--radar:#e8e8e8;--paper:#fbfbfb;--tab:#dad9d8;--edge:#cbcac9;--topo:#a5a5a4}
-:root[data-theme=slate]{--bg:#ebf0f5;--card:#ffffff;--ink:#191c1f;--mute:#5d6873;--line:#b9c6d3;--stale:#778593;--bezel:#c7d3e0;--radar:#e1e8ef;--paper:#f7fbff;--tab:#ccd9e6;--edge:#bacad9;--topo:#92a8bf}
+:root[data-theme=stone]{--bg:#f0f0f0;--card:#ffffff;--ink:#1c1c1c;--mute:#686868;--line:#c7c6c5;--stale:#858585;--bezel:#d4d4d3;--radar:#e8e8e8;--paper:#fbfbfb;--tab:#dad9d8;--edge:#cbcac9;--cover:#c4c3c1;--topo:#a5a5a4}
+:root[data-theme=slate]{--bg:#ebf0f5;--card:#ffffff;--ink:#191c1f;--mute:#5d6873;--line:#b9c6d3;--stale:#778593;--bezel:#c7d3e0;--radar:#e1e8ef;--paper:#f7fbff;--tab:#ccd9e6;--edge:#bacad9;--cover:#b2c3d4;--topo:#92a8bf}
 @media (prefers-color-scheme:dark){
-:root[data-theme=stone]{--bg:#121212;--card:#1d1d1c;--ink:#e9e9e9;--mute:#959594;--line:#383838;--stale:#737373;--bezel:#2c2c2c;--radar:#171716;--paper:#212121;--tab:#191918;--edge:#2b2b2a;--topo:#555555}
-:root[data-theme=slate]{--bg:#101214;--card:#191c20;--ink:#e5e9ed;--mute:#8794a2;--line:#31383f;--stale:#667380;--bezel:#272c31;--radar:#13161a;--paper:#1d2125;--tab:#15181c;--edge:#252a30;--topo:#4b5764}}
-:root[data-theme=navy]{color-scheme:dark;--bg:#00263a;--card:#08344c;--ink:#e8eef0;--mute:#8fa6b2;--line:#22526c;--accent:#ff8c3a;--north:#ff5a4a;--fresh:#4cc38a;--warm:#f0b429;--stale:#6f8794;--bezel:#134460;--radar:#032c42;--topo:#2e6078;--paper:#0c3a53;--tab:#052f46;--edge:#164660}
+:root[data-theme=stone]{--bg:#121212;--card:#1d1d1c;--ink:#e9e9e9;--mute:#959594;--line:#383838;--stale:#737373;--bezel:#2c2c2c;--radar:#171716;--paper:#212121;--tab:#191918;--edge:#2b2b2a;--cover:#333332;--topo:#555555}
+:root[data-theme=slate]{--bg:#101214;--card:#191c20;--ink:#e5e9ed;--mute:#8794a2;--line:#31383f;--stale:#667380;--bezel:#272c31;--radar:#13161a;--paper:#1d2125;--tab:#15181c;--edge:#252a30;--cover:#2d3339;--topo:#4b5764}}
+:root[data-theme=navy]{color-scheme:dark;--bg:#00263a;--card:#08344c;--ink:#e8eef0;--mute:#8fa6b2;--line:#22526c;--accent:#ff8c3a;--north:#ff5a4a;--fresh:#4cc38a;--warm:#f0b429;--stale:#6f8794;--bezel:#134460;--radar:#032c42;--topo:#2e6078;--paper:#0c3a53;--tab:#052f46;--edge:#164660;--cover:#1d4d69}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* owner: no UI text is selectable (long press opened Copy/Share) */
 input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
@@ -81,7 +81,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 main>.nb{flex:1 1 auto;display:flex;flex-direction:column;min-height:150px;margin:14px 2px 0;isolation:isolate}
 .tabs{flex:none;display:flex;align-items:flex-end;padding:0 6px 0 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative;z-index:2;margin-bottom:-1px}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;position:relative;margin-left:-14px;max-width:130px;min-height:42px;padding:11px 20px 8px;border:0;border-radius:0;font:inherit;font-size:14px;color:var(--mute);background:var(--tab);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 100%,0 100%);margin-top:6px;min-height:36px;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:margin-top .22s cubic-bezier(.2,.8,.2,1),min-height .22s cubic-bezier(.2,.8,.2,1),opacity .22s,background-color .22s,color .22s}
+.tab{flex:none;position:relative;margin-left:-14px;max-width:130px;min-height:42px;padding:11px 20px 8px;border:0;border-radius:0;font:inherit;font-size:14px;color:var(--mute);background:var(--tab);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 100%,0 100%);margin-top:6px;min-height:36px;opacity:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:margin-top .22s cubic-bezier(.2,.8,.2,1),min-height .22s cubic-bezier(.2,.8,.2,1),opacity .22s,background-color .22s,color .22s}
 .tab:first-child{margin-left:0}
 .tab.r{background-image:linear-gradient(90deg,rgba(0,0,0,.16),transparent 16px)}
 .tab.l{background-image:linear-gradient(270deg,rgba(0,0,0,.16),transparent 16px)}
@@ -240,12 +240,19 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .undo.go .drain{animation:drain 8s linear forwards}
 @keyframes drain{to{transform:scaleX(0)}}
 @media (prefers-reduced-motion:reduce){.undo .drain{animation:none}}
-.tabrow{flex:none;display:flex;align-items:flex-end;gap:8px;position:relative;z-index:2}
-.tabrow .tabs{flex:1 1 auto;min-width:0}
-.menusq{flex:none;position:relative;width:42px;height:38px;min-height:38px;margin:0 0 5px;padding:0;border:1px solid var(--edge);border-radius:10px;background:var(--paper);color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.12);transition:transform .15s,background-color .2s}
-.menusq:active{transform:translateY(1px) scale(.96)}
-.menusq[aria-expanded=true]{background:var(--tab)}
-.menusq svg{display:block}
+.tabrow{flex:none;display:flex;align-items:flex-end;gap:0;position:relative;z-index:2}
+.tabrow .tabs{flex:1 1 auto;min-width:0;margin-left:-14px;pointer-events:none}
+.tabrow .tabs .tab{pointer-events:auto}
+/* M4 0c: the menu is the leftmost tab (pinned), the index tab "All" is pinned right; each is "on" while its sheet is out */
+.tab.mt{margin-left:0;padding:9px 22px 6px;min-width:66px;background:var(--cover);color:var(--ink);display:grid;place-items:center;z-index:1}
+.tab.mt.on{background:var(--paper);z-index:70}
+.tab.mt.on::before{background:var(--accent)}
+.tab.mt svg{display:block}
+.idx{flex:none;align-self:flex-end;height:38px;min-height:38px;margin:0 6px 0 4px;padding:0 12px;border-radius:12px 12px 0 0;border:1px solid var(--line);border-bottom:0;background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:600;display:flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;transition:background-color .2s,box-shadow .2s}
+.idx small{font-weight:400;color:var(--mute)}
+.idx.on{background:var(--paper);box-shadow:inset 0 3px 0 var(--accent)}
+.idx:active{transform:translateY(1px)}
+.idx:focus-visible{outline:3px solid var(--accent);outline-offset:-4px}
 .sig{display:inline-flex;align-items:flex-end;gap:1.5px;height:10px}
 .sig i{display:block;width:2.5px;border-radius:1px;background:var(--status);opacity:.28}
 .sig i:nth-child(1){height:30%}.sig i:nth-child(2){height:55%}.sig i:nth-child(3){height:80%}.sig i:nth-child(4){height:100%}
@@ -270,7 +277,6 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .rcard .stats div{background:var(--bg)}
 button.linkbtn{background:none;border:none;color:var(--mute);text-decoration:underline;text-underline-offset:3px;min-height:40px}
 .stats .wide b{white-space:pre;line-height:1.3}
-.menusq:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 /* focus rings are for keyboards: after a touch, focus handed back to a button (e.g. closing a sheet) shows no ring */
 html.touched :focus-visible{outline:none}
 .menubody .sh-head .pill{flex:none;max-width:45%}.menubody .sh-head h3{flex:0 1 auto}.menubody .sh-head .sh-close{margin-left:auto}
@@ -386,7 +392,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
   </div>
 
   <div id="nbBox" class="nb">
-    <div class="tabrow"><button id="btnMenu" type="button" class="menusq" aria-label="Menu" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button><div id="tabs" class="tabs" role="tablist" aria-label="Groups"></div></div>
+    <div class="tabrow"><button id="btnMenu" type="button" class="tab mt" aria-label="Menu" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button><div id="tabs" class="tabs" role="tablist" aria-label="Groups"></div><button id="btnIdx" type="button" class="idx" aria-label="All nodes" aria-expanded="false" aria-controls="sheet">All <small id="allNodesSub">0</small></button></div>
     <div id="page" class="page" role="tabpanel"><div id="pin" class="pin"></div></div>
   </div>
 </main>
@@ -407,7 +413,6 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
     <p id="rcHint" class="hint left">Disconnect the Meshtastic app from your radio before connecting here. The radio talks to one app at a time.</p>
   </section>
   <div class="menuplates">   <!-- You and Your radio live here, not on the radar: a tap at the centre kept hitting nearby nodes (owner, 2026-12-05) -->
-    <button id="btnAllNodes" type="button" class="rs-plate">All nodes<small id="allNodesSub">none heard yet</small></button>   <!-- M4 0b: All nodes moved here from the first tab -->
     <button id="btnYou" type="button" class="rs-plate">You<small>your position, copy coordinates</small></button>
     <button id="btnYourRadio" type="button" class="rs-plate">Your radio<small>name, channels, sharing</small></button>
     <button id="adoptBtn" type="button" class="rs-plate">Adopt a tracker<small>pair a tag, make it yours</small></button>   <!-- under Your radio (owner, 2026-12-05) -->
@@ -3129,7 +3134,7 @@ function openSheet(kind, opts, originEl) {
 }
 function closeSheet(instant) {
   if (sheet.clip.hidden || sheet.closing) return;
-  clearTimeout(sheet.armed); sheet.armed = null; layerPop('sheet'); menu.btn.setAttribute('aria-expanded', 'false');
+  clearTimeout(sheet.armed); sheet.armed = null; layerPop('sheet'); openerTabs(true);
   if (sheet.kind === 'all' || sheet.kind === 'group') { markSeen(); changed('active'); }   /* M4 0b: closing marks everyone in it as seen; the radar goes back to the group */
   rsCloseBubble(false); rs.pinActive = false; rsFreeze(false);
   const done = () => { sheet.closing = false; sheet.clip.hidden = true; sheet.el.style.transform = ''; sheet.kind = null; stashMenu(); sheet.inner.textContent = ''; $('nbBox').classList.remove('lifted'); };
@@ -3168,7 +3173,7 @@ function twoTap(btn, label, armedLabel, action) {
 }
 function buildSheet(opts) {
   stashMenu(); sheet.inner.textContent = '';
-  menu.btn.setAttribute('aria-expanded', String(sheet.kind === 'menu'));
+  openerTabs();
   if (sheet.kind === 'menu') { sheet.el.style.setProperty('--sheetc', 'var(--status)'); sheet.inner.append(menu.el); syncSettingsUI(); }
   else if (sheet.kind === 'node') buildNodeSheet();
   else if (sheet.kind === 'you') buildYouSheet();
@@ -4097,7 +4102,8 @@ const allUI = { list: null, q: null, sig: '' };
 function allNodesSub() {
   const b = $('allNodesSub'); if (!b) return;
   const others = [...state.nodes.values()].filter(n => n.num !== state.myNum), nNew = others.filter(isNewNode).length;
-  b.textContent = others.length ? others.length + ' heard' + (nNew ? ' · ' + nNew + ' new' : '') : 'none heard yet';
+  b.textContent = others.length + (nNew ? ' · ' + nNew + ' new' : '');   /* M4 0c: the index tab "All"; 0 when none heard */
+  $('btnIdx').setAttribute('aria-label', 'All nodes, ' + others.length + ' heard' + (nNew ? ', ' + nNew + ' new' : ''));
 }
 function buildAllSheet() {
   sheet.inner.append(sheetHead('All nodes', null));
@@ -4313,11 +4319,17 @@ nb.tabs.addEventListener('keydown', e => {
   const b = groupTabs()[tabIndex()]; b && b.focus();
 });
 
-/* ---------- Menu: a tall sheet pulled out of the notebook by the square button ---------- */
+/* ---------- Menu: a tall sheet pulled out of the notebook by the menu tab (M4 0c) ---------- */
 const menu = { el: $('menu'), home: $('menuHome'), btn: $('btnMenu'), get open() { return sheet.kind === 'menu' && !sheet.clip.hidden && !sheet.closing; } };
 function toggleMenu() { if (menu.open) return closeSheet(); openSheet('menu', {}, menu.btn); sheet.lastFocus = menu.btn; }
 function closeMenu() { if (menu.open) closeSheet(); }
-$('btnAllNodes').onclick = () => openSheet('all', {}, menu.btn);
+$('btnIdx').onclick = () => { if (sheet.kind === 'all' && !sheet.clip.hidden && !sheet.closing) return closeSheet(); openSheet('all', {}, $('btnIdx')); sheet.lastFocus = $('btnIdx'); };
+/* M4 0c: the menu tab and the index tab show "on" while their own sheet is out */
+function openerTabs(off) {
+  const k = off ? null : sheet.kind;
+  menu.btn.classList.toggle('on', k === 'menu'); menu.btn.setAttribute('aria-expanded', String(k === 'menu'));
+  $('btnIdx').classList.toggle('on', k === 'all'); $('btnIdx').setAttribute('aria-expanded', String(k === 'all'));
+}
 $('btnYou').onclick = () => openSheet('you', {}, menu.btn);
 $('btnYourRadio').onclick = () => openSheet('radio', {}, menu.btn);
 function stashMenu() { if (menu.el.parentNode !== menu.home) menu.home.append(menu.el); }   /* the menu body is reused, never rebuilt */

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notebook depth, menu and All nodes</title>
+<style>
+/* Tokens, sizes and radar formula copied from web/index.html (Earth theme). Radar width = max(200, min(width - 12, 560, height - 286)). */
+:root{--bg:#f4f2ec;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#cfcabd;--accent:#d2691e;--north:#c0392b;--fresh:#2e8b57;--stale:#8a8880;--bezel:#ddd8ca;--radar:#eeebe2;--paper:#fffdf7;--tab:#e4dece;--edge:#d6cfbd;--cover:#cdc5b1}
+body.dark{--bg:#121311;--card:#1d1e1b;--ink:#ecebe6;--mute:#9a988f;--line:#3a3b35;--accent:#ff8c3a;--north:#ff5a4a;--fresh:#4cc38a;--stale:#77766f;--bezel:#2d2e2a;--radar:#171815;--paper:#22231f;--tab:#191a17;--edge:#2c2d28;--cover:#34352f}
+*{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+input{-webkit-user-select:text;user-select:text}
+body{margin:0;padding:16px;background:#d9d6cc;color:#1d1d1b;font:15px/1.45 system-ui,-apple-system,Roboto,sans-serif}
+body.dark{background:#0a0a09;color:#ecebe6}
+h1{font-size:18px;font-weight:500;margin:0 0 4px}
+.lead{margin:0 0 12px;font-size:14px;max-width:76ch;opacity:.85}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;align-items:center}
+.ctl span{font-size:13px;opacity:.8;margin-left:6px}
+.ctl button{font:inherit;font-size:14px;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ctl button.on{box-shadow:inset 0 -3px 0 var(--accent)}
+.ctl button:active{transform:scale(.96)}
+.pw{display:flex;gap:24px;overflow-x:auto;padding:4px 10px 12px;align-items:flex-start}
+.pw.gray .ph{filter:grayscale(1)}
+.col{flex:none;width:var(--w)}
+.cap{font-size:13px;margin:0 0 8px 4px;min-height:40px}.cap b{display:block;font-weight:600}
+.meas{font-size:12px;margin:10px 4px 0;line-height:1.6}.meas b{font-weight:600}.meas .bad{color:#c0392b}body.dark .meas .bad{color:#ff7a6a}
+/* phone */
+.ph{position:relative;width:var(--w);height:var(--h);background:var(--bg);color:var(--ink);border-radius:26px;overflow:hidden;box-shadow:0 0 0 8px #2b2b29,0 10px 30px rgba(0,0,0,.35)}
+.big{position:absolute;top:6px;left:50%;width:var(--cw);height:var(--cw);margin-left:calc(var(--cw) / -2);transform-origin:50% 45%;transition:transform .34s cubic-bezier(.3,1.25,.55,1),filter .34s}
+.win{position:absolute;left:50%;bottom:calc(var(--cw) * .012);transform:translateX(-50%);min-width:46px;height:26px;padding:0 8px;border-radius:7px;border:0;background:var(--radar);color:var(--ink);font:600 13px/26px system-ui,sans-serif;box-shadow:inset 0 2px 4px rgba(0,0,0,.28);cursor:pointer}
+.win:active{box-shadow:inset 0 3px 7px rgba(0,0,0,.4)}
+.fb{position:absolute;left:0;right:0;top:calc(var(--cw) + 14px);height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.fb .tl{display:flex;align-items:baseline;gap:10px}.fb .tl b{font-size:17px}.fb .tl span{font-size:28px;font-weight:700}
+.fb small{color:var(--mute);font-size:14px}
+.nb{position:absolute;left:2px;right:2px;top:var(--nbt);bottom:0;display:flex;flex-direction:column;z-index:6;transition:transform .34s cubic-bezier(.3,1.15,.55,1)}
+.ph.sunk .nb{transform:translateY(var(--sink))}
+.tabrow{flex:none;display:flex;align-items:flex-end;gap:8px;padding-left:8px;position:relative}
+.ph.after .tabrow{filter:drop-shadow(0 -3px 5px rgba(0,0,0,.22))}
+.msq{flex:none;width:42px;height:38px;margin:0 0 5px;border:1px solid var(--edge);border-radius:10px;background:var(--paper);color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer;padding:0}
+.msq:active{transform:scale(.94)}
+.tabs{display:flex;padding-left:14px;min-width:0}
+.tab{position:relative;margin-left:-14px;padding:11px 20px 8px;font-size:14px;color:var(--mute);background:var(--tab);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 100%,0 100%);margin-top:6px;opacity:var(--tabop,.72);cursor:pointer;white-space:nowrap;border:0;font-family:inherit}
+.tab.on{background:var(--paper);color:var(--ink);font-weight:600;margin-top:0;opacity:1;z-index:1}
+.tab.on::before{content:"";position:absolute;left:11px;right:11px;top:0;height:3px;background:var(--fresh)}
+.tab.mt{padding:9px 22px 6px;background:var(--cover);color:var(--ink);opacity:1;display:grid;place-items:center}
+.tab.mt.on{background:var(--paper)}
+.tab.mt.on::before{background:var(--accent)}
+.idx{margin-left:auto;margin-right:6px;align-self:flex-end;height:38px;padding:0 12px;border-radius:12px 12px 0 0;border:1px solid var(--line);border-bottom:0;background:var(--card);color:var(--ink);font:600 13px system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px}
+.idx small{font-weight:400;color:var(--mute)}
+.idx.on{background:var(--paper);box-shadow:inset 0 3px 0 var(--accent)}
+.page{flex:1;background:var(--paper);border-radius:4px 14px 0 0;box-shadow:0 -1px 0 var(--edge),0 -4px 14px rgba(0,0,0,.06);padding:4px 10px;overflow:hidden;position:relative;z-index:2;transition:opacity .25s}
+.ph.before.open .page{opacity:.5}
+/* rows */
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;cursor:pointer;transition:transform .1s,background .15s;min-height:var(--rowh,52px)}
+li:active{transform:scale(.98)}
+li.sel{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--ink)}
+li.old{opacity:.45}
+li i{flex:none;width:12px;height:12px;border-radius:50%}
+.nm{flex:1;min-width:0}.nm b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nm small{font-size:12px;color:var(--mute)}
+.d{font-size:13px;color:var(--mute);white-space:nowrap}
+.sec{font-size:12px;color:var(--mute);margin:8px 4px 2px}
+/* sheets come out from behind the tab row */
+.scrim{position:absolute;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .3s;z-index:4}
+.clip{position:absolute;left:0;right:0;top:8px;bottom:var(--clipb);overflow:hidden;z-index:5;pointer-events:none;transition:bottom .34s cubic-bezier(.3,1.15,.55,1)}
+.sheet{position:absolute;bottom:0;left:6px;right:6px;height:0;display:flex;flex-direction:column;background:var(--paper);border-radius:6px 6px 0 0;box-shadow:0 -2px 0 var(--edge),0 -10px 30px rgba(0,0,0,.18);pointer-events:auto;transition:height .34s cubic-bezier(.3,1.25,.55,1),left .3s,right .3s}
+/* the paper runs behind the tab row, but its words fade out above the tabs */
+.ph.after .shb{padding-bottom:60px;-webkit-mask-image:linear-gradient(#000 calc(100% - 64px),transparent calc(100% - 44px));mask-image:linear-gradient(#000 calc(100% - 64px),transparent calc(100% - 44px))}
+/* page stack: one page peeks out on each side */
+.ph.offset .sheet{left:13px;right:13px;box-shadow:0 -2px 0 var(--edge),0 -10px 30px rgba(0,0,0,.18),-8px 6px 0 0 var(--cover),-8px 6px 0 1px var(--edge),8px 12px 0 0 var(--cover),8px 12px 0 1px var(--edge)}
+.sheet::before{content:"";flex:none;height:4px;border-radius:6px 6px 0 0;background:var(--accent)}
+.drag .sheet,.drag .big,.drag .scrim,.drag .mini{transition:none!important}
+.grab{flex:none;height:20px;display:grid;place-items:center;touch-action:none;cursor:grab}
+.grab i{width:44px;height:5px;border-radius:3px;background:var(--line);transition:width .15s,background .15s}
+.held .grab i{width:58px;background:var(--accent)}
+.shh{flex:none;display:flex;align-items:center;gap:10px;padding:0 14px 6px;touch-action:none;min-height:48px}
+.shh h3{margin:0;font-size:20px;font-weight:600;flex:1;white-space:nowrap}
+.shh h3 small{font-size:13px;font-weight:400;color:var(--mute);margin-left:6px}
+.mini{flex:none;width:0;height:56px;opacity:0;overflow:visible;transform-origin:50% 50%;transition:transform .34s cubic-bezier(.3,1.25,.55,1),opacity .25s,width .34s}
+.x{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
+.shb{flex:1;min-height:0;overflow-y:auto;padding:0 14px 16px;overscroll-behavior:contain}
+.srch{width:100%;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.srch:focus{outline:2px solid var(--accent);outline-offset:1px}
+/* menu contents, sizes from the app */
+.rcard{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card)}
+.sig{display:flex;align-items:flex-end;gap:2px;height:20px}.sig i{width:4px;background:var(--fresh);border-radius:1px}
+.rcard b{display:block}.rcard span{font-size:13px;color:var(--fresh);font-weight:600}
+.plate{display:block;width:100%;text-align:left;min-height:52px;margin-top:8px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:600 15px system-ui,sans-serif;cursor:pointer}
+.plate small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.plate:active{transform:scale(.98)}
+.msec{font-size:13px;color:var(--mute);margin:18px 0 8px;font-weight:400}
+.hint{font-size:13px;color:var(--mute);margin:4px 0}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg span{flex:1;text-align:center;min-height:42px;line-height:42px;font-size:14px}
+.seg span.on{background:var(--accent);color:#fff;font-weight:600}
+.dot{transition:opacity .3s}
+.ripple{transform-box:fill-box;transform-origin:center;animation:rip .9s ease-out forwards}
+.pulse{transform-box:fill-box;transform-origin:center;animation:rip .7s ease-out}
+@keyframes rip{from{transform:scale(.4);opacity:.9}to{transform:scale(3.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<h1>Notebook depth, the menu, and where All nodes lives</h1>
+<p class="lead">Left is today (v61, as I read the code). Right is the proposal: rows lose the line under the name; inactive tabs are solid so their names read; any sheet makes the notebook sink to the bottom edge and rises from behind the tab row, which casts a shadow onto it. Try the three homes for All nodes and the two menu openers below. Open the menu on both phones to compare scale and readability; the numbers under each phone are measured.</p>
+<div class="ctl"><button data-sz="360,640" class="on">360 x 640</button><button data-sz="390,844">390 x 844</button><button data-sz="412,915">412 x 915</button><button id="dark">Dark</button><button id="gray">Grayscale</button></div>
+<div class="ctl"><span>All nodes lives in:</span><button data-home="menu">A. Menu plate</button><button data-home="idx" class="on">B. Index tab</button><button data-home="win">C. Bezel window</button></div>
+<div class="ctl"><span>Menu opener:</span><button data-mo="sq">Square (today)</button><button data-mo="tab" class="on">Menu tab</button><span>Sheet edge:</span><button id="offset" class="on">Offset page stack</button></div>
+<div class="pw" id="pw"></div>
+<script>
+{
+const NODES=[
+ {id:1,name:'Rex',c:'#D85A30',brg:40,dist:180,age:20,grp:1},
+ {id:2,name:'Sam',c:'#378ADD',brg:185,dist:640,age:180,grp:1},
+ {id:3,name:'Jo',c:'#7F77DD',brg:270,dist:1300,age:1300,grp:1},
+ {id:4,name:'Camp base',c:'#639922',brg:120,dist:480,age:60,grp:1},
+ {id:5,name:'Kim',c:'#D4537E',brg:320,dist:900,age:11000,grp:1},
+ {id:6,name:'Ridge-04',c:'#BA7517',brg:80,dist:1400,age:120,grp:0},
+ {id:7,name:'Trail relay',c:'#5F5E5A',brg:200,dist:2400,age:300,grp:0},
+ {id:8,name:'Truck',c:'#1D9E75',brg:150,dist:300,age:40,grp:0}];
+const CREW=new Set([2,3,4,5]);
+let W=360,H=640,home='idx',mo='tab',offset=true,phones=[];
+const fmtD=m=>m<300?Math.round(m*3.28084/10)*10+' ft':(m/1609.344).toFixed(m<1609?2:1)+' mi';
+const fmtA=s=>s<60?'heard just now':s<3600?'heard '+Math.round(s/60)+' min ago':'heard '+Math.round(s/3600)+' hr ago';
+const card=b=>['N','NE','E','SE','S','SW','W','NW'][Math.round(b/45)%8];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const cwOf=()=>Math.max(200,Math.min(W-12,560,H-286));
+const nbTop=()=>cwOf()+112, TABROW=44;
+const match=(P,n)=>{const q=P.q.trim().toLowerCase();return !q||n.name.toLowerCase().includes(q)};
+function radar(P,s,big){
+  const c=s/2,bw=big?s*.085:4,R=c-bw-(big?4:2),range=1609;
+  let h=`<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${c-bw/2-1}" fill="none" stroke="var(--bezel)" stroke-width="${bw}"/><circle cx="${c}" cy="${c}" r="${R}" fill="var(--radar)"/>`;
+  if(big){for(let a=0;a<360;a+=10){if(!(a%90))continue;const t=(a-90)*Math.PI/180,r1=c-2,r2=c-(a%30?bw*.35:bw*.6);h+=`<line x1="${c+Math.cos(t)*r1}" y1="${c+Math.sin(t)*r1}" x2="${c+Math.cos(t)*r2}" y2="${c+Math.sin(t)*r2}" stroke="var(--stale)"/>`}
+    [['N',0,'var(--north)'],['E',90,'var(--mute)'],['W',270,'var(--mute)']].concat(P.home==='win'?[]:[['S',180,'var(--mute)']]).forEach(([l,a,f])=>{const t=(a-90)*Math.PI/180,r=c-bw/2-1;h+=`<text x="${c+Math.cos(t)*r}" y="${c+Math.sin(t)*r+4}" text-anchor="middle" font-size="12" font-weight="700" fill="${f}">${l}</text>`});
+    h+=`<circle cx="${c}" cy="${c}" r="${R/2}" fill="none" stroke="var(--line)"/>`;
+  } else h+=`<circle cx="${c}" cy="3" r="2.5" fill="var(--north)"/>`;
+  const show=P.kind==='all'?n=>match(P,n):n=>CREW.has(n.id);
+  for(const n of NODES){
+    const on=show(n),f=Math.min(n.dist/range,1),t=(n.brg-90)*Math.PI/180,x=c+Math.cos(t)*R*f,y=c+Math.sin(t)*R*f,r=big?6:2.8,old=n.age>=600;
+    h+=`<circle class="dot" cx="${x}" cy="${y}" r="${n.id===P.sel?r*1.35:r}" fill="${old?'none':n.c}" stroke="${n.c}" stroke-width="${old?2:0}" opacity="${on?(n.age>=3600?.4:1):0}"/>`;
+    if(on&&big&&P.kind==='all'&&P.fresh&&!CREW.has(n.id))h+=`<circle class="ripple" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${n.c}" stroke-width="2"/>`;
+    if(on&&n.id===P.sel)h+=`<circle class="${P.ping?'pulse':''}" cx="${x}" cy="${y}" r="${r*2.2}" fill="none" stroke="var(--ink)" stroke-width="${big?1.6:1}"/>`;
+  }
+  return h+`<path d="M${c} ${c-(big?9:4)} l${big?6:3} ${big?14:7} l-${big?6:3} -${big?4:2} l-${big?6:3} ${big?4:2}z" fill="var(--ink)"/></svg>`;
+}
+function rowsHtml(P,list){return '<ul>'+list.map(n=>`<li data-id="${n.id}" class="${n.id===P.sel?'sel':''} ${n.age>=3600?'old':''}"><i style="background:${n.c}"></i><span class="nm"><b>${esc(n.name)}</b>${P.after?'':`<small>${fmtA(n.age)}</small>`}</span><span class="d">${fmtD(n.dist)} ${card(n.brg)}</span></li>`).join('')+'</ul>'}
+const ord=a=>a.filter(n=>n.age<3600).sort((x,y)=>x.dist-y.dist).concat(a.filter(n=>n.age>=3600).sort((x,y)=>x.dist-y.dist));
+function make(after){
+  const col=document.createElement('div');col.className='col';
+  col.innerHTML=`<p class="cap"><b>${after?'After: proposal':'Before: v61 today'}</b>${after?'Notebook sinks, sheet rises from behind the tabs with their shadow on it.':'Notebook stays, page dims, sheet cut off at the top of the tab row.'}</p><div class="ph ${after?'after':'before'}"></div><div class="meas"></div>`;
+  document.getElementById('pw').appendChild(col);
+  const P={after,col,el:col.querySelector('.ph'),kind:null,stop:'half',sel:2,q:'',fresh:false,ping:false};phones.push(P);build(P);
+}
+function build(P){
+  const cw=cwOf(),el=P.el;P.home=P.after?home:'menu';P.mo=P.after?mo:'sq';
+  el.style.setProperty('--cw',cw+'px');el.style.setProperty('--nbt',nbTop()+'px');el.style.setProperty('--sink',(H-TABROW-nbTop())+'px');
+  el.style.setProperty('--tabop',P.after?1:.72);el.style.setProperty('--rowh',P.after?'44px':'52px');
+  el.classList.toggle('offset',P.after&&offset);
+  const menuIcon='<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  el.innerHTML=`<div class="big"></div>
+  <div class="fb"><div class="tl"><b>Sam</b><span>${fmtD(640)}</span></div><small>S · heard 3 min ago</small></div>
+  <div class="scrim" data-close></div>
+  <div class="clip"><div class="sheet"><div class="grab"><i></i></div><div class="shh"><span class="mini"></span><h3></h3><button class="x" data-close aria-label="Close">✕</button></div><div class="shb"></div></div></div>
+  <div class="nb"><div class="tabrow">${P.mo==='sq'?`<button class="msq" data-menu aria-label="Menu">${menuIcon}</button>`:''}<div class="tabs">${P.mo==='tab'?`<button class="tab mt" data-menu aria-label="Menu">${menuIcon}</button>`:''}<button class="tab" data-g>Dog</button><button class="tab on" data-g>Crew</button><button class="tab" data-g>+</button></div>${P.home==='idx'?`<button class="idx" data-all>All <small>${NODES.length}</small></button>`:''}</div>
+  <div class="page">${rowsHtml(P,ord(NODES.filter(n=>CREW.has(n.id))))}</div></div>`;
+  Object.assign(P,{big:el.querySelector('.big'),sh:el.querySelector('.sheet'),clip:el.querySelector('.clip'),scrim:el.querySelector('.scrim'),mini:el.querySelector('.mini'),body:el.querySelector('.shb'),h3:el.querySelector('.shh h3')});
+  el.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>P.kind==='menu'?close(P):open(P,'menu'));
+  el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{if(P.kind)close(P)});
+  el.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>close(P));
+  bindRows(P,el.querySelector('.page'));
+  if(P.after)drag(P);
+  P.kind=null;draw(P);measure(P);
+}
+function paint(P){
+  P.big.innerHTML=radar(P,cwOf(),true)+(P.home==='win'?`<button class="win" data-all aria-label="All nodes">${NODES.length}</button>`:'');
+  P.mini.innerHTML=P.after&&P.kind==='all'?radar(P,56,false):'';
+  P.el.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>P.kind==='all'?close(P):open(P,'all'));
+}
+const sunk=P=>P.after&&!!P.kind;
+const tabTop=P=>sunk(P)?H-TABROW:nbTop();
+/* after: the sheet runs down behind the tab row and meets the top of the pages */
+const base=P=>tabTop(P)+(P.after?TABROW:0);
+const fullH=P=>base(P)-8;
+const halfH=P=>base(P)-(6+cwOf()+8);
+function targetH(P){if(!P.kind)return 0;if(P.kind==='all'&&P.after&&P.stop==='half')return halfH(P);return fullH(P)}
+function setT(P,h){
+  const t=P.kind==='all'&&P.after?Math.max(0,Math.min(1,(h-halfH(P))/(fullH(P)-halfH(P)))):(P.kind?1:0);
+  const dimBig=P.after?t:(P.kind?1:0);
+  P.big.style.transform=P.after?`scale(${1-.06*dimBig})`:'';P.big.style.filter=P.after?`brightness(${1-.25*dimBig})`:'';
+  P.scrim.style.opacity=P.after?(.5*dimBig):(P.kind?.72:0);P.scrim.style.pointerEvents=dimBig>.5?'auto':'none';
+  const k=P.kind==='all'&&P.after?t:0;P.mini.style.opacity=k;P.mini.style.width=56*k+'px';P.mini.style.transform=`scale(${.4+.6*k})`;
+}
+function open(P,kind){P.kind=kind;P.stop='half';P.q='';P.fresh=kind==='all';draw(P);P.fresh=false}
+function close(P){P.kind=null;P.q='';document.activeElement?.blur();draw(P)}
+function draw(P){
+  const el=P.el;el.classList.toggle('sunk',sunk(P));el.classList.toggle('open',!!P.kind);
+  el.style.setProperty('--clipb',(P.after?H-tabTop(P)-TABROW:H-tabTop(P))+'px');
+  el.querySelectorAll('.tab.mt').forEach(b=>b.classList.toggle('on',P.kind==='menu'));
+  el.querySelectorAll('.idx').forEach(b=>b.classList.toggle('on',P.kind==='all'));
+  paint(P);const h=targetH(P);P.sh.style.height=h+'px';setT(P,h);
+  if(!P.kind){return}
+  if(P.kind==='menu'){P.h3.innerHTML='Menu';P.body.innerHTML=`
+    <div class="rcard"><span class="sig"><i style="height:6px"></i><i style="height:10px"></i><i style="height:14px"></i><i style="height:18px"></i></span><div><b>7498</b><span>Connected</span></div></div>
+    ${P.home==='menu'?`<button class="plate" data-all>All nodes<small>${NODES.length} heard · 1 new</small></button>`:''}
+    <button class="plate">You<small>your position, copy coordinates</small></button><button class="plate">Your radio<small>name, channels, sharing</small></button><button class="plate">Adopt a tracker<small>pair a tag, make it yours</small></button>
+    <h4 class="msec">Following</h4><p class="hint">Sam. Slide the lead to let go.</p>
+    <h4 class="msec">Leash alert</h4><div class="seg"><span>Off</span><span class="on">1</span><span>2</span><span>3</span></div>
+    <h4 class="msec">Theme</h4><div class="seg"><span class="on">Earth</span><span>Stone</span><span>Slate</span><span>Navy</span></div>
+    <h4 class="msec">Map view</h4><p class="hint">Hold the middle of the compass: the ring unrolls into the map's heading tape while you hold.</p>`;
+    paint(P);return}
+  P.h3.innerHTML=`All nodes<small>${NODES.length} heard</small>`;
+  P.body.innerHTML=`<input class="srch" type="search" placeholder="Search name or ID">${P.after?'':'<p class="hint">Tap to follow. The radar shows everyone while this is open.</p>'}<div class="lst"></div>`;
+  const inp=P.body.querySelector('input'),fill=()=>{const ns=NODES.filter(n=>match(P,n));let h='';for(const [g,lab] of [[1,'In your groups'],[0,'Not in a group']]){const p=ord(ns.filter(n=>n.grp===g));if(p.length)h+=`<div class="sec">${lab}</div>`+rowsHtml(P,p)}P.body.querySelector('.lst').innerHTML=h||`<p class="hint">No nodes match.</p>`;bindRows(P,P.body)};
+  inp.oninput=()=>{P.q=inp.value;fill();paint(P)};
+  inp.onfocus=()=>{if(P.after&&P.stop!=='full'){P.stop='full';const h=targetH(P);P.sh.style.height=h+'px';setT(P,h)}};
+  fill();
+}
+function bindRows(P,root){root.querySelectorAll('li[data-id]').forEach(li=>li.onclick=()=>{P.sel=+li.dataset.id;P.el.querySelectorAll('li').forEach(x=>x.classList.toggle('sel',+x.dataset.id===P.sel));P.ping=true;paint(P);P.ping=false})}
+function drag(P){
+  const zones=[P.el.querySelector('.grab'),P.el.querySelector('.shh')];let y0=null,h0,moved,lastY,lastT,v=0;
+  const down=e=>{if(e.target.closest('button')||P.kind!=='all')return;y0=lastY=e.clientY;lastT=performance.now();h0=P.sh.offsetHeight;moved=false;v=0;P.el.classList.add('held');e.currentTarget.setPointerCapture(e.pointerId)};
+  const move=e=>{if(y0==null)return;const dy=e.clientY-y0;if(Math.abs(dy)>4&&!moved){moved=true;P.el.classList.add('drag')}if(!moved)return;const now=performance.now();v=.7*v+.3*((e.clientY-lastY)/Math.max(1,now-lastT));lastY=e.clientY;lastT=now;
+    let h=h0-dy;const hi=fullH(P),lo=halfH(P);if(h>hi)h=hi+(h-hi)*.2;if(h<lo)h=lo-(lo-h)*.6;P.sh.style.height=h+'px';setT(P,h)};
+  const up=()=>{if(y0==null)return;y0=null;P.el.classList.remove('held','drag');const h=P.sh.offsetHeight,lo=halfH(P),hi=fullH(P);
+    if(!moved)P.stop=P.stop==='full'?'half':'full';
+    else if(v>.5){if(P.stop==='half'||h<lo){close(P);return}P.stop='half'}
+    else if(v<-.5)P.stop='full';else if(h<lo*.7){close(P);return}else P.stop=(h-lo)>(hi-lo)/2?'full':'half';
+    const th=targetH(P);P.sh.style.height=th+'px';setT(P,th);if(P.stop==='half')document.activeElement?.blur()};
+  for(const z of zones){z.addEventListener('pointerdown',down);z.addEventListener('pointermove',move);z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up)}
+}
+/* measured contrast: reads the phone's own colours */
+const rgb=s=>{const m=s.match(/[\d.]+/g).map(Number);return m.slice(0,3)};
+const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
+const cr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const mix=(a,b,t)=>a.map((v,i)=>v*t+b[i]*(1-t));
+function measure(P){
+  const cs=getComputedStyle(P.el),v=n=>{const d=document.createElement('i');d.style.color=cs.getPropertyValue(n);P.el.appendChild(d);const c=rgb(getComputedStyle(d).color);d.remove();return c};
+  const bg=v('--bg'),tab=v('--tab'),mute=v('--mute'),ink=v('--ink'),paper=v('--paper'),op=P.after?1:.72;
+  const it=cr(mix(mute,bg,op),mix(tab,bg,op)),at=cr(ink,paper),sub=cr(mute,paper),rows=Math.floor((H-nbTop()-TABROW-8)/(P.after?44:52));
+  const menuH=(P.after?H-TABROW:nbTop())-8;
+  const f=(x,t)=>`<span class="${x<t?'bad':''}">${x.toFixed(1)}:1</span>`;
+  P.col.querySelector('.meas').innerHTML=`<b>Tabs</b> 14 px · inactive name ${f(it,4.5)}, active ${f(at,4.5)}<br><b>Menu</b> sheet ${menuH} px tall (${Math.round(menuH/H*100)}% of screen) · grey text 12-13 px ${f(sub,4.5)}<br><b>Page</b> fits about ${rows} rows of ${P.after?44:52} px`;
+}
+function all(){document.getElementById('pw').innerHTML='';phones=[];document.documentElement.style.setProperty('--w',W+'px');document.documentElement.style.setProperty('--h',H+'px');make(false);make(true)}
+const pick=(sel,b)=>document.querySelectorAll(sel).forEach(x=>x.classList.toggle('on',x===b));
+document.querySelectorAll('[data-sz]').forEach(b=>b.onclick=()=>{[W,H]=b.dataset.sz.split(',').map(Number);pick('[data-sz]',b);all()});
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>{home=b.dataset.home;pick('[data-home]',b);build(phones[1])});
+document.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>{mo=b.dataset.mo;pick('[data-mo]',b);build(phones[1])});
+document.getElementById('offset').onclick=e=>{offset=e.currentTarget.classList.toggle('on');phones[1].el.classList.toggle('offset',offset)};
+document.getElementById('dark').onclick=e=>{document.body.classList.toggle('dark');e.currentTarget.classList.toggle('on');phones.forEach(measure)};
+document.getElementById('gray').onclick=e=>{document.getElementById('pw').classList.toggle('gray');e.currentTarget.classList.toggle('on')};
+if(matchMedia('(prefers-color-scheme:dark)').matches){document.body.classList.add('dark');document.getElementById('dark').classList.add('on')}
+all();
+}
+</script>
+</body></html>

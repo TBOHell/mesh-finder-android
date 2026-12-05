@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>All nodes: two stops at real size</title>
+<style>
+/* Colours and radar size copied from web/index.html (Earth theme). Radar width = max(200, min(width - 12, 560, height - 286)). */
+:root{--bg:#f4f2ec;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#cfcabd;--accent:#d2691e;--north:#c0392b;--fresh:#2e8b57;--stale:#8a8880;--bezel:#ddd8ca;--radar:#eeebe2;--paper:#fffdf7;--tab:#e4dece;--edge:#d6cfbd}
+body.dark{--bg:#121311;--card:#1d1e1b;--ink:#ecebe6;--mute:#9a988f;--line:#3a3b35;--accent:#ff8c3a;--north:#ff5a4a;--fresh:#4cc38a;--stale:#77766f;--bezel:#2d2e2a;--radar:#171815;--paper:#22231f;--tab:#191a17;--edge:#2c2d28}
+*{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+input{-webkit-user-select:text;user-select:text}
+body{margin:0;padding:16px;background:#d9d6cc;color:var(--ink);font:15px/1.45 system-ui,-apple-system,Roboto,sans-serif}
+body.dark{background:#0a0a09}
+h1{font-size:18px;font-weight:500;margin:0 0 4px;color:#1d1d1b}body.dark h1,body.dark .lead,body.dark .cap{color:#ecebe6}
+.lead{margin:0 0 12px;font-size:14px;max-width:72ch;color:#3a3935}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.ctl button{font:inherit;font-size:14px;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ctl button.on{box-shadow:inset 0 -3px 0 var(--accent)}
+.ctl button:active{transform:scale(.96)}
+.pw{display:flex;gap:20px;overflow-x:auto;padding-bottom:10px;align-items:flex-start}
+.pw.gray .ph{filter:grayscale(1)}
+.col{flex:none}
+.cap{font-size:13px;margin:0 0 6px 4px;color:#3a3935;max-width:var(--w)}
+.cap b{display:block;font-weight:600}
+/* the phone */
+.ph{position:relative;width:var(--w);height:var(--h);background:var(--bg);border-radius:26px;overflow:hidden;box-shadow:0 0 0 8px #2b2b29,0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column}
+.big{flex:none;width:var(--cw);height:var(--cw);margin:6px auto 0;transform-origin:50% 40%;transition:transform .34s cubic-bezier(.3,1.25,.55,1),filter .34s}
+.drag .big,.drag .sheet,.drag .mini,.drag .scrim{transition:none!important}
+.fb{flex:none;min-height:84px;margin-top:8px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.fb .tl{display:flex;align-items:baseline;gap:10px}.fb .tl b{font-size:17px}.fb .tl span{font-size:28px;font-weight:700}
+.fb small{color:var(--mute);font-size:14px}
+.nb{flex:1 1 auto;display:flex;flex-direction:column;min-height:150px;margin:14px 2px 0}
+.tabrow{display:flex;align-items:flex-end;gap:8px;padding-left:8px}
+.msq{flex:none;width:42px;height:38px;margin:0 0 5px;border:1px solid var(--edge);border-radius:10px;background:var(--paper);color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer}
+.msq:active{transform:scale(.94)}
+.tabs{display:flex;padding-left:14px}
+.tab{position:relative;margin-left:-14px;padding:11px 20px 8px;font-size:14px;color:var(--mute);background:var(--tab);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 100%,0 100%);margin-top:6px}
+.tab.on{background:var(--paper);color:var(--ink);font-weight:600;margin-top:0;z-index:1}
+.tab.on::before{content:"";position:absolute;left:11px;right:11px;top:0;height:3px;background:var(--fresh)}
+.page{flex:1;background:var(--paper);border-radius:4px 14px 0 0;box-shadow:0 -1px 0 var(--edge),0 -4px 14px rgba(0,0,0,.06);padding:6px 12px;overflow:hidden}
+.plate{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;margin-top:6px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.plate small{color:var(--mute)}.plate:active{transform:scale(.98)}
+/* the sheet */
+.scrim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .34s;z-index:4}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:0;display:flex;flex-direction:column;background:var(--paper);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.2);z-index:5;overflow:hidden;transition:height .34s cubic-bezier(.3,1.25,.55,1)}
+.grab{flex:none;height:22px;display:grid;place-items:center;cursor:grab;touch-action:none}
+.grab i{width:36px;height:5px;border-radius:3px;background:var(--line);transition:width .15s,background .15s}
+.held .grab i{width:56px;background:var(--accent)}
+.shh{flex:none;display:flex;align-items:center;gap:10px;padding:0 14px 6px;touch-action:none;min-height:46px}
+.shh h3{margin:0;font-size:17px;font-weight:600}
+.shh .sub{font-size:13px;color:var(--mute);flex:1}
+.mini{flex:none;width:56px;height:56px;transform-origin:50% 50%;transition:transform .34s cubic-bezier(.3,1.25,.55,1),opacity .25s,width .34s;overflow:visible}
+.x{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}
+.x:active{transform:scale(.94)}
+.shb{flex:1;min-height:0;overflow-y:auto;padding:0 12px 12px;overscroll-behavior:contain}
+.srch{width:100%;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:4px}
+.srch:focus{outline:2px solid var(--accent);outline-offset:1px}
+.hint{font-size:13px;color:var(--mute);margin:4px 2px}
+.sec{font-size:12px;color:var(--mute);margin:8px 4px 2px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 8px;border-radius:12px;cursor:pointer;transition:transform .1s,background .15s}
+li:active{transform:scale(.98)}
+li.sel{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--ink)}
+li.old{opacity:.45}
+li i{flex:none;width:12px;height:12px;border-radius:50%}
+.nm{flex:1;min-width:0}.nm b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nm small{font-size:12px;color:var(--mute)}
+.d{font-size:13px;color:var(--mute);white-space:nowrap}
+/* radar marks */
+.dot{transition:opacity .3s}
+.ripple{transform-box:fill-box;transform-origin:center;animation:rip .9s ease-out forwards}
+@keyframes rip{from{transform:scale(.4);opacity:.9}to{transform:scale(3.2);opacity:0}}
+.pulse{transform-box:fill-box;transform-origin:center;animation:rip .7s ease-out}
+.meter{font-size:12px;color:#3a3935;margin:8px 4px 0}body.dark .meter{color:#9a988f}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<h1>All nodes: two stops plus the radar that rides along, at real phone size</h1>
+<p class="lead">Left is v61 as built. Right is the mix: the sheet opens at a stop just under the radar, so the radar stays the star and fills with everyone. Pull the sheet up (or tap search) and it slides over the big radar, which steps back and dims while a small one grows in the sheet's header: the focus moves to the list without losing what it changes. Drag slowly to watch the hand-over. Tap rows: the dot answers on whichever radar you can see. Type in search: the radar keeps only the matches.</p>
+<div class="ctl">
+  <button data-sz="360,640" class="on">360 x 640</button><button data-sz="390,844">390 x 844</button><button data-sz="412,915">412 x 915</button>
+  <button id="dark">Dark</button><button id="gray">Grayscale</button><button id="many">Many nodes</button>
+</div>
+<div class="pw" id="pw"></div>
+<p class="meter" id="meter"></p>
+<script>
+{
+const BASE=[
+ {id:1,name:'Rex',c:'#D85A30',brg:40,dist:180,age:20,grp:1},
+ {id:2,name:'Sam',c:'#378ADD',brg:185,dist:640,age:180,grp:1},
+ {id:3,name:'Jo',c:'#7F77DD',brg:270,dist:1300,age:1300,grp:1},
+ {id:4,name:'Camp base',c:'#639922',brg:120,dist:480,age:60,grp:1},
+ {id:6,name:'Ridge-04',c:'#BA7517',brg:80,dist:1400,age:120,grp:0},
+ {id:7,name:'Trail relay',c:'#5F5E5A',brg:200,dist:2400,age:300,grp:0},
+ {id:8,name:'Truck',c:'#1D9E75',brg:150,dist:300,age:40,grp:0},
+ {id:5,name:'Kim',c:'#D4537E',brg:320,dist:900,age:11000,grp:1}];
+let NODES=BASE.slice(),W=360,H=640,phones=[];
+const DOG=new Set([1]);
+const many=()=>{const o=BASE.slice();for(let i=0;i<40;i++)o.push({id:100+i,name:i%9==4?'A very long node name that keeps going '+i:'Node-'+(i+10),c:['#378ADD','#BA7517','#5F5E5A','#7F77DD','#D4537E'][i%5],brg:(i*47)%360,dist:150+i*61,age:i%6==0?7200:45*i,grp:0});return o};
+const fmtD=m=>m<300?Math.round(m*3.28084/10)*10+' ft':(m/1609.344).toFixed(m<1609?2:1)+' mi';
+const fmtA=s=>s<60?'just now':s<3600?Math.round(s/60)+' min ago':Math.round(s/3600)+' hr ago';
+const card=b=>['N','NE','E','SE','S','SW','W','NW'][Math.round(b/45)%8];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const cwOf=()=>Math.max(200,Math.min(W-12,560,H-286));
+const match=(P,n)=>{const q=P.q.trim().toLowerCase();return !q||n.name.toLowerCase().includes(q)||String(n.id).includes(q.replace(/^!/,''))};
+/* radar: s = size; full detail on the big one, simple on the mini */
+function radar(P,s,big){
+  const c=s/2,bw=big?s*.085:4,R=c-bw-(big?4:2),range=1609;
+  let h=`<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${c-bw/2-1}" fill="none" stroke="var(--bezel)" stroke-width="${bw}"/><circle cx="${c}" cy="${c}" r="${R}" fill="var(--radar)"/>`;
+  if(big){
+    for(let a=0;a<360;a+=10){const r1=c-2,r2=c-(a%30?bw*.35:bw*.6),t=(a-90)*Math.PI/180;if(a%90)h+=`<line x1="${c+Math.cos(t)*r1}" y1="${c+Math.sin(t)*r1}" x2="${c+Math.cos(t)*r2}" y2="${c+Math.sin(t)*r2}" stroke="var(--stale)" stroke-width="1"/>`}
+    [['N',0,'var(--north)'],['E',90,'var(--mute)'],['S',180,'var(--mute)'],['W',270,'var(--mute)']].forEach(([l,a,f])=>{const t=(a-90)*Math.PI/180,r=c-bw/2-1;h+=`<text x="${c+Math.cos(t)*r}" y="${c+Math.sin(t)*r+4}" text-anchor="middle" font-size="12" font-weight="700" fill="${f}">${l}</text>`});
+    h+=`<circle cx="${c}" cy="${c}" r="${R/2}" fill="none" stroke="var(--line)"/><text x="${c+4}" y="${c-R/2-3}" font-size="10" fill="var(--mute)">0.5 mi</text><text x="${c+4}" y="${c-R+12}" font-size="10" fill="var(--mute)">1 mi</text>`;
+  } else h+=`<circle cx="${c}" cy="${3}" r="2.5" fill="var(--north)"/>`;
+  const show=P.open?n=>match(P,n):n=>DOG.has(n.id);
+  for(const n of NODES){
+    const on=show(n),f=Math.min(n.dist/range,1),t=(n.brg-90)*Math.PI/180,x=c+Math.cos(t)*R*f,y=c+Math.sin(t)*R*f,r=big?6:2.8,old=n.age>=600;
+    const fresh=P.open&&!P.seenOpen&&!DOG.has(n.id);
+    h+=`<circle class="dot" data-n="${n.id}" cx="${x}" cy="${y}" r="${n.id===P.sel?r*1.35:r}" fill="${old?'none':n.c}" stroke="${n.c}" stroke-width="${old?2:0}" opacity="${on?(n.age>=3600?.4:1):0}"/>`;
+    if(on&&fresh&&big)h+=`<circle class="ripple" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${n.c}" stroke-width="2"/>`;
+    if(on&&n.id===P.sel){h+=`<circle class="${P.ping?'pulse':''}" cx="${x}" cy="${y}" r="${r*2.2}" fill="none" stroke="var(--ink)" stroke-width="${big?1.6:1}"/>`;
+      if(big){const bt=(n.brg-90)*Math.PI/180,br=c-bw/2-1;h+=`<circle cx="${c+Math.cos(bt)*br}" cy="${c+Math.sin(bt)*br}" r="${bw*.36}" fill="${n.c}" stroke="var(--paper)" stroke-width="2"/>`}}
+  }
+  return h+`<path d="M${c} ${c-(big?9:4)} l${big?6:3} ${big?14:7} l-${big?6:3} -${big?4:2} l-${big?6:3} ${big?4:2}z" fill="var(--ink)"/></svg>`;
+}
+function rows(P){
+  const ns=NODES.filter(n=>match(P,n)),ord=a=>a.filter(n=>n.age<3600).sort((x,y)=>x.dist-y.dist).concat(a.filter(n=>n.age>=3600).sort((x,y)=>x.dist-y.dist));
+  let h='';for(const [g,lab] of [[1,'In your groups'],[0,'Not in a group']]){const p=ord(ns.filter(n=>n.grp===g));if(!p.length)continue;
+    h+=`<div class="sec">${lab}</div><ul>`+p.map(n=>`<li data-id="${n.id}" class="${n.id===P.sel?'sel':''} ${n.age>=3600?'old':''}"><i style="background:${n.c}"></i><span class="nm"><b>${esc(n.name)}</b><small>${fmtA(n.age)}</small></span><span class="d">${fmtD(n.dist)} ${card(n.brg)}</span></li>`).join('')+'</ul>'}
+  return h||`<p class="hint">No nodes match "${esc(P.q.trim())}".</p>`;
+}
+function make(mode){
+  const col=document.createElement('div');col.className='col';
+  col.innerHTML=mode==='old'?`<p class="cap"><b>Before: v61</b>Tall sheet, hint line. The radar is covered.</p><div class="ph"></div>`:`<p class="cap"><b>After: two stops, radar rides along</b>Half stop under the radar; pull up and the radar hands over to the header.</p><div class="ph"></div>`;
+  document.getElementById('pw').appendChild(col);
+  const P={mode,el:col.querySelector('.ph'),open:false,stop:'half',sel:1,q:'',seenOpen:false,ping:false};phones.push(P);build(P);return P;
+}
+const halfH=()=>H-(6+cwOf()+8), fullH=()=>H-12;
+function targetH(P){return !P.open?0:P.mode==='old'||P.stop==='full'?fullH():halfH()}
+function build(P){
+  const cw=cwOf();P.el.style.setProperty('--cw',cw+'px');
+  P.el.innerHTML=`<div class="big"></div>
+  <div class="fb"><div class="tl"><b>Rex</b><span>${fmtD(180)}</span></div><small>NE · heard just now</small></div>
+  <div class="nb"><div class="tabrow"><button class="msq" data-open aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div class="tabs"><span class="tab on">Dog</span><span class="tab">Camp</span><span class="tab">+</span></div></div>
+  <div class="page"><button class="plate" data-open>All nodes <small>${NODES.length} heard</small></button></div></div>
+  <div class="scrim" data-close></div>
+  <div class="sheet"><div class="grab"><i></i></div><div class="shh"><span class="mini"></span><h3>All nodes</h3><span class="sub">${NODES.length} heard</span><button class="x" data-close aria-label="Close">✕</button></div><div class="shb"></div></div>`;
+  Object.assign(P,{big:P.el.querySelector('.big'),sh:P.el.querySelector('.sheet'),scrim:P.el.querySelector('.scrim'),mini:P.el.querySelector('.mini'),body:P.el.querySelector('.shb')});
+  P.el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{P.open=true;P.stop='half';P.seenOpen=false;draw(P);P.seenOpen=true});
+  P.el.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{P.open=false;P.q='';draw(P)});
+  if(P.mode==='new')drag(P);
+  draw(P);
+}
+function paintRadars(P){P.big.innerHTML=radar(P,cwOf(),true);P.mini.innerHTML=P.mode==='new'?radar(P,56,false):''}
+/* t: 0 at the half stop, 1 at the full stop. Drives the hand-over. */
+function setT(P,h){
+  if(P.mode==='old'){P.mini.style.width='0';P.scrim.style.opacity=P.open?.28:0;return}
+  const t=Math.max(0,Math.min(1,(h-halfH())/(fullH()-halfH())));
+  const k=P.open?t:0;
+  P.big.style.transform=`scale(${1-.06*k})`;P.big.style.filter=`brightness(${1-.25*k})`;
+  P.scrim.style.opacity=(.22*k).toFixed(3);P.scrim.style.pointerEvents=P.open&&t>.5?'auto':'none';
+  P.mini.style.opacity=k;P.mini.style.transform=`scale(${.4+.6*k})`;P.mini.style.width=(56*k)+'px';
+}
+function draw(P){
+  paintRadars(P);const h=targetH(P);P.sh.style.height=h+'px';setT(P,h);
+  if(!P.open){P.body.innerHTML='';return}
+  P.body.innerHTML=`<input class="srch" type="search" placeholder="Search name or ID" value="${esc(P.q)}">${P.mode==='old'?'<p class="hint">Tap to follow. The radar shows everyone while this is open.</p>':''}<div class="lst">${rows(P)}</div>`;
+  const inp=P.body.querySelector('input');
+  inp.oninput=()=>{P.q=inp.value;P.body.querySelector('.lst').innerHTML=rows(P);bindRows(P);paintRadars(P)};
+  inp.onfocus=()=>{if(P.mode==='new'&&P.stop!=='full'){P.stop='full';const h=targetH(P);P.sh.style.height=h+'px';setT(P,h)}};
+  bindRows(P);
+}
+function bindRows(P){P.body.querySelectorAll('li[data-id]').forEach(li=>li.onclick=()=>{P.sel=+li.dataset.id;P.body.querySelectorAll('li').forEach(x=>x.classList.toggle('sel',x===li));P.ping=true;paintRadars(P);P.ping=false})}
+function drag(P){
+  const zones=[P.el.querySelector('.grab'),P.el.querySelector('.shh')];let y0=null,h0,t0,moved,lastY,lastT,v=0;
+  const down=e=>{if(e.target.closest('button'))return;y0=lastY=e.clientY;t0=lastT=performance.now();h0=P.sh.offsetHeight;moved=false;v=0;P.el.classList.add('held');e.currentTarget.setPointerCapture(e.pointerId)};
+  const move=e=>{if(y0==null)return;const dy=e.clientY-y0;if(Math.abs(dy)>4&&!moved){moved=true;P.el.classList.add('drag')}if(!moved)return;
+    const now=performance.now();v=.7*v+.3*((e.clientY-lastY)/Math.max(1,now-lastT));lastY=e.clientY;lastT=now;
+    let h=h0-dy;const hi=fullH(),lo=halfH();if(h>hi)h=hi+(h-hi)*.2;if(h<lo)h=lo-(lo-h)*.6;P.sh.style.height=h+'px';setT(P,h)};
+  const up=()=>{if(y0==null)return;y0=null;P.el.classList.remove('held','drag');const h=P.sh.offsetHeight;
+    if(!moved)P.stop=P.stop==='full'?'half':'full';
+    else if(v>.5){if(P.stop==='half'||h<halfH()){P.open=false;P.q='';draw(P);return}P.stop='half'}
+    else if(v<-.5)P.stop='full';
+    else if(h<halfH()*.7){P.open=false;P.q='';draw(P);return}
+    else P.stop=(h-halfH())>(fullH()-halfH())/2?'full':'half';
+    const th=targetH(P);P.sh.style.height=th+'px';setT(P,th);if(P.stop==='half')document.activeElement?.blur()};
+  for(const z of zones){z.addEventListener('pointerdown',down);z.addEventListener('pointermove',move);z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up)}
+}
+function all(){const pw=document.getElementById('pw');pw.innerHTML='';phones=[];document.documentElement.style.setProperty('--w',W+'px');document.documentElement.style.setProperty('--h',H+'px');make('old');make('new');
+  const cw=cwOf();document.getElementById('meter').textContent=`At ${W} x ${H}: radar ${cw} px wide (${Math.round(cw/H*100)}% of the height). Half stop shows ${halfH()} px of sheet; full stop ${fullH()} px.`}
+document.querySelectorAll('[data-sz]').forEach(b=>b.onclick=()=>{[W,H]=b.dataset.sz.split(',').map(Number);document.querySelectorAll('[data-sz]').forEach(x=>x.classList.toggle('on',x===b));all()});
+document.getElementById('dark').onclick=e=>{document.body.classList.toggle('dark');e.currentTarget.classList.toggle('on')};
+document.getElementById('gray').onclick=e=>{document.getElementById('pw').classList.toggle('gray');e.currentTarget.classList.toggle('on')};
+document.getElementById('many').onclick=e=>{NODES=e.currentTarget.classList.toggle('on')?many():BASE.slice();phones.forEach(build)};
+if(matchMedia('(prefers-color-scheme:dark)').matches){document.body.classList.add('dark');document.getElementById('dark').classList.add('on')}
+all();
+}
+</script>
+</body></html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototype: All nodes sheet vs the radar</title>
+<style>
+:root{--surface-1:#f4f3ef;--surface-2:#fff;--s2:255,255,255;--bg-neutral:#ecebe6;--border:rgba(0,0,0,.1);--border-strong:rgba(0,0,0,.2);--text-primary:#22221f;--text-secondary:#6b6a64;--accent:#1D9E75;--radius:8px}
+body.dark{--surface-1:#1c1c1a;--surface-2:#262624;--s2:38,38,36;--bg-neutral:#30302d;--border:rgba(255,255,255,.1);--border-strong:rgba(255,255,255,.2);--text-primary:#eceae4;--text-secondary:#a3a198}
+*{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+input{-webkit-user-select:text;user-select:text}
+body{margin:0;padding:16px;background:var(--surface-1);color:var(--text-primary);font:15px/1.5 system-ui,sans-serif;transition:background .3s}
+button{font:inherit;color:inherit;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:var(--radius);min-height:40px;padding:0 12px;cursor:pointer;transition:transform .1s}
+button:active{transform:scale(.96)}
+input{font:inherit;color:inherit;background:var(--bg-neutral);border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:7px 10px;box-sizing:border-box;width:100%}
+h1{font-size:18px;margin:0 0 4px;font-weight:500}
+.lead{margin:0 0 12px;color:var(--text-secondary);font-size:14px;max-width:70ch}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.ctl button.on{box-shadow:inset 0 -3px 0 var(--accent)}
+.pw{display:flex;gap:16px;overflow-x:auto;padding-bottom:10px;align-items:flex-start}
+.col{flex:none;width:var(--pw)}
+.cap{font-size:13px;color:var(--text-secondary);margin:0 0 6px 4px;min-height:58px}
+.cap b{font-weight:500;color:var(--text-primary);display:block}
+.ph{position:relative;width:var(--pw);height:var(--phh);border:0.5px solid var(--border-strong);border-radius:22px;background:var(--surface-1);overflow:hidden;display:flex;flex-direction:column}
+.rad{display:flex;flex-direction:column;align-items:center;padding:10px 0 2px;flex:none;height:196px;box-sizing:border-box}
+.rad small{font-size:12px;color:var(--text-secondary);min-height:16px}
+.dot{transition:opacity .35s,r .25s}
+.tabs{display:flex;align-items:flex-end;gap:4px;padding:6px 10px 0;flex:none}
+.msq{flex:none;width:44px;height:38px;min-height:38px;padding:0;border-radius:10px;display:grid;place-items:center;margin-bottom:4px;font-size:13px}
+.tab{flex:none;height:34px;min-height:34px;padding:0 14px;border-radius:10px 10px 0 0;border:0.5px solid var(--border);border-bottom:0;background:var(--bg-neutral);font-size:13px;color:var(--text-secondary);transform:translateY(4px)}
+.tab.on{background:var(--surface-2);color:var(--text-primary);transform:none;box-shadow:inset 0 3px 0 var(--accent)}
+.page{flex:1;min-height:0;background:var(--surface-2);border-top:0.5px solid var(--border);padding:8px 12px}
+.note{font-size:13px;color:var(--text-secondary);margin:6px 2px}
+.plate{width:100%;text-align:left;margin-top:6px}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .25s;z-index:4}
+.scrim.on{opacity:1;pointer-events:auto}
+.scrim.light.on{opacity:.25}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:0;display:flex;flex-direction:column;background:var(--surface-2);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);z-index:5;transition:height .34s cubic-bezier(.3,1.25,.55,1);overflow:hidden}
+.sheet.drag{transition:none}
+.sheet.glass{background:linear-gradient(to bottom,rgba(var(--s2),.38) 0,rgba(var(--s2),.38) 150px,rgba(var(--s2),1) 205px)}
+.grab{flex:none;height:22px;display:grid;place-items:center;cursor:grab;touch-action:none}
+.grab i{display:block;width:36px;height:5px;border-radius:3px;background:var(--border-strong);transition:width .15s,background .15s}
+.grab.held i{width:52px;background:var(--accent)}
+.shh{flex:none;display:flex;align-items:center;gap:10px;padding:0 14px 6px;touch-action:none}
+.shh h3{flex:1;margin:0;font-size:16px;font-weight:500}
+.shh button{height:32px;min-height:32px;font-size:13px}
+.shb{flex:1;min-height:0;overflow-y:auto;padding:0 12px 12px}
+.hint{font-size:12px;color:var(--text-secondary);margin:6px 2px}
+ul.r{list-style:none;margin:0;padding:0}
+ul.r li{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:10px;cursor:pointer;transition:transform .1s,background .15s}
+ul.r li:active{transform:scale(.98)}
+ul.r li.sel{background:var(--bg-neutral);box-shadow:inset 0 0 0 1.5px var(--text-primary)}
+ul.r li.old{opacity:.45}
+ul.r i{flex:none;width:12px;height:12px;border-radius:50%}
+.nm{flex:1;min-width:0}
+.nm b{display:block;font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm small{font-size:12px;color:var(--text-secondary)}
+.d{font-size:12px;color:var(--text-secondary);white-space:nowrap}
+.sec{font-size:12px;color:var(--text-secondary);margin:8px 4px 2px}
+.ratio{font-size:12px;color:var(--text-secondary);margin:6px 4px 0}
+@media (prefers-reduced-motion:reduce){.sheet,.scrim,.dot,.grab i{transition:none}}
+</style></head><body>
+<h1>All nodes sheet vs the radar - five options</h1>
+<p class="lead">Group tab "Dog" is open, so the radar shows only Rex. Open All nodes (the square button) and the radar is meant to show everyone. Tap rows to follow a node and watch whether you can see it on the radar. Option 3: drag the handle between its two stops; tapping search pulls it to the top.</p>
+<div class="ctl">
+  <button data-sz="360,640" class="on">360 x 640</button><button data-sz="390,844">390 x 844</button><button data-sz="412,915">412 x 915</button>
+  <button id="dark">Dark</button><button id="many">Many nodes</button><button id="openall">Open all five</button>
+</div>
+<div class="pw" id="pw"></div>
+<script>
+const BASE=[
+ {id:1,name:'Rex',c:'#D85A30',brg:40,dist:180,age:20,g:'In your groups'},
+ {id:2,name:'Sam',c:'#378ADD',brg:185,dist:640,age:180,g:'In your groups'},
+ {id:3,name:'Jo',c:'#7F77DD',brg:270,dist:1300,age:1300,g:'In your groups'},
+ {id:4,name:'Camp base',c:'#639922',brg:120,dist:480,age:60,g:'In your groups'},
+ {id:6,name:'Ridge-04',c:'#BA7517',brg:80,dist:1400,age:120,g:'Not in a group'},
+ {id:7,name:'Trail relay',c:'#5F5E5A',brg:200,dist:4000,age:300,g:'Not in a group'},
+ {id:8,name:'Truck',c:'#1D9E75',brg:150,dist:300,age:40,g:'Not in a group'},
+ {id:5,name:'Kim',c:'#D4537E',brg:320,dist:900,age:11000,g:'In your groups'}];
+let NODES=BASE.slice();
+function manyNodes(){const out=BASE.slice();for(let i=0;i<40;i++)out.push({id:100+i,name:(i%7==3?'Very long node name that keeps going '+i:'Node-'+(i+10)),c:['#378ADD','#BA7517','#5F5E5A','#7F77DD'][i%4],brg:(i*47)%360,dist:200+i*137,age:i%5==0?7200:60*i,g:'Not in a group'});return out}
+const OPTS=[
+ {k:'today',t:'1. Today (v61)',s:'Tall sheet, hint line kept. The radar is hidden, so the line describes something you cannot see.'},
+ {k:'drop',t:'2. Drop the line',s:'Same tall sheet, the line removed. Simplest; the radar still changes behind it, unseen.'},
+ {k:'detent',t:'3. Two stops',s:'Opens at a half stop below the radar; drag up for the full list. Search pulls it up.'},
+ {k:'loupe',t:'4. Radar rides along',s:'Tall sheet; a small radar in the sheet header shows everyone and your pick.'},
+ {k:'glass',t:'5. See-through top',s:'Tall sheet; its top is clear glass over the radar. Watch the row contrast.'}];
+let W=360,H=640,phones=[];
+const fmtD=m=>m<300?Math.round(m*3.28084/10)*10+' ft':(m/1609.344).toFixed(m<1609?2:1)+' mi';
+const fmtA=s=>s<60?'just now':s<3600?Math.round(s/60)+' min ago':Math.round(s/3600)+' hr ago';
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function radarSvg(size,set,sel,label){
+  const c=size/2,R=c*0.82,range=1609;
+  let s=`<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${c-4}" fill="none" stroke="var(--border-strong)" stroke-width="${size>100?9:4}" opacity=".5"/><circle cx="${c}" cy="${c}" r="${R}" fill="var(--bg-neutral)"/><circle cx="${c}" cy="${c}" r="${R/2}" fill="none" stroke="var(--border)"/>`;
+  if(size>100)s+=`<text x="${c}" y="12" text-anchor="middle" font-size="10" fill="var(--text-secondary)">N</text>`;
+  for(const n of NODES){
+    const on=set.has(n.id),f=Math.min(n.dist/range,1),a=(n.brg-90)*Math.PI/180,x=c+Math.cos(a)*R*f,y=c+Math.sin(a)*R*f,r=size>100?5:3;
+    const old=n.age>=600;
+    s+=`<circle class="dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${n.id===sel?r+2:r}" fill="${n.c}" opacity="${on?(old?.4:1):0}"/>`;
+    if(n.id===sel&&on)s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r+6}" fill="none" stroke="var(--text-primary)" stroke-width="1.5"/>`;
+  }
+  s+=`<circle cx="${c}" cy="${c}" r="${size>100?4:2.5}" fill="var(--text-primary)"/></svg>`;
+  return s+(label?`<small>${label}</small>`:'');
+}
+function make(opt){
+  const col=document.createElement('div');col.className='col';
+  col.innerHTML=`<p class="cap"><b>${opt.t}</b>${opt.s}</p><div class="ph"></div>`;
+  const P={opt,el:col.querySelector('.ph'),open:false,stop:'half',sel:1,q:''};
+  phones.push(P);document.getElementById('pw').appendChild(col);build(P);return P;
+}
+const fullH=()=>H-40, halfH=()=>H-196-8;
+function sheetH(P){if(!P.open)return 0;if(P.opt.k==='detent')return P.stop==='full'?fullH():halfH();return fullH()}
+function build(P){
+  const k=P.opt.k;
+  P.el.innerHTML=`<div class="rad"></div><div class="tabs"><button class="msq" data-open aria-label="Menu">Menu</button><button class="tab on">Dog</button><button class="tab">Camp</button><button class="tab">+</button></div>
+  <div class="page"><p class="note">Rex - 590 ft NE, just now</p><button class="plate" data-open>All nodes - ${NODES.length} heard</button></div>
+  <div class="scrim${k==='detent'||k==='glass'?' light':''}" data-close></div>
+  <div class="sheet${k==='glass'?' glass':''}"><div class="grab"><i></i></div><div class="shh"><h3>All nodes</h3><span class="mini"></span><button data-close>Close</button></div><div class="shb"></div></div>`;
+  P.rad=P.el.querySelector('.rad');P.sh=P.el.querySelector('.sheet');P.scrim=P.el.querySelector('.scrim');P.body=P.el.querySelector('.shb');P.mini=P.el.querySelector('.mini');
+  P.el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{P.open=true;P.stop='half';draw(P)});
+  P.el.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{P.open=false;P.q='';draw(P)});
+  drag(P);draw(P);
+}
+function list(P){
+  const q=P.q.trim().toLowerCase();let ns=NODES.filter(n=>!q||n.name.toLowerCase().includes(q));
+  const fresh=a=>a.filter(n=>n.age<3600).sort((x,y)=>x.dist-y.dist).concat(a.filter(n=>n.age>=3600).sort((x,y)=>x.dist-y.dist));
+  let h='';for(const g of ['In your groups','Not in a group']){const part=fresh(ns.filter(n=>n.g===g));if(!part.length)continue;h+=`<div class="sec">${g}</div><ul class="r">`+part.map(n=>`<li data-id="${n.id}" class="${n.id===P.sel?'sel':''} ${n.age>=3600?'old':''}"><i style="background:${n.c}"></i><span class="nm"><b>${esc(n.name)}</b><small>${fmtA(n.age)}</small></span><span class="d">${fmtD(n.dist)}</span></li>`).join('')+'</ul>'}
+  return h||`<p class="note">No nodes match "${esc(P.q.trim())}".</p>`;
+}
+function draw(P){
+  const k=P.opt.k,all=new Set(NODES.map(n=>n.id)),set=P.open?all:new Set([1]);
+  P.rad.innerHTML=radarSvg(170,set,P.sel,P.open?'Radar shows: everyone':'Radar shows: Dog');
+  P.sh.style.height=sheetH(P)+'px';P.scrim.classList.toggle('on',P.open);
+  P.mini.innerHTML=k==='loupe'&&P.open?radarSvg(56,all,P.sel,''):'';
+  if(!P.open)return;
+  const hint=k==='today'?'<p class="hint">Tap to follow. The radar shows everyone while this is open.</p>':k==='drop'?'':'<p class="hint">Tap to follow.</p>';
+  const focus=document.activeElement&&P.body.contains(document.activeElement);
+  P.body.innerHTML=`<input type="search" placeholder="Search name or ID" value="${esc(P.q)}">${hint}<div class="lst">${list(P)}</div>${k==='glass'?'<p class="ratio" data-ratio></p>':''}`;
+  const inp=P.body.querySelector('input');
+  inp.oninput=()=>{P.q=inp.value;P.body.querySelector('.lst').innerHTML=list(P);rows(P)};
+  inp.onfocus=()=>{if(k==='detent'&&P.stop!=='full'){P.stop='full';P.sh.style.height=sheetH(P)+'px'}};
+  if(focus){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length)}
+  rows(P);if(k==='glass')ratio(P);
+}
+function rows(P){P.body.querySelectorAll('li[data-id]').forEach(li=>li.onclick=()=>{P.sel=+li.dataset.id;P.body.querySelectorAll('li').forEach(x=>x.classList.toggle('sel',x===li));P.rad.innerHTML=radarSvg(170,new Set(NODES.map(n=>n.id)),P.sel,'Radar shows: everyone');if(P.opt.k==='loupe')P.mini.innerHTML=radarSvg(56,new Set(NODES.map(n=>n.id)),P.sel,'')})}
+/* contrast of row text over the see-through part, worst case: text over the radar's background disc */
+function lum(r,g,b){const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(r)+.7152*f(g)+.0722*f(b)}
+function ratio(P){const dark=document.body.classList.contains('dark');const s=dark?[38,38,36]:[255,255,255],bg=dark?[48,48,45]:[236,235,230],dot=[216,90,48],tx=dark?[236,234,228]:[34,34,31],sx=dark?[163,161,152]:[107,106,100];
+  const mix=(a,b,t)=>a.map((v,i)=>v*t+b[i]*(1-t));const cr=(a,b)=>{const x=lum(...a),y=lum(...b);return ((Math.max(x,y)+.05)/(Math.min(x,y)+.05)).toFixed(1)};
+  const over=mix(s,bg,.38),overDot=mix(s,dot,.38);
+  P.body.querySelector('[data-ratio]').textContent=`Glass part: name ${cr(tx,over)}:1, age ${cr(sx,over)}:1, age over a dot ${cr(sx,overDot)}:1 (solid part: age ${cr(sx,s)}:1).`}
+function drag(P){
+  if(P.opt.k!=='detent')return;
+  const grab=P.el.querySelector('.grab'),hdr=P.el.querySelector('.shh');let y0,h0,t0,moved;
+  const down=e=>{if(e.target.closest('button'))return;y0=e.clientY;h0=P.sh.offsetHeight;t0=performance.now();moved=false;grab.classList.add('held');P.sh.classList.add('drag');e.currentTarget.setPointerCapture(e.pointerId)};
+  const move=e=>{if(y0==null)return;const dy=e.clientY-y0;if(Math.abs(dy)>3)moved=true;let h=h0-dy;const lo=60,hi=fullH();if(h>hi)h=hi+(h-hi)*.25;if(h<lo)h=lo;P.sh.style.height=h+'px'};
+  const up=e=>{if(y0==null)return;const dy=e.clientY-y0,v=dy/Math.max(1,performance.now()-t0);grab.classList.remove('held');P.sh.classList.remove('drag');const h=P.sh.offsetHeight;
+    if(!moved){P.stop=P.stop==='full'?'half':'full'}
+    else if(v>.6||h<halfH()*.6){if(P.stop==='full'&&h>halfH()*.6&&v<1.2)P.stop='half';else{P.open=false;P.q='';draw(P);y0=null;return}}
+    else if(v<-.6)P.stop='full';
+    else P.stop=Math.abs(h-fullH())<Math.abs(h-halfH())?'full':'half';
+    P.sh.style.height=sheetH(P)+'px';y0=null};
+  for(const el of [grab,hdr]){el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
+}
+function all(){document.getElementById('pw').innerHTML='';phones=[];document.documentElement.style.setProperty('--pw',W+'px');document.documentElement.style.setProperty('--phh',H+'px');OPTS.forEach(make)}
+document.querySelectorAll('[data-sz]').forEach(b=>b.onclick=()=>{[W,H]=b.dataset.sz.split(',').map(Number);document.querySelectorAll('[data-sz]').forEach(x=>x.classList.toggle('on',x===b));all()});
+document.getElementById('dark').onclick=e=>{document.body.classList.toggle('dark');e.target.classList.toggle('on');phones.forEach(draw)};
+document.getElementById('many').onclick=e=>{const on=e.target.classList.toggle('on');NODES=on?manyNodes():BASE.slice();phones.forEach(build)};
+document.getElementById('openall').onclick=()=>phones.forEach(P=>{P.open=true;P.stop='half';draw(P)});
+if(matchMedia('(prefers-color-scheme:dark)').matches){document.body.classList.add('dark');document.getElementById('dark').classList.add('on')}
+all();
+</script>
+</body></html>

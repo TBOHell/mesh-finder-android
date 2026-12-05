@@ -172,11 +172,20 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .sheetscrim.on{opacity:.72;pointer-events:auto}
 .sheetclip{position:fixed;z-index:30;overflow:hidden;pointer-events:none}
 .sheetclip[hidden]{display:none}
-.sheet{position:absolute;left:0;right:0;bottom:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;background:var(--paper);border-radius:6px 6px 0 0;box-shadow:0 -2px 0 var(--edge),0 -10px 30px rgba(0,0,0,.18);padding:0 16px 22px}
-.sheetclip.docked .sheet{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:100%;display:flex;flex-direction:column;pointer-events:auto;background:var(--paper);border-radius:6px 6px 0 0;box-shadow:0 -2px 0 var(--edge),0 -10px 30px rgba(0,0,0,.18)}
+.sheet::before{content:"";flex:none;height:4px;border-radius:6px 6px 0 0;background:var(--sheetc,var(--accent))}
+/* the paper (.sheet) and its words (.sheet-sc, the scroller) are separate, so the words can fade above the tabs while the paper runs on behind them */
+.sheet-sc{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 22px}
+.sheetclip.docked .sheet-sc{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+/* M4 0c step 3: the notebook sinks to the bottom edge and the sheet comes out from behind its tab row, a page of the stack peeking out each side */
+main>.nb{transition:transform .26s cubic-bezier(.2,.8,.2,1)}
 .nb.lifted{position:relative;z-index:31}
-.nb.lifted .page{opacity:.5;transition:opacity .25s}
-.sheet::before{content:"";position:sticky;top:0;display:block;height:4px;margin:0 -16px;background:var(--sheetc,var(--accent));z-index:1}
+.nb.sunk{transform:translateY(var(--sink,0px))}
+.nb .pin{transition:opacity .2s}.nb.sunk .pin{opacity:0}   /* the sunk page shows only paper under the gesture bar */
+.nb.lifted .tabrow{filter:drop-shadow(0 -3px 5px rgba(0,0,0,.22))}
+.sheetclip.behind .sheet{left:13px;right:13px;box-shadow:0 -2px 0 var(--edge),0 -10px 30px rgba(0,0,0,.18),-8px 6px 0 0 var(--cover),-8px 6px 0 1px var(--edge),8px 12px 0 0 var(--cover),8px 12px 0 1px var(--edge)}
+.sheetclip.behind .sheet-sc{padding-bottom:60px;-webkit-mask-image:linear-gradient(#000 calc(100% - 64px),transparent calc(100% - 44px));mask-image:linear-gradient(#000 calc(100% - 64px),transparent calc(100% - 44px))}
+@media (prefers-reduced-motion:reduce){main>.nb,.nb .pin{transition:none}}
 .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 6px;touch-action:none}
 .sh-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .sh-head h3{flex:1;margin:0;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -486,8 +495,8 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 <div id="sheetScrim" class="sheetscrim"></div>
 <div id="sheetClip" class="sheetclip" hidden>
   <section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-    <div class="grab" aria-hidden="true"></div>
-    <div id="sheetIn" class="sheet-in"></div>
+    <div id="sheetSc" class="sheet-sc"><div class="grab" aria-hidden="true"></div>
+    <div id="sheetIn" class="sheet-in"></div></div>
   </section>
 </div>
 
@@ -3091,7 +3100,7 @@ function render() {
   if (menu.open) refreshRadio();
 }
 /* ---------- Sheets: a page pulled out of the notebook from the row or tab it belongs to ---------- */
-const sheet = { clip: $('sheetClip'), el: $('sheet'), inner: $('sheetIn'), scrim: $('sheetScrim'), kind: null, num: null, gid: null, origin: null, anim: null, drag: null, armed: null, lastFocus: null };
+const sheet = { clip: $('sheetClip'), el: $('sheet'), sc: $('sheetSc'), sink: 0, inner: $('sheetIn'), scrim: $('sheetScrim'), kind: null, num: null, gid: null, origin: null, anim: null, drag: null, armed: null, lastFocus: null };
 const SHEET_MS = 260;
 function el(tag, props, ...kids) {
   const e = document.createElement(tag);
@@ -3102,18 +3111,24 @@ function el(tag, props, ...kids) {
 /* the phone's status bar height (0 in a browser tab): in the app the page runs under it, edge to edge */
 function safeTop() {
   const d = safeTop.el || (safeTop.el = Object.assign(document.createElement('div'), { ariaHidden: 'true' }));
-  if (!d.isConnected) { d.style.cssText = 'position:fixed;top:0;left:0;width:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px)'; document.body.append(d); }
+  if (!d.isConnected) { d.style.cssText = 'position:fixed;top:0;left:0;width:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'; document.body.append(d); }
   return parseFloat(getComputedStyle(d).paddingTop) || 0;
 }
+/* the gesture bar's height at the bottom (0 in a browser tab) */
+function safeBottom() { safeTop(); return parseFloat(getComputedStyle(safeTop.el).paddingBottom) || 0; }
 function placeSheet() {
-  const r = $('nbBox').getBoundingClientRect(), t = $('tabs').getBoundingClientRect();
+  const nb = $('nbBox'), r = nb.getBoundingClientRect(), t = nb.querySelector('.tabrow').getBoundingClientRect();
+  const tf = getComputedStyle(nb).transform, rowTop = t.top - (tf && tf !== 'none' ? new DOMMatrix(tf).m42 : 0);   /* where the tab row sits when the notebook is up, even mid-slide */
   const left = Math.max(6, r.left - 4), width = Math.min(window.innerWidth - 12, r.width + 8);
-  const top = 8 + safeTop(), behindTabs = t.top > 220 && t.top < window.innerHeight - 30;
-  /* the sheet lives in a box that ends at the top of the tab row, so it seems to come out from behind the tabs */
-  const bottom = behindTabs ? window.innerHeight - t.top - 4 : 0;
+  const top = 8 + safeTop(), sb = safeBottom(), behindTabs = rowTop > 220 && rowTop < window.innerHeight - 30;
+  /* M4 0c step 3: the notebook sinks until only its tab row shows above the gesture bar; the sheet's box runs down behind
+     the whole tab row to the top of the pages, so the sheet seems to come out from behind the tabs */
+  sheet.sink = behindTabs ? Math.max(0, Math.round(window.innerHeight - sb - t.height - rowTop)) : 0;
+  nb.style.setProperty('--sink', sheet.sink + 'px');
+  const bottom = behindTabs ? sb : 0;
   Object.assign(sheet.clip.style, { left: left + 'px', width: width + 'px', top: top + 'px', bottom: bottom + 'px' });
-  sheet.clip.classList.toggle('docked', !behindTabs);
-  $('nbBox').classList.toggle('lifted', behindTabs);
+  sheet.clip.classList.toggle('docked', !behindTabs); sheet.clip.classList.toggle('behind', behindTabs);
+  nb.classList.toggle('lifted', behindTabs); nb.classList.toggle('sunk', behindTabs);
 }
 function openSheet(kind, opts, originEl) {
   if (sheet.closing) stop(sheet.el, true);   /* a sheet still sliding away is put away at once */
@@ -3122,7 +3137,7 @@ function openSheet(kind, opts, originEl) {
   sheet.lastFocus = document.activeElement;
   buildSheet(opts);
   placeSheet();
-  sheet.clip.hidden = false; sheet.el.scrollTop = 0; layerPush('sheet', () => closeSheet());
+  sheet.clip.hidden = false; sheet.sc.scrollTop = 0; layerPush('sheet', () => closeSheet());
   if (kind === 'all') changed('active');   /* the radar shows everyone */
   sheet.scrim.classList.add('on'); document.body.style.overflow = 'hidden';
   play(sheet.el, [
@@ -3138,6 +3153,7 @@ function closeSheet(instant) {
   if (sheet.kind === 'all' || sheet.kind === 'group') { markSeen(); changed('active'); }   /* M4 0b: closing marks everyone in it as seen; the radar goes back to the group */
   rsCloseBubble(false); rs.pinActive = false; rsFreeze(false);
   const done = () => { sheet.closing = false; sheet.clip.hidden = true; sheet.el.style.transform = ''; sheet.kind = null; stashMenu(); sheet.inner.textContent = ''; $('nbBox').classList.remove('lifted'); };
+  $('nbBox').classList.remove('sunk');   /* the notebook rises as the sheet goes back */
   sheet.scrim.classList.remove('on'); document.body.style.overflow = '';
   const back = sheet.lastFocus; sheet.lastFocus = null;
   if (instant) { stop(sheet.el, false); done(); }

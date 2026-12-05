@@ -3207,7 +3207,7 @@ function closeSheet(instant) {
   clearTimeout(sheet.armed); sheet.armed = null; layerPop('sheet'); openerTabs(true);
   if (sheet.kind === 'all' || sheet.kind === 'group') { markSeen(); changed('active'); inst.showRip.clear(); }   /* M4 0b: closing marks everyone in it as seen; the radar goes back to the group */
   rsCloseBubble(false); rs.pinActive = false; rsFreeze(false);
-  const done = () => { sheet.closing = false; sheet.clip.hidden = true; sheet.el.style.transform = ''; sheet.kind = null; stashMenu(); sheet.inner.textContent = ''; sheet.el.style.height = ''; $('nbBox').classList.remove('lifted'); };
+  const done = () => { sheet.closing = false; sheet.clip.hidden = true; sheet.el.style.transform = ''; sheet.kind = null; stashMenu(); sheet.inner.textContent = ''; sheet.el.style.height = ''; $('nbBox').classList.remove('lifted', 'sunk'); };   /* sunk again too: a resize mid-slide (keyboard dropping) must not leave it down */
   $('nbBox').classList.remove('sunk');   /* the notebook rises as the sheet goes back */
   if (sheet.el.classList.contains('tall')) { const h = sheet.el.style.height; allClear(); if (!instant) sheet.el.style.height = h; }   /* the radar comes back as the sheet goes */
   sheet.scrim.classList.remove('on'); document.body.style.overflow = '';
@@ -3217,7 +3217,7 @@ function closeSheet(instant) {
   if (back && back.isConnected) back.focus({ preventScroll: true });
 }
 sheet.scrim.onclick = () => closeSheet();
-window.addEventListener('resize', () => { if (sheet.clip.hidden) return; placeSheet(); if (sheet.el.classList.contains('tall')) { if (allTall()) { allMeasure(); allGo(ALL.stop); } else allClear(); } });
+window.addEventListener('resize', () => { if (sheet.clip.hidden || sheet.closing) return;   /* a sheet sliding away is not placed again (it would sink the notebook) */ placeSheet(); if (sheet.el.classList.contains('tall')) { if (allTall()) { allMeasure(); allGo(ALL.stop); } else allClear(); } });
 /* drag the sheet down by its top to tuck it away */
 gesture(sheet.el, { accept: e => (e.target.closest('.grab') || e.target.closest('.sh-head')) && !e.target.closest('button,input') ? {} : null,
   drag: { axis: 'y', slop: 0,

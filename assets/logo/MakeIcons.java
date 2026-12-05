@@ -17,7 +17,7 @@ public class MakeIcons {
       gf.drawImage(scale(logo, fl), (fc - fl) / 2, (fc - fl) / 2, null); gf.dispose();
       ImageIO.write(fg, "png", new File(dir + "ic_launcher_foreground.png"));
       int s = (int)Math.round(48 * k[i]); BufferedImage sq = new BufferedImage(s, s, BufferedImage.TYPE_INT_ARGB);   // legacy icons: background + logo at 66/72
-      { Graphics2D gs = sq.createGraphics(); gs.setColor(new Color(0x09, 0x2F, 0x44)); gs.fillRect(0, 0, s, s); int ls = s * 66 / 72; gs.drawImage(scale(logo, ls), (s - ls) / 2, (s - ls) / 2, null); gs.dispose(); }
+      { Graphics2D gs = sq.createGraphics(); gs.setColor(new Color(0x0A, 0x30, 0x44)); gs.fillRect(0, 0, s, s); int ls = s * 66 / 72; gs.drawImage(scale(logo, ls), (s - ls) / 2, (s - ls) / 2, null); gs.dispose(); }
       ImageIO.write(sq, "png", new File(dir + "ic_launcher.png"));
       BufferedImage r = new BufferedImage(s, s, BufferedImage.TYPE_INT_ARGB); Graphics2D g = r.createGraphics();
       g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); g.setClip(new Ellipse2D.Double(0, 0, s, s)); g.drawImage(sq, 0, 0, null); g.dispose();

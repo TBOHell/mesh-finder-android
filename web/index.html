@@ -310,6 +310,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 .rs-val{text-align:center;margin:8px 0 2px}.rs-val b{display:block;font-size:20px}.rs-val small{color:var(--mute);font-size:13px}
 @media (prefers-reduced-motion:reduce){.rs-fold,.rs-chev,.rs-bb i,.rs-plate,.rs-plate .dr{transition:none}}
 /* M6 step 2: speed pin slider, region picker, change bubble */
+.menuplates{margin:12px 0 4px}.menuplates .rs-plate+.rs-plate{margin-top:8px}
 .rs-readout{text-align:center;margin:8px 0 2px;min-height:48px}.rs-readout b{display:block;font-size:20px;transition:color .2s}.rs-readout small{color:var(--mute);font-size:13px}
 .rs-readout.free b{color:var(--accent)}
 .rs-pinbox{touch-action:none;--steel:var(--stale);--steel2:var(--mute);--acc2:color-mix(in srgb,var(--accent) 28%,var(--line))}
@@ -328,15 +329,25 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 .rs-cmp .nw{border-color:var(--accent)}
 .rs-warnl{font-size:13px;margin:10px 0 4px;line-height:1.45}
 /* M6 step 3: the key (docs/milestone-6.md, "The key"; matches prototypes/radio-key.html). No vibration. */
-.rs-keywrap{display:flex;justify-content:center;margin:10px 0 2px}
-.rs-keywrap svg{width:168px;height:168px;overflow:visible}
+.rs-keywrap{display:flex;justify-content:center;margin:10px 0 2px;touch-action:none}   /* on the box, not the SVG group: Chrome ignores it on SVG children, so a turn became a scroll */
+.rs-keywrap svg{width:168px;height:168px;overflow:visible;touch-action:none}
 .rs-key{cursor:grab;touch-action:none}.rs-key.locked{cursor:default}
 .rs-keywrap.hunt .rs-key{opacity:.3}
+.rs-keywrap{position:relative}
+.rs-kwarn{position:absolute;left:50%;top:-6px;width:min(280px,92%);transform:translate(-50%,-100%);background:var(--card);color:var(--ink);border:1.5px solid var(--north);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.4;box-shadow:0 8px 20px rgba(0,0,0,.18);z-index:3;animation:rsPop .28s cubic-bezier(.2,.9,.3,1.15);transform-origin:50% 100%}
+.rs-kwarn b{color:var(--north)}
+.rs-kwarn:after{content:'';position:absolute;bottom:-8px;left:calc(50% - 7px);width:12px;height:12px;background:var(--card);border-right:1.5px solid var(--north);border-bottom:1.5px solid var(--north);transform:rotate(45deg)}
+.rs-kwarn.out{opacity:0;transition:opacity .25s}
+@media (prefers-reduced-motion:reduce){.rs-kwarn{animation:none}}
 .rs-keywrap.shake svg{animation:rsShake .32s}
 @keyframes rsShake{20%{transform:translateX(-5px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}
 .rs-khint{text-align:center;font-size:13px;color:var(--mute);min-height:20px}
 .rs-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
-.rs-strip div{font-size:12px;color:var(--mute)}.rs-strip i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:4px}
+.rs-strip div{font-size:12px;color:var(--mute)}.rs-strip i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}
+.rs-strip i b{display:block;height:100%;width:0;background:var(--accent);transition:width linear}.rs-strip i.bad b{background:var(--north)}
+.rs-fmsg{font-size:14px;margin-top:10px;min-height:20px;line-height:1.45}
+.rs-fplate{position:relative;overflow:hidden;width:100%;min-height:52px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-size:15px}
+.rs-fplate:active{transform:scale(.98)}.rs-fplate i{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--accent);transition:width linear}
 @media (prefers-reduced-motion:reduce){.rs-keywrap.shake svg{animation:none}}
 @media (prefers-reduced-motion:reduce){.rs-bub{animation:none}.rs-bub.out,.rs-bbody,.rs-readout b{transition:none}}
 
@@ -382,6 +393,10 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
     <p id="diag" class="diag"></p>
     <p id="rcHint" class="hint left">Disconnect the Meshtastic app from your radio before connecting here. The radio talks to one app at a time.</p>
   </section>
+  <div class="menuplates">   <!-- You and Your radio live here, not on the radar: a tap at the centre kept hitting nearby nodes (owner, 2026-12-05) -->
+    <button id="btnYou" type="button" class="rs-plate">You<small>your position, copy coordinates</small></button>
+    <button id="btnYourRadio" type="button" class="rs-plate">Your radio<small>name, channels, sharing</small></button>
+  </div>
   <div id="demoHead" class="hint left" hidden>
     <label for="headSlider">Pretend the phone is facing <b id="headVal">0° N</b></label>
     <input type="range" id="headSlider" min="0" max="359" step="1" value="0">
@@ -1220,6 +1235,7 @@ const SPEED_RETRY_MS = 30000;
 const pendingCalm = () => [...state.trackers.values()].filter(t => !t.demo && !t.broken && t.want === 'calm' && t.speed !== 'calm');
 const fastTagName = () => { const t = [...state.trackers.values()].find(t => !t.demo && !t.broken && (t.speed !== 'calm' || t.want === 'hunt')); return t ? nodeName(getNode(t.num)) : ''; };
 const speedSync = { busy: false, nextTry: 0 };
+let rsMoving = false;   /* M6 move-together running: the tags' speed sync waits, so nothing else talks to a tag mid-move */
 function wantSpeeds() {
   let any = false;
   for (const tk of state.trackers.values()) {
@@ -1230,7 +1246,7 @@ function wantSpeeds() {
   if (any) { saveTrackers(); speedSync.nextTry = 0; syncSpeeds(); }
 }
 async function syncSpeeds() {
-  if (speedSync.busy || !radioLive() || adopt.onTag || Date.now() < speedSync.nextTry) return;
+  if (speedSync.busy || rsMoving || !radioLive() || adopt.onTag || Date.now() < speedSync.nextTry) return;
   const off = t => t.want && (t.want !== t.speed || t.beat !== (t.want === 'hunt' ? huntBeat() : CALM_BEAT_S));   /* heartbeat changed (or never set): re-send */
   const tk = [...state.trackers.values()].find(t => !t.demo && !t.broken && off(t));
   if (!tk) return;
@@ -1571,6 +1587,8 @@ function handleFromRadio(buf) {
     if (!msg.from) return;
     const n = getNode(msg.from);
     n.heard = Date.now();
+    { const tk = state.trackers.get(msg.from); if (tk && tk.loraMaybe) {   /* heard: it is on the same settings as your radio, so no longer a maybe */
+      log(nodeName(n) + ' heard on ' + (state.radio && state.radio.lora ? loraWords(state.radio.lora) : 'your radio’s settings') + ': no longer unsure'); delete tk.loraMaybe; saveTrackers(); changed('nodes'); } }
     if (!msg.pki && !msg.encrypted && msg.from !== state.myNum) heardOn(n, msg.channel, n.heard);
     if (Number.isFinite(msg.snr)) n.snr = msg.snr;
     if (msg.pos) { setPosition(msg.from, msg.pos, Date.now()); log(nodeName(n) + ' position'); }
@@ -1656,6 +1674,10 @@ function nativeLink() {
       dropSub = Capacitor.addListener(P, 'disconnected|' + ble.id, () => onDisconnected());
     },
     async open() {
+      /* close any earlier connection to this radio first: the plugin's connect makes a new one without closing the old,
+         and the leftover kept the radio connected (so it stopped advertising and Connect found nothing; 2026-12-05) */
+      ble.reopening = true;
+      try { await call('disconnect', { deviceId: ble.id }); } catch (e) {} finally { await sleep(300); ble.reopening = false; }
       await call('connect', { deviceId: ble.id });               // the plugin also asks for a 512-byte MTU here
       if (numSub) numSub.remove();
       numSub = Capacitor.addListener(P, 'notification|' + ble.id + '|' + SVC + '|' + FROM_NUM, () => drain());
@@ -1796,6 +1818,7 @@ function connectFailed(e) {
     else $('diag').textContent = 'Could not connect: ' + e.message + '. Make sure the Meshtastic app is disconnected from this radio first.';
 }
 async function onDisconnected() {
+  if (ble.reopening) return;   /* our own clean-up before a connect, not a drop */
   clearInterval(ble.poll); ble.ready = false; updateButtons();
   radioLock.busy = false; radioLock.q.splice(0).forEach(r => r());   /* the link is gone: nothing still holds the radio */
   if (ble.wantDisconnect || state.mode !== 'radio') { setStatus('Not connected'); return; }
@@ -2779,14 +2802,7 @@ gesture(inst.el, {
     if (ch && c.x > ch.x && c.x < ch.x + ch.w && c.y > ch.y && c.y < ch.y + ch.h) { state.settings.rangeIdx = 0; inst.rangeLabelT = performance.now(); changed('settings'); return; }   /* back to Auto zoom */
     let best = null, bd = 24;
     for (const h of c.hits || inst.hits) { const d = Math.hypot(h.x - c.x, h.y - c.y); if (d < bd) { bd = d; best = h; } }   /* where the dots were when you touched down */
-    const g = inst.geo, dMe = g && !g.map ? Math.hypot(c.x - g.cx, c.y - g.cy) : Infinity;
-    if (dMe < 24 && dMe <= bd) {   /* the centre is you: tap it for your own position */
-      /* the browser's click for this same tap arrives after the sheet is up and would land on the scrim and close it again: eat that one click */
-      const eat = ev => { ev.stopPropagation(); ev.preventDefault(); };
-      document.addEventListener('click', eat, { capture: true, once: true });
-      setTimeout(() => document.removeEventListener('click', eat, true), 500);
-      openSheet('you', {}, null); return;
-    }
+    /* the centre no longer opens You (it's in the menu): near nodes, that tap and a node tap kept colliding */
     if (best) { setTarget(best.num); return; }
     if (inst.focus === 'bezel') setFocus(null);   /* the map view only closes with a hold, never a stray tap */
   },
@@ -3187,12 +3203,12 @@ function refreshNodeStats() {
   box.textContent = '';
   const tk = myTracker(n);
   const sig = Number.isFinite(n.snr) && n.num !== state.myNum ? (n.snr > 0 ? '+' : '') + Math.round(n.snr) + ' dB · ' + sigLevel(n.snr) + '/4' : '—';
-  for (const [k, v, cls] of [[dlab, dist], ['Heard', MF.fmtAge(age), MF.ageClass(age)], ['Battery', batt], ['Signal', sig]].concat(tk ? [['Speed', speedLabel(tk.speed)]] : [])) {
+  for (const [k, v, cls] of [[dlab, dist], ['Heard', MF.fmtAge(age), MF.ageClass(age)], ['Battery', batt], ['Signal', sig]].concat(tk ? [['Speed', speedLabel(tk.speed)]] : []).concat(tk && tk.loraMaybe ? [['Radio settings', 'may be on ' + loraWords(tk.loraMaybe.to), 'warm']] : [])) {
     const b = el('b', { text: v }); if (cls) b.className = cls;
     box.append(el('div', {}, el('small', { text: k }), b));
   }
 }
-/* ---------- You: your own position, from the centre of the radar ---------- */
+/* ---------- You: your own position, from the menu ---------- */
 function buildYouSheet() {
   sheet.inner.append(sheetHead('You', 'var(--status)'));
   sheet.inner.append(el('div', { class: 'stats', id: 'youStats' }));
@@ -3209,9 +3225,6 @@ function buildYouSheet() {
   };
   sheet.inner.append(el('div', { class: 'sh-row' }, copy));
   sheet.inner.append(el('p', { class: 'hint left', id: 'youHint' }));
-  const radioBtn = el('button', { class: 'rs-plate', text: 'Your radio' }, el('small', { text: 'name, channels, sharing' }));
-  radioBtn.onclick = () => openSheet('radio', {}, radioBtn);
-  sheet.inner.append(radioBtn);
   refreshYouStats();
 }
 function refreshYouStats() {
@@ -3233,7 +3246,7 @@ function refreshYouStats() {
 }
 /* ---------- M6: the Your radio sheet (docs/milestone-6.md; feel reference prototypes/radio-sheet-v4.html) ----------
    Step 1 (v56): read-only view plus the safe name change. Step 2 (v57): region picker and speed pin slider, each opening
-   the change bubble. Step 3 (v58): the key in the bubble; applying (move together), QR, removal, check and reset come next. Nothing here vibrates. */
+   the change bubble. Step 3 (v58): the key in the bubble. Step 4 (v59): moving together. QR, removal, check and reset come next. Nothing here vibrates. */
 const RADIO_NAME_MAX = { long: 24, short: 4 };   /* bytes; the radio stores the short name in 4 bytes, so one emoji fills it */
 const PRESET_WORDS = { LongSlow: 'Farthest, slowest', VeryLongSlow: 'Farthest, slowest (old)', LongModerate: 'Very far', LongFast: 'Far: what most radios use',
   LongTurbo: 'Far, quicker (new US radios)', MediumSlow: 'Medium range', MediumFast: 'Medium range, quicker', ShortSlow: 'Near', ShortFast: 'Near, quick', ShortTurbo: 'Nearest, quickest' };
@@ -3393,13 +3406,20 @@ function renderRadioAdvanced() {
       rs.regOpen = false; pick.classList.remove('open'); regRow.setAttribute('aria-expanded', 'false');
       if (k === reg) return;
       $('rsRegNote').textContent = k + ' (chosen, not applied)';
-      rsOpenBubble($('rsRegBub'), { pill: ['Change region to ', k], rows: [['Region', reg, k]], px: 30,
+      rsOpenBubble($('rsRegBub'), { pill: ['Change region to ', k], rows: [['Region', reg, k]], px: 30, change: { region: MF.REGIONS.indexOf(k) },
         warn: 'Radios set to ' + reg + ' won’t hear you after this. Only do this where ' + (REGION_WORDS[k] || k) + ' rules apply.',
         onCancel: () => { const n = $('rsRegNote'); if (n) n.textContent = reg; } });
     };
     pick.append(b);
   }
   regRow.onclick = () => { rs.regOpen = !rs.regOpen; pick.classList.toggle('open', rs.regOpen); regRow.setAttribute('aria-expanded', String(rs.regOpen)); };
+  for (const t of state.trackers.values()) if (t.loraMaybe && !t.demo) {
+    const nm = nodeName(getNode(t.num)), tw = loraWords(t.loraMaybe.to), host = el('div');
+    const pl = el('button', { class: 'rs-plate' }, document.createTextNode(nm + ' may be on ' + tw), el('small', { text: 'tap to look for it there' }));
+    pl.onclick = () => rsOpenBubble(host, { pill: ['Look for ' + nm + ' on ', tw], rows: [['Settings', loraWords(r.lora || {}), tw]], px: 50, change: t.loraMaybe.to, look: [t],
+      warn: 'Only your radio moves, for 2 minutes, then comes back on its own unless ' + nm + ' is heard there.', lookText: '' });
+    box.append(pl, host);
+  }
   box.append(el('div', { class: 'rs-warn', text: 'Everything here belongs to the whole radio, not one channel. Most people only change these once, in setup. A friend’s QR normally sets region and speed for you.' }),
     el('div', { class: 'rs-sec', text: 'Region' }),
     el('div', { class: 'rs-expl', text: 'Which radio band your country allows. It must match where you’re standing; radios set to another region can’t hear you.' }),
@@ -3416,7 +3436,7 @@ function renderRadioAdvanced() {
   box.append(host, bubHost);
   rs.pin = makePinSlider(host, now, k => {
     const name = presetLabel(SLIDER_PRESETS[k]), cur = presetLabel(pre);
-    rsOpenBubble(bubHost, { pill: ['Change speed to ', name], rows: [['Speed', cur, name]], px: rs.pin ? rs.pin.holePct(k) : 50,
+    rsOpenBubble(bubHost, { pill: ['Change speed to ', name], rows: [['Speed', cur, name]], px: rs.pin ? rs.pin.holePct(k) : 50, change: { preset: MF.PRESETS.indexOf(SLIDER_PRESETS[k]) },
       warn: rsLoseLine(cur), onCancel: () => rs.pin && rs.pin.snapBack() });
   });
 }
@@ -3508,7 +3528,7 @@ function rsOpenBubble(host, cfg) {
   const now = el('div', {}, el('small', { text: 'Now' })), nw = el('div', { class: 'nw' }, el('small', { text: 'New' }));
   for (const r of cfg.rows) { now.append(el('div', { text: r[1] })); nw.append(el('div', { text: r[2] })); }
   d.append(pill, el('div', { class: 'rs-bbody' }, el('div', { class: 'rs-cmp' }, now, nw), el('div', { class: 'rs-warnl', text: cfg.warn || '' }),
-    rsKey()));
+    rsKey(cfg)));
   pill.onclick = () => { if (d.classList.contains('open')) return; d.classList.add('open'); setTimeout(() => d.isConnected && d.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' }), 460); };
   host.append(d); rs.bub = { el: d, cfg };
   setTimeout(() => d.isConnected && d.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' }), reduceMotion ? 0 : 280);
@@ -3517,7 +3537,13 @@ function rsOpenBubble(host, cfg) {
 /* the key: grab the head, turn clockwise to 90; past 60 it turns half as far as the finger; at 88 it snaps to 90 with a
    press-in and locks. Early release springs back (350 ms). Greyed while hunting. Tuned values: ask the owner. No vibration. */
 const rsHunting = () => !!(state.target != null && state.trackers.has(state.target));
-function rsKey() {
+function rsKey(cfg) {
+  if (cfg.look) {   /* a tracker that may be on other settings: no key (allowed while hunting), just Look and the strip */
+    const bars = [0, 1, 2].map(() => el('i', {}, el('b')));
+    const ui = { bars, msg: el('div', { class: 'rs-fmsg', 'aria-live': 'polite', text: cfg.lookText || '' }), plates: el('div'), hint: el('div', { class: 'rs-khint' }) };
+    rsPlate(ui, 'Look for ' + nodeName(getNode(cfg.look[0].num)) + ' on ' + loraWords(cfg.change), 0, () => rsApply({ change: cfg.change }, ui, { radioOnly: true, look: cfg.look }));
+    return el('div', {}, el('div', { class: 'rs-strip' }, el('div', { text: 'Trackers' }, bars[0]), el('div', { text: 'Your radio' }, bars[1]), el('div', { text: 'Listening' }, bars[2])), ui.msg, ui.plates, ui.hint);
+  }
   const NS = 'http://www.w3.org/2000/svg', C = 2 * Math.PI * 80;
   const sv = (t, a) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); return n; };
   const svg = sv('svg', { viewBox: '0 0 200 200', role: 'img', 'aria-label': 'Key. Grab the head and turn it 90 degrees clockwise to apply.' });
@@ -3529,16 +3555,26 @@ function rsKey() {
   svg.append(sv('circle', { cx: 100, cy: 100, r: 80, fill: 'none', stroke: 'var(--line)', 'stroke-width': 5 }), ring, sv('circle', { cx: 100, cy: 100, r: 58, fill: 'none', stroke: 'var(--line)', 'stroke-width': 1 }), off, on, key);
   const wrap = el('div', { class: 'rs-keywrap' }), hint = el('div', { class: 'rs-khint' });
   wrap.append(svg);
-  const strip = el('div', { class: 'rs-strip' }, el('div', { text: 'Trackers' }, el('i')), el('div', { text: 'Your radio' }, el('i')), el('div', { text: 'Listening' }, el('i')));
+  const bars = [0, 1, 2].map(() => el('i', {}, el('b')));
+  const strip = el('div', { class: 'rs-strip' }, el('div', { text: 'Trackers' }, bars[0]), el('div', { text: 'Your radio' }, bars[1]), el('div', { text: 'Listening' }, bars[2]));
+  const fmsg = el('div', { class: 'rs-fmsg', 'aria-live': 'polite' }), plates = el('div');
   let angle = 0, drag = null, locked = false, anim = 0;
   const draw = (a, sc = 1) => { key.setAttribute('transform', `rotate(${a} 100 100) translate(100 100) scale(${sc}) translate(-100 -100)`); ring.setAttribute('stroke-dasharray', `${a / 90 * C} ${C}`); };
-  const idle = () => { const h = rsHunting(); wrap.classList.toggle('hunt', h); hint.textContent = h ? 'Finish the search first' : 'Grab the key and turn'; };
+  const idle = () => { const h = rsHunting(); wrap.classList.toggle('hunt', h); hint.textContent = h ? 'Locked: finish the search first' : 'Grab the key and turn'; };
+  let warn = null;
+  const warnHunt = () => {   /* the hunting lock, said where the finger is (rule 3.8: info tied to one element). No vibration. */
+    if (warn) { clearTimeout(warn._t); warn.remove(); }
+    const who = state.target != null ? nodeName(getNode(state.target)) : 'your tracker';
+    warn = el('div', { class: 'rs-kwarn', role: 'alert' }, el('b', { text: 'Locked while you follow ' + who + '.' }), document.createTextNode(' Radio changes could lose ' + who + ' mid-search. Stop following first, then turn the key.'));
+    wrap.append(warn); const w = warn;
+    w._t = setTimeout(() => { w.classList.add('out'); setTimeout(() => w.remove(), 260); if (warn === w) warn = null; }, 4500);
+  };
   const fing = e => { const r = svg.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
   const shown = raw => { raw = Math.max(0, raw); return Math.min(90, raw > 60 ? 60 + (raw - 60) * 0.5 : raw); };
   key.addEventListener('pointerdown', e => {
     e.stopPropagation();
     if (locked) return;
-    if (rsHunting()) { idle(); if (!reduceMotion) { wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake'); } return; }
+    if (rsHunting()) { idle(); warnHunt(); if (!reduceMotion) { wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake'); } return; }
     cancelAnimationFrame(anim); key.setPointerCapture(e.pointerId);
     drag = { start: fing(e), from: angle }; key.style.cursor = 'grabbing';
   });
@@ -3559,19 +3595,201 @@ function rsKey() {
     anim = requestAnimationFrame(step);
   };
   key.addEventListener('pointerup', release); key.addEventListener('pointercancel', release);
+  function unturn(text) {   /* nothing was changed: the key springs back and can be turned again */
+    locked = false; key.classList.remove('locked');
+    const a0 = angle, t0 = performance.now(), end = () => { idle(); if (text) hint.textContent = text; };
+    if (reduceMotion) { angle = 0; draw(0); end(); return; }
+    const step = t => { const p = Math.min(1, (t - t0) / 350); angle = a0 * Math.pow(1 - p, 3); draw(angle); if (p < 1) anim = requestAnimationFrame(step); else end(); };
+    anim = requestAnimationFrame(step);
+  }
   function commit() {
     locked = true; drag = null; angle = 90; key.classList.add('locked');
     draw(90, 0.94); setTimeout(() => draw(90, 1), 120);
-    hint.textContent = 'Click. Applying comes in the next build: nothing was changed.';
+    hint.textContent = 'Click.';
+    rsApply(cfg, { bars, msg: fmsg, plates, hint, unturn });
   }
   draw(0); idle();
-  return el('div', {}, wrap, hint, strip);
+  return el('div', {}, wrap, hint, strip, fmsg, plates);
 }
-function rsOutside(e) { const b = rs.bub; if (!b) return; if (!b.el.isConnected) { rsCloseBubble(false); return; } if (b.el.contains(e.target)) return; rsCloseBubble(true); }
+/* ---- M6 moving together (docs/milestone-6.md, "Moving together"): trackers first over the old settings, then your radio
+   in one batch (one restart), then 2 min listening for the trackers. Not heard: your radio goes back on its own and offers
+   "Look for <tag> on new settings". No trackers: a Go back plate for 10 min or until a known node is heard. No vibration. ---- */
+const LASTWORK_KEY = 'meshfinder.lastworking.v1';
+const LISTEN_MS = 120000, RADIO_SLOW_MS = 60000, RADIO_GIVEUP_MS = 300000, GOBACK_MS = 600000, UNDO_MS = 8000;
+const loraWords = l => presetLabel(MF.PRESETS[l.preset] || 'LongFast') + ', ' + (MF.REGIONS[l.region] || '?');
+function rsSaveLastWorking(lora) {   /* region and speed before every key turn; channels join with "Back to last working settings" */
+  try { localStorage.setItem(LASTWORK_KEY, JSON.stringify({ region: lora.region, preset: lora.preset, at: Date.now() })); } catch (e) {}
+}
+const loraMatch = (l, want) => l && l.usePreset && (want.preset == null || l.preset === want.preset) && (want.region == null || l.region === want.region);
+/* your radio, one batch: begin edit, LoRa, commit; it restarts, the app reconnects and reads the settings back */
+async function rsMoveRadio(want, ui) {
+  const r0 = state.radio, me = state.myNum, t0 = Date.now();
+  await adminSet(me, k => MF.adminBeginEdit(k));
+  await adminSet(me, k => MF.adminSetConfig(MF.CFG.LORA, MF.applyLora(r0.lora.raw, want), k));
+  await adminSet(me, k => MF.adminCommitEdit(k));
+  log('Your radio: new settings sent, waiting for it to restart');
+  let slow = false, readBack = false;
+  for (;;) {
+    await sleep(1000);
+    const r = state.radio, dt = Date.now() - t0;
+    if (r && r !== r0 && r.lora && radioLive()) {   /* a fresh config stream after the restart */
+      if (!loraMatch(r.lora, want)) throw new Error('Your radio came back on ' + loraWords(r.lora) + ', not the new settings.');
+      return Date.now();
+    }
+    if (r === r0 && dt > 20000 && !readBack && radioLive()) {   /* no restart seen: read it back over the link we still have */
+      readBack = true;
+      try { const l = (await adminGet(me, k => MF.adminGetConfig(MF.CFG.LORA, k))).lora; if (loraMatch(l, want)) { r0.lora = l; return Date.now(); } } catch (e) {}
+    }
+    if (ble.lost && !ble.wantDisconnect) { ble.lost = false; ble.retries = 0; state.mode = 'radio'; onDisconnected(); }   /* keep trying */
+    if (dt > RADIO_SLOW_MS && !slow) { slow = true; ui.msg.textContent = 'Your radio is still restarting. Keep it close.'; }
+    if (dt > RADIO_GIVEUP_MS) throw new Error('Your radio didn’t come back in 5 minutes. Check it is on and close, then reconnect.');
+  }
+}
+/* listening: heard means any packet from the tag since your radio came back, or an answer to an exact Ping on the
+   tracker channel (a "no answer" from the tag itself, error 8 = no GPS fix, still means it heard you) */
+async function rsListen(tags, since, ui) {
+  const end = since + LISTEN_MS, left = new Set(tags.map(t => t.num));
+  const heardNow = () => { for (const n of [...left]) { const nd = state.nodes.get(n); if (nd && nd.heard > since) left.delete(n); } };
+  while (left.size && Date.now() < end) {
+    heardNow(); if (!left.size) break;
+    const num = [...left][0], slot = trackSlot(state.radio.channels.filter(Boolean));
+    try { const a = await sendRequest(num, MF.PORT.POSITION, new Uint8Array(0), Math.max(5000, Math.min(30000, end - Date.now())), { channel: slot < 0 ? 0 : slot }); if (a.from === num || a.pos) left.delete(num); }
+    catch (e) { if (/error 8\b/.test(e.message)) left.delete(num); else await sleep(3000); }
+  }
+  heardNow();
+  return [...left];
+}
+/* one tag: 'moved' (held change confirmed by read-back, committed, then silent on the old settings),
+   'unread' (never answered: nothing sent), or 'refused' (didn't confirm or apply: any held change is put back). */
+async function rsTagHoldCommit(t, to, ui, nm, fromWords) {
+  const n = t.num, getL = () => adminGet(n, k => MF.adminGetConfig(MF.CFG.LORA, k), true).then(a => a.lora);
+  let old = null;
+  try { old = await retry(getL, 3, 2000); } catch (e) { log(nm + '’s tag didn’t answer the read (' + e.message + ')'); return 'unread'; }
+  const want = { region: to.region, preset: to.preset };
+  let held = false;
+  try {
+    for (let i = 0; i < 3 && !held; i++) {
+      await adminSet(n, k => MF.adminBeginEdit(k), true);
+      await adminSet(n, k => MF.adminSetConfig(MF.CFG.LORA, MF.applyLora(old.raw, want), k), true);
+      await sleep(5000 + i * 3000);
+      try { held = loraMatch(await getL(), want); } catch (e) {}
+    }
+  } catch (e) {}
+  if (!held) { log(nm + ' didn’t confirm the held change'); await rsTagPutBack(n, old, nm); return 'refused'; }
+  log(nm + ' holds ' + loraWords(want) + ' (read back on ' + fromWords + '); committing');
+  ui.msg.textContent = nm + '’s tag has the new settings. Telling it to switch.';
+  for (let i = 0; i < 3; i++) {
+    const at = Date.now();
+    await adminSet(n, k => MF.adminCommitEdit(k), true);
+    await sleep(15000);
+    /* still answering on the old settings? then the commit didn't arrive: send it again */
+    let answers = false;
+    const nd = state.nodes.get(n); if (nd && nd.heard > at + 3000) answers = true;
+    if (!answers) try { await adminGet(n, k => MF.adminGetConfig(MF.CFG.LORA, k), true); answers = true; } catch (e) {}
+    if (!answers) return 'moved';
+    log(nm + ' still answers on ' + fromWords + ' after the commit' + (i < 2 ? ', sending it again' : ''));
+  }
+  await rsTagPutBack(n, old, nm);
+  return 'refused';
+}
+/* best effort: replace a held change with the tag's old LoRa settings and commit, so no edit is left open on it */
+async function rsTagPutBack(n, old, nm) {
+  try {
+    await adminSet(n, k => MF.adminSetConfig(MF.CFG.LORA, old.raw, k), true);
+    await adminSet(n, k => MF.adminCommitEdit(k), true);
+    log(nm + ': held change put back');
+  } catch (e) { log(nm + ': could not put the held change back (' + e.message + ')'); }
+}
+function rsBar(ui, i, state_, ms) {
+  const i_ = ui.bars[i], b = i_.firstChild;
+  i_.classList.toggle('bad', state_ === 'bad');
+  b.style.transitionDuration = '0ms';
+  if (state_ === 'run') { b.style.width = '0'; void b.offsetWidth; b.style.transitionDuration = (reduceMotion ? 0 : ms) + 'ms'; b.style.width = '92%'; }
+  else b.style.width = state_ === 'idle' ? '0' : '100%';
+}
+function rsPlate(ui, text, ms, onTap) {
+  const p = el('button', { class: 'rs-fplate', text });
+  if (ms) { const f = el('i'); p.append(f); requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transitionDuration = ms + 'ms'; f.style.width = '0'; })); p._t = setTimeout(() => p.remove(), ms); }
+  p.onclick = () => { clearTimeout(p._t); clearInterval(p._w); ui.plates.textContent = ''; onTap(); };
+  ui.plates.append(p); return p;
+}
+async function rsApply(cfg, ui, opts = {}) {
+  const r = state.radio; if (!r || !r.lora || !radioLive()) { ui.msg.textContent = 'Your radio isn’t connected. Nothing was changed.'; ui.unturn && ui.unturn('Still on the old settings'); return; }
+  const from = { region: r.lora.region, preset: r.lora.preset }, to = Object.assign({}, from, cfg.change);
+  const toWords = loraWords(to), fromWords = loraWords(from);
+  const tags = opts.radioOnly ? [] : [...state.trackers.values()].filter(t => !t.demo && !t.broken);
+  const watching = opts.look ? opts.look : tags;
+  const name = t => nodeName(getNode(t.num)), names = list => list.map(name).join(' and ');
+  const b = rs.bub; if (b) b.applied = true;   /* from here touching elsewhere never snaps the control back */
+  rsMoving = true; ui.plates.textContent = ''; [0, 1, 2].forEach(i => rsBar(ui, i, 'idle'));
+  if (!opts.undo && !opts.look) rsSaveLastWorking(from);
+  log('Moving to ' + toWords + (tags.length ? ', trackers first' : ''));
+  try {
+    while (speedSync.busy) await sleep(500);
+    /* 1 trackers first, over the old settings */
+    if (tags.length) {
+      for (const t of tags) {
+        ui.msg.textContent = 'Telling ' + name(t) + '’s tag first, on the old settings.'; rsBar(ui, 0, 'run', 60000);
+        /* hold, confirm, commit (owner, 2026-12-05): a tag applies new LoRa settings at once and its acknowledgement then goes
+           out on the new settings, where your radio can't hear it. So the change is held in an edit, read back on the old
+           settings, and only then committed. Silence after the commit is the expected sign that it moved. */
+        const r = await rsTagHoldCommit(t, to, ui, name(t), fromWords);
+        if (r !== 'moved') {
+          rsBar(ui, 0, 'bad');
+          const ago = (Date.now() - (getNode(t.num).heard || 0)) / 60000;
+          ui.msg.textContent = (r === 'unread' ? name(t) + '’s tag didn’t answer.' : name(t) + '’s tag didn’t take the change.') + ' Nothing was changed.'
+            + (r === 'unread' && ago >= 5 && ago < 600 ? ' It was last heard ' + Math.round(ago) + ' min ago: is it on and close by?' : '');
+          ui.unturn ? ui.unturn('Still on ' + fromWords + '. Turn again to retry.') : (ui.hint.textContent = 'Still on ' + fromWords);
+          if (b) b.applied = false;   /* nothing moved: touching elsewhere snaps the control back as before */
+          return;
+        }
+        t.loraMaybe = { to, from, at: Date.now() }; saveTrackers(); changed('nodes');   /* until heard on the new settings */
+        log(name(t) + ' confirmed ' + toWords + ' and went quiet on ' + fromWords + ': it moved');
+      }
+      rsBar(ui, 0, 'ok');
+    }
+    /* 2 your radio */
+    ui.msg.textContent = 'Your radio is restarting on ' + toWords + '.'; rsBar(ui, 1, 'run', 25000);
+    const back = await rsMoveRadio(to, ui);
+    rsBar(ui, 1, 'ok'); log('Your radio is on ' + toWords);
+    /* 3 listening */
+    if (watching.length) {
+      ui.msg.textContent = 'Listening for ' + names(watching) + ' (2 minutes).'; rsBar(ui, 2, 'run', LISTEN_MS);
+      const missed = await rsListen(watching, back, ui);
+      if (!missed.length) {
+        rsBar(ui, 2, 'ok'); ui.msg.textContent = 'Done. ' + names(watching) + ' heard on ' + toWords + '.'; ui.hint.textContent = 'On ' + toWords;
+        for (const t of watching) if (t.loraMaybe) { delete t.loraMaybe; saveTrackers(); changed('nodes'); }
+        if (!opts.undo) rsPlate(ui, 'Undo', UNDO_MS, () => rsApply({ change: from }, ui, { undo: true }));
+        return;
+      }
+      const lost = watching.filter(t => missed.includes(t.num));
+      for (const t of lost) { t.loraMaybe = { to, from, at: Date.now() }; } saveTrackers(); changed('nodes');
+      rsBar(ui, 2, 'bad'); ui.msg.textContent = names(lost) + ' wasn’t heard on the new settings. Your radio is going back.';
+      rsBar(ui, 1, 'run', 25000);
+      await rsMoveRadio(from, ui); rsBar(ui, 1, 'ok');
+      ui.msg.textContent = names(lost) + ' wasn’t heard on the new settings. Your radio went back.'; ui.hint.textContent = 'Back on ' + fromWords;
+      log(names(lost) + ' not heard on ' + toWords + '; radio back on ' + fromWords);
+      rsPlate(ui, 'Look for ' + names(lost) + ' on new settings', 0, () => rsApply({ change: to }, ui, { radioOnly: true, look: lost }));
+      return;
+    }
+    /* no trackers: Go back for 10 minutes, or until a known node is heard */
+    ui.msg.textContent = 'Done. Your radio is on ' + toWords + '.'; ui.hint.textContent = 'On ' + toWords;
+    if (!opts.undo) {
+      const p = rsPlate(ui, 'Go back to ' + fromWords, GOBACK_MS, () => rsApply({ change: from }, ui, { undo: true }));
+      p._w = setInterval(() => { if (!p.isConnected) return clearInterval(p._w);
+        for (const n of state.nodes.values()) if (n.num !== state.myNum && n.heard > back) { clearInterval(p._w); clearTimeout(p._t); p.remove(); ui.msg.textContent += ' ' + nodeName(n) + ' heard.'; return; } }, 2000);
+    }
+  } catch (e) {
+    log('Move: ' + e.message); [1, 2].forEach(i => { if (ui.bars[i].firstChild.style.width === '92%') rsBar(ui, i, 'bad'); });
+    ui.msg.textContent = e.message;
+  } finally { rsMoving = false; speedSync.nextTry = 0; syncSpeeds(); }
+}
+function rsOutside(e) { const b = rs.bub; if (!b || rsMoving) return; if (!b.el.isConnected) { rsCloseBubble(false); return; } if (b.el.contains(e.target)) return; rsCloseBubble(true); }
 function rsCloseBubble(revert) {
   document.removeEventListener('pointerdown', rsOutside, true);
   const b = rs.bub; if (!b) return; rs.bub = null;
-  if (revert && b.cfg.onCancel) b.cfg.onCancel();
+  if (revert && !b.applied && b.cfg.onCancel) b.cfg.onCancel();
+  if (b.applied) setTimeout(() => { if (!rs.bub) renderRadioAdvanced(); }, reduceMotion ? 0 : 240);
   if (reduceMotion) b.el.remove(); else { b.el.classList.add('out'); setTimeout(() => b.el.remove(), 220); }
 }
 function checkRow(text, color, on, onchange) {
@@ -3732,6 +3950,7 @@ function renderPage(force) {
     else if (tk) {
       const sp = document.createElement('span'); sp.className = 'spd'; sp.textContent = speedLabel(tk.speed);
       const pend = tk.want === 'hunt' && tk.speed === 'hunt' && tk.beat && tk.beat !== huntBeat() ? ' \u2192 heartbeat ' + huntBeat() / 60 + ' min...' : tk.want && tk.want !== tk.speed ? ' \u2192 ' + (tk.want === 'hunt' ? 'Hunt' : 'Calm') + (radioLive() ? '...' : ' (waiting for your radio)') : '';
+      if (tk.loraMaybe) sp.textContent = 'May be on ' + presetLabel(MF.PRESETS[tk.loraMaybe.to.preset] || 'LongFast');
       sm.append(sp, pend + ' · ' + MF.fmtAge(age) + (battText(n) ? ' · ' + battText(n) : ''));
     }
     else sm.textContent = MF.fmtAge(age) + (inN ? ' · in ' + inN + (inN === 1 ? ' group' : ' groups') : '');
@@ -3793,6 +4012,8 @@ nb.tabs.addEventListener('keydown', e => {
 const menu = { el: $('menu'), home: $('menuHome'), btn: $('btnMenu'), get open() { return sheet.kind === 'menu' && !sheet.clip.hidden && !sheet.closing; } };
 function toggleMenu() { if (menu.open) return closeSheet(); openSheet('menu', {}, menu.btn); sheet.lastFocus = menu.btn; }
 function closeMenu() { if (menu.open) closeSheet(); }
+$('btnYou').onclick = () => openSheet('you', {}, menu.btn);
+$('btnYourRadio').onclick = () => openSheet('radio', {}, menu.btn);
 function stashMenu() { if (menu.el.parentNode !== menu.home) menu.home.append(menu.el); }   /* the menu body is reused, never rebuilt */
 $('btnMenu').onclick = () => toggleMenu();
 menu.el.querySelector('.sh-close').onclick = () => closeSheet();
@@ -3823,7 +4044,7 @@ function syncSettingsUI() {
     : 'Off: no buzz when the followed node goes past the leash. The gate buzzes still work.') + ' Each node has its own leash: hold its name in the notebook and pick one under Leash. If the followed node goes quiet for 5 minutes, you get a knock-knock-knock buzz.';
   $('unrollMs').value = st.unrollMs; $('unrollMsVal').textContent = st.unrollMs + ' ms';
   $('coordFmt').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === st.coordFmt)));
-  $('coordHint').textContent = COORD_HINT[st.coordFmt] + ' Used in the You sheet (tap the centre of the compass) and by Copy.';
+  $('coordHint').textContent = COORD_HINT[st.coordFmt] + ' Used in the You sheet (in this menu) and by Copy.';
   $('theme').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === st.theme)));
   $('themeHint').textContent = THEME_HINT[st.theme];
 

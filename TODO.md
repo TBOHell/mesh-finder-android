@@ -15,7 +15,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [x] Define M4: the direction arc (2026-12-01, `docs/milestone-4.md`). One outer band, only inside 200 m (updated with M5).
 - [x] Define M5: the last stretch (2026-12-01, `docs/milestone-5.md`, feel reference `prototypes/near-mode-dial.html`).
 - [x] Define M6: your radio (2026-12-01, `docs/milestone-6.md`, feel reference `prototypes/radio-key.html`).
-- [x] Build order picked (2026-12-01): M2, lead snap, M3, then M4, M5, M6, M7 (dog-finding first). The nRF Connect Bluetooth test must be done before M5 starts.
+- [x] Build order picked (2026-12-01): M2, lead snap, M3, then M4, M5, M6, M7 (dog-finding first). The nRF Connect Bluetooth test must be done before M5 starts. Changed by the owner 2026-12-05: M6 next, then the rest of M4, then M5, then M7.
 - [x] Prototype (design studio, 2026-12-01): All nodes moved into the menu, search in the group editor: `prototypes/all-nodes-menu.html`. Owner picked the proposed version; spec in `docs/milestone-4.md` part 0b.
 - [ ] Rewrite-from-scratch review of v31-v36.
 
@@ -160,11 +160,11 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] Found 2026-12-05 08:17 (v52, phone connected straight to the T1000-E): following Doggie sent Hunt (get config, then set position with the 60 s heartbeat, twice); the Bluetooth link dropped mid-way ("Not connected to device. Trying again in 30 s."). The owner then followed another node, so the want went back to Calm, which the app believed was already the speed, so nothing was re-sent. If the Hunt write landed, the tag stays fast while the app shows Calm. Check on the tag, then fix: after any unconfirmed speed write, treat the speed as unknown and confirm the wanted one. Fixed 2026-12-05 (v53): a failure after the settings were sent marks the speed "Not confirmed" (counts as possibly fast: calm line and notification stay up) and the wanted speed is always sent again. Tested on the Pixel 8a with a forced Bluetooth fault right after the Hunt write: let go while "Not confirmed", the row read "Not confirmed -> Calm...", Calm confirmed 30 s later.
   - [ ] Run the M3 acceptance tests (in the spec).
 - [ ] M4: the direction arc. Spec: `docs/milestone-4.md` (defined 2026-12-01). Build 4th: after M3.
-  - [ ] Part 0 first (added 2026-12-01; updated 2026-12-02: old nodes in view keep a faded dot with no name until 1 hour, as built in v49): out-of-view nodes show only their bezel bead; no trail or edge pin for old or far nodes; auto range fits fresh nodes only, ceiling 3 mi (never below leash x 1.08); followed node keeps its hollow dot when old and in range; edge pins parked behind a flag.
+  - [x] Part 0 first (built v54, 2026-12-05; acceptance tests pending) (added 2026-12-01; updated 2026-12-02: old nodes in view keep a faded dot with no name until 1 hour, as built in v49): out-of-view nodes show only their bezel bead; no trail or edge pin for old or far nodes; auto range fits fresh nodes only, ceiling 3 mi (never below leash x 1.08); followed node keeps its hollow dot when old and in range; edge pins parked behind a flag.
   - [ ] Part 0b (added 2026-12-01): All nodes moves into the menu (tall sheet with search; radar shows everyone while open); tabs are only groups plus "+"; search and "New since you last looked" in the group editor; Start tab when there are no groups. Match the proposed side of `prototypes/all-nodes-menu.html`.
-  - [ ] Spread from fix age, speed (3 m/s your trackers, 1.5 m/s others) and distance; followed node only; nothing under 1 degree.
-  - [ ] Band only (Overflow parked); only inside 200 m, fading in from 250 m; damped; information only.
-  - [ ] Map view: the same spread as a faint band on the heading tape (owner picked option A, 2026-12-02). Same fade and damping as the dial; behind one flag. Dial-only (B) is parked.
+  - [x] (built v54) Spread from fix age, speed (3 m/s your trackers, 1.5 m/s others) and distance; followed node only; nothing under 1 degree.
+  - [x] (built v54) Band only (Overflow parked); only inside 200 m, fading in from 250 m; damped; information only.
+  - [x] (built v54) Map view: the same spread as a faint band on the heading tape (owner picked option A, 2026-12-02). Same fade and damping as the dial; behind one flag. Dial-only (B) is parked.
   - [ ] Run the M4 acceptance tests (in the spec).
 - [ ] M5: the last stretch (combined guess and near mode). Spec: `docs/milestone-5.md` (defined 2026-12-01). Build 5th: after M4. Do not start until the owner has done the nRF Connect test; if it is not done, stop and ask.
   - [ ] Bench: does the T1000-E advertise Bluetooth while nothing is connected? (decides near mode; GPS-only otherwise)
@@ -190,8 +190,8 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
   - [x] v4 approved by the owner (2026-12-02). Final design written into `docs/milestone-6.md`. Deck may build M6 in its turn (after M5).
   - [x] v2 prototype built: `prototypes/radio-sheet-v2.html` (v1 kept). Owner to try: pin dial vs pin slider, removal A/B/C, first setup (Radio: New / old firmware / low battery).
 - [x] M6 design studio first (2026-12-02): prototype built (`prototypes/radio-sheet.html`, speed control A dial vs B slider); waiting on the owner. Original note: prototype the whole Your radio sheet (name, region, speed dial with detents, channels, QR, staged tray) beside the existing key prototype. Deck: do not start M6 until this is ticked.
-- [ ] M6: your radio (field-kit settings and first setup). Spec: `docs/milestone-6.md` (final 2026-12-02), feel reference `prototypes/radio-sheet-v4.html`. Build 6th: after M5 (reuses M3's encoder and adopted trackers).
-  - [ ] Owner reminder (2026-12-05): work from today's handoff on first setup and the Your radio sheet next, after the M3 tests. The build order puts M6 after M4 and M5; confirm the change of order with the owner before starting.
+- [ ] M6: your radio (field-kit settings and first setup). Spec: `docs/milestone-6.md` (final 2026-12-02), feel reference `prototypes/radio-sheet-v4.html`. Build next (owner, 2026-12-05: ahead of M4's remaining items and M5; reuses M3's encoder and adopted trackers).
+  - [x] Owner reminder (2026-12-05): work from today's handoff on first setup and the Your radio sheet next, after the M3 tests. Order change confirmed by the owner 2026-12-05 ("m6 first").
   - [ ] Encoder additions: set_owner, set_config (LoRa), set_channel, begin/commit edit, factory_reset_config (never factory_reset_device), ChannelSet for the QR link, with round-trip tests.
   - [ ] "Your radio" sheet: Share plates first, name (byte bars), channel list with "only here" names, read-only info, folded Advanced with plain explanations.
   - [ ] Speed pin slider (sticky pick-up, accelerating drop; numbers in the spec) and region picker, each opening the change bubble.

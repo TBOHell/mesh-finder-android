@@ -177,24 +177,24 @@ When: following a node while your own radio is not connected (never connected th
 
 ## Acceptance tests (Pixel 8a, T1000-E)
 
-- [ ] Adopt the T1000-E from a factory-like state: all 4 steps, the ring fills, the "your tracker" mark appears only after the handshake.
+- [x] Adopt the T1000-E from a factory-like state: all 4 steps, the ring fills, the "your tracker" mark appears only after the handshake. Pass (2026-12-01 B2 third try and 2026-12-02 re-adopt: all 9 rows, mark after the ping; see TODO.md).
 - [ ] Adopt fails halfway (turn the tag off in step 3): settings restored, plain message, no mark.
-- [ ] Release tracker: original settings back, mark gone, Mesh Finder no longer changes it.
-- [ ] Follow your tracker: Hunt confirmed within a minute; positions arrive about every 15 s while moving; dot breathes quickly; row says Hunt.
+- [x] Release tracker: original settings back, mark gone, Mesh Finder no longer changes it. Pass (2026-12-02 06:13, v51: every change confirmed, tag refuses 7498).
+- [x] Follow your tracker: Hunt confirmed within a minute; positions arrive about every 15 s while moving; dot breathes quickly; row says Hunt. 2026-12-05 walk (v52, 8:43-8:51, tag outdoors): 26 positions in 8 min, gaps mostly 15-21 s (median about 19 s; four at 28-31 s, likely one lost send each). Hunt confirmed 77 s after the request with the phone in the pocket (earlier runs: 11 s and 35 s). Pass (owner, 2026-12-05: accepted as is; row said Hunt).
 - [ ] Lead snap: Calm confirmed; "Setting Dog back to Calm..." shows until then, on screen and on the lock screen.
-- [ ] Turn your radio off right after letting go: the line stays and retries; radio back on: Calm confirmed.
-- [ ] Swipe the app away while in Hunt: notification says the tag may still be fast; reopen: Calm first thing.
-- [ ] Follow a friend's node: nothing is sent to it; no Hunt.
+- [x] Turn your radio off right after letting go: the line stays and retries; radio back on: Calm confirmed. Pass (2026-12-01, M3 A1).
+- [ ] Swipe the app away while in Hunt: notification says the tag may still be fast; reopen from it: still following, tag stays in Hunt (owner, 2026-12-01: following wins; Calm first thing applies only when not following at start). 2026-12-05, v52: reopened from the notification at 8:21, reconnected by itself, still following Doggie in Hunt. Waiting on the owner: did the notification show the "may still be fast" line?
+- [x] Follow a friend's node: nothing is sent to it; no Hunt. Pass (2026-12-05, v52, following "Re: Pete (Repeater)" on 7498: zero Bluetooth writes recorded, no Hunt).
 - [ ] Ping a friend's node and your tracker: ring, fresh fix, cooldown arc, shake when tapped during cooldown, no buzz.
-- [ ] Last spot: follow the T1000-E, then turn your radio off. Hollow dot at the last spot, "no radio" in the same line, leash shown off, gate guides you there, "At the last spot" inside 15 m, no buzz on arrival. Radio back on: Live again with no tap.
-- [ ] Last spot after a restart: close the app, start it with the radio off; the followed node opens in Last spot. A node with no saved position says "no position yet".
+- [x] Last spot: follow the T1000-E, then turn your radio off. Hollow dot at the last spot, "no radio" in the same line, leash shown off, gate guides you there, "At the last spot" inside 15 m, no buzz on arrival. Radio back on: Live again with no tap. Pass (2026-12-01, v43 on the phone, radio off then on).
+- [x] Last spot after a restart: close the app, start it with the radio off; the followed node opens in Last spot. A node with no saved position says "no position yet". Pass (2026-12-05, v52, following Re: Pete with 7498 off: after the 3 start-up tries (about 40 s) the line read "last heard 2 days ago · no radio", hollow bead, "leash off"; BIG OINKER refused with "No position yet"; Connect with 7498 back on: Live again, still following).
 - [ ] Tracker channel: after Adopt, the T1000-E's position arrives exact on "MF Trackers"; a node on LongFast only (the second radio, without the channel) no longer sees the dog's position.
-- [ ] Ping your tracker: answer is exact (not on a grid). Some firmware versions use the primary channel's precision instead; if the answer is rounded, report the firmware version to the owner.
+- [x] Ping your tracker: answer is exact (not on a grid). Some firmware versions use the primary channel's precision instead; if the answer is rounded, report the firmware version to the owner. Pass (2026-12-01: 32 bits, 21 m, on MF Trackers; 2026-12-02 re-adopt ping exact).
 - [ ] Adopt with all 8 channel slots full on your radio: plain message, nothing changed. Adopt a second tracker: reuses the channel. Release the last tracker: channel removed from your radio.
 - [ ] Adopt with a tag on a different speed preset (for example LongTurbo, the new US default in firmware 2.8): plain message, nothing changed.
-- [ ] Heartbeat 1 min: follow the T1000-E lying still for 15 min: a fresh position about every minute, no knock. Turn the tag off: knock about 5 min after the last position.
-- [ ] Heartbeat 2 min: same, positions about every 2 min, no knock while still; tag off: knock about 10 min after the last position. Switch back to 1 min while hunting: confirmed, knock wait back to 5 min.
-- [ ] Reduce motion: no breathing, static ring.
+- [x] Heartbeat 1 min: follow the T1000-E lying still for 15 min: a fresh position about every minute, no knock. Turn the tag off: knock about 5 min after the last position. Pass (2026-12-01 19:16-19:31, longest gap 64 s; M3 A2 knock 5 min 30 s after the last position).
+- [x] Heartbeat 2 min: same, positions about every 2 min, no knock while still; tag off: knock about 10 min after the last position. Switch back to 1 min while hunting: confirmed, knock wait back to 5 min. Pass (2026-12-01, M3 A3 parts 1-3: knock exactly 10 min; switch back confirmed).
+- [x] Reduce motion: no breathing, static ring. Pass (2026-12-01, v42 with Remove animations on).
 - [ ] Battery: T1000-E battery drop over 1 h in Hunt (report the number).
 - [ ] Extreme values: names with emoji or very long names in the adopt flow; two trackers adopted; adopting the same tag twice.
 

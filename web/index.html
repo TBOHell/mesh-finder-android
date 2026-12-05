@@ -2357,7 +2357,7 @@ function morphStep(dt) {
 function sceneGeo(W, Hh) {
   let S = W, cx = W / 2, cy = W / 2;
   if (inst.staged) { const cr = inst.el.getBoundingClientRect(), br = $('instBox').getBoundingClientRect(), k = W / (cr.width || W); S = br.width * k; cx = (br.left - cr.left) * k + S / 2; cy = (br.top - cr.top) * k + S / 2; }
-  const fb = inst.fb, Ro = S / 2 - 3, Ri = Ro * (0.80 - 0.15 * fb), bw = Ro - Ri;
+  const fb = inst.fb, Ro = S / 2 - 3 - ARC_BUMP, Ri = Ro * (0.80 - 0.15 * fb), bw = Ro - Ri;
   const pad = 8, tapeY = 8, tapeH = 66, mapTop = tapeY + tapeH + 8, botH = 86, mapBot = Hh - botH - pad - 6;
   const mapX = pad, mapW = W - 2 * pad, mapH = mapBot - mapTop, meX = W / 2, meY = mapTop + mapH * 0.62;
   return { W, Hh, S, cx, cy, Ro, Ri, bw, Rr: Ri - 1, Rm: (Ro + Ri) / 2, pad, tapeY, tapeH, tapeMid: tapeY + tapeH / 2, mapTop, botH, mapBot, mapX, mapW, mapH, meX, meY,
@@ -2662,6 +2662,7 @@ function drawScene(dt) {
     const fixT = tgt.exactT || tgt.heard || 0, age = fixT ? Math.max(0, (now - fixT) / 1000) : 0;
     const drift = Math.min(age * (tk ? ARC_SPEED_MINE : ARC_SPEED_OTHER), 0.98 * d), spread = d > 0 ? Math.min(85, Math.atan(drift / d) / D2R) : 0;
     const goalHalf = spread > 1 ? spread : 0, goalOp = clamp((250 - d) / 50, 0, 1), A = inst.arc || (inst.arc = { dir: brg, half: 0, op: 0 });
+    if (!Number.isFinite(A.dir + A.half + A.op)) { A.dir = brg; A.half = goalHalf; A.op = 0; }   /* a bad frame must not stick (NaN never damps away) */
     if (reduceMotion) { A.dir = brg; A.half = goalHalf; A.op = goalOp; }
     else {
       const ddir = wrap180(brg - A.dir);
@@ -2670,10 +2671,31 @@ function drawScene(dt) {
       A.op += (goalOp - A.op) * Math.min(1, dt / 0.27);
     }
     if (A.op > 0.01 && A.half > 1) {
-      const c0 = wrap180(A.dir - H), pts = [], steps = Math.max(2, Math.ceil(A.half));
-      for (let i = 0; i <= steps; i++) { const rr = c0 - A.half + (2 * A.half * i) / steps; pts.push(P(rr, hb + 10, 5 - tb)); }
-      ctx.save(); ctx.globalAlpha = 0.4 * A.op * splitAlpha(c0, m); ctx.strokeStyle = nodeColor(tgt); ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.restore();
+      /* the capsule (owner, 2026-12-05): on the bezel's outer lip, its outline's outer edge ARC_BUMP px past the rim (so it ends where
+         the old rim did, 3 px inside the screen); a thick outline in the page background (--bg) keeps it apart from a same-colour gate;
+         a notch on its inner side marks the best guess. On the tape it rides the bottom edge, inner side up. */
+      const c0 = wrap180(A.dir - H), h = (ARC_W + ARC_LINE) / 2, kc = hb + ARC_BUMP - ARC_LINE - ARC_W / 2, kt = ARC_LINE + ARC_W / 2 - tb;
+      const steps = Math.max(2, Math.ceil(A.half)), outer = [], inner = [];
+      for (let i = 0; i <= steps; i++) { const rr = c0 - A.half + (2 * A.half * i) / steps; outer.push(P(rr, kc + h, kt - h)); inner.push(P(rr, kc - h, kt + h)); }
+      const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const cap = (from, c, away) => {   /* half circle around c from 'from' to the opposite side, bulging toward 'away' */
+        const nx = from[0] - c[0], ny = from[1] - c[1], tl = Math.hypot(away[0] - c[0], away[1] - c[1]) || 1, tx = (c[0] - away[0]) / tl * h, ty = (c[1] - away[1]) / tl * h;
+        for (let i = 1; i < 12; i++) { const th = Math.PI * i / 12; ctx.lineTo(c[0] + Math.cos(th) * nx + Math.sin(th) * tx, c[1] + Math.cos(th) * ny + Math.sin(th) * ty); }
+      };
+      const n = steps, cS = mid(outer[0], inner[0]), cE = mid(outer[n], inner[n]);
+      ctx.save(); const al = A.op * splitAlpha(c0, m), oc = col['--bg'];   /* owner, 2026-12-05: the outline matches the page background in every theme */
+      ctx.beginPath(); ctx.moveTo(outer[0][0], outer[0][1]);
+      for (let i = 1; i <= n; i++) ctx.lineTo(outer[i][0], outer[i][1]);
+      cap(outer[n], cE, mid(outer[n - 1], inner[n - 1]));
+      for (let i = n; i >= 0; i--) ctx.lineTo(inner[i][0], inner[i][1]);
+      cap(inner[0], cS, mid(outer[1], inner[1]));
+      ctx.closePath();
+      ctx.globalAlpha = al * ARC_FILL; ctx.fillStyle = nodeColor(tgt); ctx.fill();
+      ctx.globalAlpha = al; ctx.strokeStyle = oc; ctx.lineWidth = ARC_LINE; ctx.lineJoin = 'round'; ctx.stroke();
+      const po = P(c0, kc + h, kt - h), pi = P(c0, kc - h, kt + h), ul = Math.hypot(po[0] - pi[0], po[1] - pi[1]) || 1, ux = (po[0] - pi[0]) / ul, uy = (po[1] - pi[1]) / ul;
+      const b0 = [pi[0] - ux * ARC_LINE / 2, pi[1] - uy * ARC_LINE / 2], tip = 4, wn = 4;   /* notch: 8 px wide at the inner edge, 4 px into the fill */
+      ctx.beginPath(); ctx.moveTo(b0[0] - uy * wn, b0[1] + ux * wn); ctx.lineTo(b0[0] + uy * wn, b0[1] - ux * wn); ctx.lineTo(pi[0] + ux * tip, pi[1] + uy * tip); ctx.closePath();
+      ctx.fillStyle = oc; ctx.fill(); ctx.restore();
     }
   } else if (inst.arc) inst.arc.op = 0;
   /* beads: on the dial's inner edge, riding the bottom of the tape when flat; ones outside the tape wait at its ends */
@@ -4158,6 +4180,7 @@ const OLD_NODE_MS = 60 * 60000, OLD_DOT_MS = 10 * 60000;   /* design rule 2.8: o
 const EDGE_PINS = false;   /* M4 part 0: edge pins with chevrons parked; true brings them back */
 const AUTO_CEIL_M = 3 * 1609.344;   /* auto range never goes past 3 mi */
 const ARC_SPEED_MINE = 3, ARC_SPEED_OTHER = 1.5;   /* M4 band: m/s a node may have moved since its fix (dog / walking). Tuned: ask the owner. */
+const ARC_BUMP = 4, ARC_W = 8, ARC_LINE = 3, ARC_FILL = 0.75;   /* M4 capsule (owner, 2026-12-05): stands ARC_BUMP px past the rim (bezel shrinks 2 x ARC_BUMP), fill ARC_W px, outline ARC_LINE px; fill 75% (M5 near mode: 100%) */
 const TAPE_BAND = true;   /* M4 map view option A: the band on the heading tape; false = dial only (option B, parked) */
 const isOld = (n, now = Date.now()) => !n.heard || now - n.heard >= OLD_NODE_MS;
 function byDistance(list, now = Date.now()) {

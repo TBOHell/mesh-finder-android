@@ -39,12 +39,12 @@ From `TODO.md`: Owner request (2026-12-01, on a walk): trail smoothing. **Decide
 
 ## Direction arc capsule
 
-From `TODO.md`: Direction arc: outlined capsule on the bezel's outer lip (design studio, 2026-12-05). Decided, not built; waits for the owner's bump size B.
+From `TODO.md`: Direction arc: outlined capsule on the bezel's outer lip (design studio, 2026-12-05). Built v64 (B = 4, owner 2026-12-05).
 
 - **Why:** the arc is drawn at Ro+10, 6 px wide, while Ro = S/2-3, so about 10 px fall off the drawing area (flat cut at the bottom, off screen at the sides on the Pixel). Rule: nothing draws past the screen edge.
 - **Where:** on the bezel's outer lip (option A; beat B "make room", 22 px smaller, and C "inner lip", which crowds the beads on the inner edge).
-- **Shape:** a capsule (rounded ends), 8 px wide, with a 3 px outline: `--ink` in light themes, `--bg` in dark themes (a background-coloured outline in light themes measured only 1.8 to 2.6:1).
-- **Bump:** the capsule stands out B px past the bezel rim; the bezel shrinks by 2B in diameter to make room, so nothing passes the screen edge. Sketch default B = 4 (8 px of diameter, about 2% at 360 wide). **Owner picks B before building.**
+- **Shape:** a capsule (rounded ends), 8 px wide, with a 3 px outline in the page background `--bg` in every theme (owner, 2026-12-05, at build time; the studio had picked `--ink` for light themes because a background outline there measured only 1.8 to 2.6:1 against the gate. On the phone it reads as a cut-out: white rim against the orange gate in light themes).
+- **Bump:** the capsule stands out B px past the bezel rim; the bezel shrinks by 2B in diameter to make room, so nothing passes the screen edge. **B = 4** (owner, 2026-12-05): 8 px of diameter, about 2% at 360 wide. Constants `ARC_BUMP`, `ARC_W`, `ARC_LINE`, `ARC_FILL` in `web/index.html`.
 - **Fill:** 75% normally, 100% in near mode (M5), so it stays readable as the Bluetooth guess when the gate fills the bezel.
 - **Notch:** on the capsule's inner side, at the best guess.
 - **Contrast targets:** outline vs gate 2.0:1 or more (dark, 34% gate) up to 5.7:1 (light, 70% gate); outline vs arc 3.9:1 (light), 4.7:1 (dark). A plain 40% arc on a full-ring gate measured 1.13:1 (light), 1.17:1 (dark), which is why the outline exists.

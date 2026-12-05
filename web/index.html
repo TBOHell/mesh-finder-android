@@ -1084,21 +1084,26 @@ async function setTagSpeed(num, speed) {
         return b.minInterval === sp.minInterval && b.minDist === sp.minDist && b.broadcastSecs === sp.broadcastSecs; },
       true, speed === 'hunt' ? 'Hunt' : 'Calm');
   } catch (e) {
-    if (seen && seen.minInterval === sp.minInterval && seen.broadcastSecs !== sp.broadcastSecs)   /* the firmware clamped the heartbeat: say the number */
-      throw new Error('The tag set its heartbeat to ' + seen.broadcastSecs + ' s instead of ' + sp.broadcastSecs + ' s.');
-    throw e;
+    /* the new settings went out: whatever went wrong after, the tag may already be on them (2026-12-05: link dropped mid-Hunt) */
+    const err = seen && seen.minInterval === sp.minInterval && seen.broadcastSecs !== sp.broadcastSecs   /* the firmware clamped the heartbeat: say the number */
+      ? new Error('The tag set its heartbeat to ' + seen.broadcastSecs + ' s instead of ' + sp.broadcastSecs + ' s.') : e instanceof Error ? e : new Error(String(e));
+    err.sent = true;
+    throw err;
   }
   return sp.broadcastSecs;
 }
 
 /* ---- M3 part 2: two speeds. Follow one of your trackers -> Hunt; let go -> Calm. Each change is confirmed by reading
    it back; until then it is retried every 30 s while the app runs and the radio is connected (Last spot: it waits).
-   tk.speed is what the tag confirmed (the breathing shows that), tk.want is what it should be. Friends' nodes: never. ---- */
+   tk.speed is what the tag confirmed (the breathing shows that), tk.want is what it should be. Friends' nodes: never.
+   tk.speed 'unsure': a change was sent but not confirmed, so the tag may be on either speed. It counts as possibly fast
+   (calm line and notification stay up) and the wanted speed is always sent again. ---- */
+const speedLabel = s => s === 'hunt' ? 'Hunt' : s === 'calm' ? 'Calm' : 'Not confirmed';
 const SPEED_RETRY_MS = 30000;
 /* M3 part 5, the way back to Calm: a tracker you let go of that has not confirmed Calm yet. Shown on the calm line and in
    the notification (which stays up for it), so a fast tag is never out of sight. */
-const pendingCalm = () => [...state.trackers.values()].filter(t => !t.demo && !t.broken && t.want === 'calm' && t.speed === 'hunt');
-const fastTagName = () => { const t = [...state.trackers.values()].find(t => !t.demo && !t.broken && (t.speed === 'hunt' || t.want === 'hunt')); return t ? nodeName(getNode(t.num)) : ''; };
+const pendingCalm = () => [...state.trackers.values()].filter(t => !t.demo && !t.broken && t.want === 'calm' && t.speed !== 'calm');
+const fastTagName = () => { const t = [...state.trackers.values()].find(t => !t.demo && !t.broken && (t.speed !== 'calm' || t.want === 'hunt')); return t ? nodeName(getNode(t.num)) : ''; };
 const speedSync = { busy: false, nextTry: 0 };
 function wantSpeeds() {
   let any = false;
@@ -1121,6 +1126,7 @@ async function syncSpeeds() {
     tk.beat = await setTagSpeed(tk.num, want);
     tk.speed = want; tk.err = ''; log(nodeName(n) + ' confirmed ' + (want === 'hunt' ? 'Hunt' : 'Calm'));
   } catch (e) {
+    if (e.sent && tk.speed !== want) tk.speed = 'unsure';   /* sent, not confirmed: never assume the old speed still holds */
     tk.err = e.message; speedSync.nextTry = Date.now() + SPEED_RETRY_MS;
     log(nodeName(n) + ': ' + e.message + ' Trying again in 30 s.');
   }
@@ -3016,7 +3022,7 @@ function refreshNodeStats() {
   box.textContent = '';
   const tk = myTracker(n);
   const sig = Number.isFinite(n.snr) && n.num !== state.myNum ? (n.snr > 0 ? '+' : '') + Math.round(n.snr) + ' dB · ' + sigLevel(n.snr) + '/4' : '—';
-  for (const [k, v, cls] of [[dlab, dist], ['Heard', MF.fmtAge(age), MF.ageClass(age)], ['Battery', batt], ['Signal', sig]].concat(tk ? [['Speed', tk.speed === 'hunt' ? 'Hunt' : 'Calm']] : [])) {
+  for (const [k, v, cls] of [[dlab, dist], ['Heard', MF.fmtAge(age), MF.ageClass(age)], ['Battery', batt], ['Signal', sig]].concat(tk ? [['Speed', speedLabel(tk.speed)]] : [])) {
     const b = el('b', { text: v }); if (cls) b.className = cls;
     box.append(el('div', {}, el('small', { text: k }), b));
   }
@@ -3209,7 +3215,7 @@ function renderPage(force) {
     sm.textContent = '';
     if (note) sm.textContent = note;
     else if (tk) {
-      const sp = document.createElement('span'); sp.className = 'spd'; sp.textContent = tk.speed === 'hunt' ? 'Hunt' : 'Calm';
+      const sp = document.createElement('span'); sp.className = 'spd'; sp.textContent = speedLabel(tk.speed);
       const pend = tk.want === 'hunt' && tk.speed === 'hunt' && tk.beat && tk.beat !== huntBeat() ? ' \u2192 heartbeat ' + huntBeat() / 60 + ' min...' : tk.want && tk.want !== tk.speed ? ' \u2192 ' + (tk.want === 'hunt' ? 'Hunt' : 'Calm') + (radioLive() ? '...' : ' (waiting for your radio)') : '';
       sm.append(sp, pend + ' · ' + MF.fmtAge(age) + (battText(n) ? ' · ' + battText(n) : ''));
     }
@@ -3286,7 +3292,7 @@ function syncSettingsUI() {
       rel.textContent = 'Releasing...';
       releaseTracker(t.num).then(() => syncSettingsUI(), e => { rel.textContent = e.message; setTimeout(syncSettingsUI, 4000); });
     });
-    tl.append(el('div', { class: 'trk-row' }, el('i', { style: 'background:' + (n ? nodeColor(n) : 'var(--mute)') }), el('span', { text: nm + (t.broken ? ' · settings not put back' : ' · ' + (t.speed === 'hunt' ? 'Hunt' : 'Calm')) }), rel));
+    tl.append(el('div', { class: 'trk-row' }, el('i', { style: 'background:' + (n ? nodeColor(n) : 'var(--mute)') }), el('span', { text: nm + (t.broken ? ' · settings not put back' : ' · ' + speedLabel(t.speed)) }), rel));
   }
   if (!state.trackers.size) tl.append(el('p', { class: 'hint left', text: 'None yet.' }));
   $('heartbeat').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === huntBeat())));

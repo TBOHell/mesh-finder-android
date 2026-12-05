@@ -101,6 +101,12 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .roster{list-style:none;margin:0;padding:0}
 .roster li{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 6px;margin:0 -6px;border-radius:10px;cursor:pointer}
 .roster li.old{opacity:.45}   /* not heard for an hour: greyed, at the bottom */
+.checks li.old{opacity:.45}
+.newb{display:inline-block;font-size:11px;font-weight:500;line-height:1.5;padding:0 6px;margin-left:6px;border-radius:6px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--ink);vertical-align:1px}   /* M4 0b: heard first since you last looked */
+.srch{width:100%;box-sizing:border-box;font:inherit;font-size:16px;min-height:44px;padding:0 12px;margin:2px 0 4px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);user-select:text;-webkit-user-select:text}
+.srch:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.pg-note.top{margin:2px 0 6px}
+.rs-plate.big{min-height:64px;font-size:16px;margin-top:12px}
 .roster li.sel{background:color-mix(in srgb,var(--accent) 13%,transparent)}
 .roster i{width:12px;height:12px;border-radius:50%;flex:none}
 .roster .nm2{flex:1;min-width:0}
@@ -400,6 +406,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
     <p id="rcHint" class="hint left">Disconnect the Meshtastic app from your radio before connecting here. The radio talks to one app at a time.</p>
   </section>
   <div class="menuplates">   <!-- You and Your radio live here, not on the radar: a tap at the centre kept hitting nearby nodes (owner, 2026-12-05) -->
+    <button id="btnAllNodes" type="button" class="rs-plate">All nodes<small id="allNodesSub">none heard yet</small></button>   <!-- M4 0b: All nodes moved here from the first tab -->
     <button id="btnYou" type="button" class="rs-plate">You<small>your position, copy coordinates</small></button>
     <button id="btnYourRadio" type="button" class="rs-plate">Your radio<small>name, channels, sharing</small></button>
     <button id="adoptBtn" type="button" class="rs-plate">Adopt a tracker<small>pair a tag, make it yours</small></button>   <!-- under Your radio (owner, 2026-12-05) -->
@@ -843,7 +850,7 @@ function autoOuter(far) {
   if (snug < cur) return (inst.outerAuto = snug);                                /* zoom in only with room to spare */
   return cur;
 }
-const state = { nodes: new Map(), groups: [], activeGroup: 'all', target: null, myNum: null, me: null, heading: null, headingSrc: 'none', mode: 'off' };
+const state = { nodes: new Map(), groups: [], activeGroup: null, seen: new Set(), target: null, myNum: null, me: null, heading: null, headingSrc: 'none', mode: 'off' };
 let demoTimer = null;
 /* ---------- Settings: tracking gate + radar range (saved separately so Demo can't lose them) ---------- */
 const SKEY = 'meshfinder.settings';
@@ -978,7 +985,17 @@ function plausibleTime(unixSec) {
 /* ---------- Groups: named sets of nodes; a node can be in any number of them ---------- */
 const MAX_GROUPS = 30, NAME_MAX = 24;
 const activeGroupObj = () => state.groups.find(g => g.id === state.activeGroup) || null;
-const inActive = num => { const g = activeGroupObj(); return g ? g.members.has(num) : true; };
+const allOpen = () => sheet.kind === 'all' && !sheet.clip.hidden && !sheet.closing;   /* M4 0b: the radar shows everyone while All nodes is open */
+const inActive = num => { if (allOpen()) return true; const g = activeGroupObj(); return g ? g.members.has(num) : true; };
+const isNewNode = n => n.num !== state.myNum && !state.seen.has(n.num);   /* heard first since All nodes or a group editor was last open */
+function markSeen() { let any = false; for (const k of state.nodes.keys()) if (!state.seen.has(k)) { state.seen.add(k); any = true; } if (any) changed('seen'); }
+function fixActive() { if (!state.groups.length) state.activeGroup = null; else if (!activeGroupObj()) state.activeGroup = state.groups[0].id; }
+/* search in All nodes and the group editor: long name, short name, nickname, node ID; case-insensitive, spaces trimmed */
+function nodeMatch(n, q) {
+  q = String(q || '').trim().toLowerCase(); if (!q) return true;
+  const hx = n.num.toString(16);
+  return [nodeName(n), n.long, n.short, n.nick, '!' + hx.padStart(8, '0'), '!' + hx].some(t => t && String(t).toLowerCase().includes(q));
+}
 const cleanName = raw => { const c = String(raw == null ? '' : raw).replace(/\s+/g, ' ').replace(/[\u0000-\u001f\u007f]/g, '').trim(); const cut = Array.from(c).slice(0, NAME_MAX).join('').trim(); return cut; };
 function addGroup(name, members) {
   const g = { id: 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), name, members: new Set(members || []) };
@@ -1007,7 +1024,8 @@ function update() {
   if (!dirty.size) return;
   const d = new Set(dirty); dirty.clear();
   const any = (...k) => d.has('all') || k.some(x => d.has(x));
-  if (any('nodes', 'groups', 'active', 'target')) save();
+  if (any('groups', 'active', 'all')) fixActive();
+  if (any('nodes', 'groups', 'active', 'target', 'seen')) save();
   if (any('settings')) saveSettings();
   if (any('groups')) renderTabs(); else if (any('active')) styleTabs();
   if (any('settings') || menu.open) syncSettingsUI();
@@ -1024,7 +1042,7 @@ function saveNow() {
   if (state.mode === 'demo') return;
   try {
     localStorage.setItem(KEY, JSON.stringify({ nodes: [...state.nodes.values()], groups: state.groups.map(g => ({ id: g.id, name: g.name, members: [...g.members] })),
-      activeGroup: state.activeGroup, target: state.target, myNum: state.myNum }));
+      activeGroup: state.activeGroup, seen: [...state.seen], target: state.target, myNum: state.myNum }));
   } catch (e) { log('Could not save: ' + e.message); }
 }
 function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 1500); }
@@ -1048,7 +1066,8 @@ function load() {
       state.groups.push({ id, name, members: new Set((Array.isArray(g.members) ? g.members : []).filter(Number.isFinite).map(x => x >>> 0)) });
     }
     if (!state.groups.length && Array.isArray(d.tracked) && d.tracked.length) addGroup('My nodes', d.tracked.filter(Number.isFinite).map(x => x >>> 0));
-    state.activeGroup = state.groups.some(g => g.id === d.activeGroup) ? d.activeGroup : (state.groups.length && d.tracked ? state.groups[0].id : 'all');
+    state.activeGroup = state.groups.some(g => g.id === d.activeGroup) ? d.activeGroup : state.groups.length ? state.groups[0].id : null;   /* M4 0b: a saved 'all' opens the first group (or Start) */
+    state.seen = new Set(Array.isArray(d.seen) ? d.seen.filter(Number.isFinite).map(x => x >>> 0) : [...state.nodes.keys()]);   /* first run of 0b: everyone saved so far counts as seen */
     state.target = Number.isFinite(d.target) ? d.target >>> 0 : null;
     state.myNum = Number.isFinite(d.myNum) ? d.myNum >>> 0 : null;
     if (state.nodes.size) log('Loaded ' + state.nodes.size + ' saved nodes');
@@ -1864,7 +1883,7 @@ function startDemo() {
   stopDemo(); ble.lost = false;
   saveNow();
   state.mode = 'demo';
-  state.nodes.clear(); state.groups = []; state.activeGroup = 'all';
+  state.nodes.clear(); state.groups = []; state.activeGroup = null;
   const base = state.me || { lat: 39.6403, lon: -106.3742 };
   if (!state.me) state.me = { lat: base.lat, lon: base.lon, acc: 8, fake: true };
   const mk = (num, long, short, dLat, dLon, batt, color) => { const n = getNode(num); n.long = long; n.short = short; n.batt = batt; n.color = color; n.heard = Date.now(); setPosition(num, { lat: base.lat + dLat, lon: base.lon + dLon }, Date.now()); return n; };
@@ -1905,7 +1924,7 @@ function stopDemo() {
   $('demoHead').hidden = true;
   clearTerrain();
   if (state.headingSrc === 'demo') { state.heading = null; state.headingSrc = 'none'; }
-  state.nodes.clear(); state.groups = []; state.activeGroup = 'all'; state.target = null;
+  state.nodes.clear(); state.groups = []; state.activeGroup = null; state.target = null;
   for (const [k, v] of state.trackers) if (v.demo) state.trackers.delete(k);
   pings.clear();
   if (state.me && state.me.fake) state.me = null;
@@ -3037,7 +3056,8 @@ function render() {
     state.headingSrc === 'gps' ? 'Direction from GPS while moving (no compass).' :
     state.headingSrc === 'demo' ? 'Demo: drag the compass ring or the slider above to turn.' : 'No compass found: north is up.';
   if (inst.band && state.heading != null && t) $('headingNote').textContent += ' Stay in the colored lane: 1 buzz = ' + shortName(t) + ' is to your left, 2 buzzes = to your right.';
-  const cnt = $('allCount'); if (cnt) cnt.textContent = String([...state.nodes.keys()].filter(k => k !== state.myNum).length);
+  allNodesSub();
+  if (sheet.kind === 'all') drawAllList();
   if (sheet.kind === 'node') refreshNodeStats();
   if (sheet.kind === 'you') refreshYouStats();
   if (menu.open) refreshRadio();
@@ -3075,6 +3095,7 @@ function openSheet(kind, opts, originEl) {
   buildSheet(opts);
   placeSheet();
   sheet.clip.hidden = false; sheet.el.scrollTop = 0; layerPush('sheet', () => closeSheet());
+  if (kind === 'all') changed('active');   /* the radar shows everyone */
   sheet.scrim.classList.add('on'); document.body.style.overflow = 'hidden';
   play(sheet.el, [
     { transform: 'translateY(100%)' },
@@ -3086,6 +3107,7 @@ function openSheet(kind, opts, originEl) {
 function closeSheet(instant) {
   if (sheet.clip.hidden || sheet.closing) return;
   clearTimeout(sheet.armed); sheet.armed = null; layerPop('sheet'); menu.btn.setAttribute('aria-expanded', 'false');
+  if (sheet.kind === 'all' || sheet.kind === 'group') { markSeen(); changed('active'); }   /* M4 0b: closing marks everyone in it as seen; the radar goes back to the group */
   rsCloseBubble(false); rs.pinActive = false; rsFreeze(false);
   const done = () => { sheet.closing = false; sheet.clip.hidden = true; sheet.el.style.transform = ''; sheet.kind = null; stashMenu(); sheet.inner.textContent = ''; $('nbBox').classList.remove('lifted'); };
   sheet.scrim.classList.remove('on'); document.body.style.overflow = '';
@@ -3129,6 +3151,7 @@ function buildSheet(opts) {
   else if (sheet.kind === 'you') buildYouSheet();
   else if (sheet.kind === 'radio') buildRadioSheet();
   else if (sheet.kind === 'adopt') buildAdoptSheet();
+  else if (sheet.kind === 'all') buildAllSheet();
   else buildGroupSheet(opts);
 }
 function leashHint(n) {
@@ -3190,7 +3213,7 @@ function buildNodeSheet() {
     el('button', { text: '+ New group with this node', onclick: () => openSheet('group', { mode: 'new', preset: [n.num] }, sheet.origin) }));
   const forget = el('button', { class: 'danger' });
   twoTap(forget, 'Forget this node', 'Tap again to forget ' + shortName(n), () => {
-    state.nodes.delete(n.num); pulses.delete(n.num); inst.vis.delete(n.num);
+    state.nodes.delete(n.num); state.seen.delete(n.num); pulses.delete(n.num); inst.vis.delete(n.num);
     for (const g of state.groups) g.members.delete(n.num);
     if (state.target === n.num) state.target = null;
     log('Forgot ' + nodeName(n)); closeSheet(); changed('nodes', 'groups', 'target');
@@ -4002,48 +4025,112 @@ function buildGroupSheet(opts) {
     closeSheet(); changed('groups', 'active');
   };
   sheet.inner.append(form);
-  const nodes = [...state.nodes.values()].filter(n => n.num !== state.myNum).sort((a, b) => nodeName(a).localeCompare(nodeName(b)));
-  sheet.inner.append(el('div', { class: 'sh-sec', text: nodes.length ? 'Nodes in this group' : 'No nodes heard yet' }));
-  if (nodes.length) {
-    const ul = el('ul', { class: 'checks' });
-    for (const n of nodes) ul.append(checkRow(nodeName(n), nodeColor(n), picked.has(n.num), on => {
-      on ? picked.add(n.num) : picked.delete(n.num);
-      if (!isNew) { on ? g.members.add(n.num) : g.members.delete(n.num); changed('groups'); }
-    }));
-    sheet.inner.append(ul);
-  }
+  /* M4 0b: search, then "New since you last looked", then everyone else (fresh by distance, old greyed at the bottom) */
+  const all = byDistance([...state.nodes.values()].filter(n => n.num !== state.myNum));
+  const box = el('div');
+  const draw = () => {
+    box.textContent = '';
+    const q = srch.value, list = all.filter(n => nodeMatch(n, q)), nw = list.filter(isNewNode), rest = list.filter(n => !isNewNode(n));
+    if (!all.length) { box.append(el('div', { class: 'sh-sec', text: 'No nodes heard yet' })); return; }
+    if (!list.length) { box.append(el('p', { class: 'pg-note', text: 'No nodes match “' + q.trim() + '”.' })); return; }
+    const sec = (title, nodes) => {
+      if (!nodes.length) return;
+      const ul = el('ul', { class: 'checks' });
+      for (const n of nodes) {
+        const li = checkRow(nodeName(n), nodeColor(n), picked.has(n.num), on => {
+          on ? picked.add(n.num) : picked.delete(n.num);
+          if (!isNew) { on ? g.members.add(n.num) : g.members.delete(n.num); changed('groups'); }
+        });
+        if (isOld(n)) li.classList.add('old');
+        if (isNewNode(n)) li.querySelector('label').append(el('span', { class: 'newb', text: 'new' }));
+        ul.append(li);
+      }
+      box.append(el('div', { class: 'sh-sec', text: title }), ul);
+    };
+    sec('New since you last looked', nw);
+    sec(nw.length ? 'Everyone else' : 'Nodes in this group', rest);
+  };
+  const srch = searchField(draw);
+  if (all.length) sheet.inner.append(srch);
+  sheet.inner.append(box); draw();
   if (!isNew) {
     const del = el('button', { class: 'danger' });
     twoTap(del, 'Delete group', 'Tap again to delete “' + g.name + '”', () => {
       state.groups = state.groups.filter(x => x.id !== g.id);
-      if (state.activeGroup === g.id) state.activeGroup = 'all';
+      if (state.activeGroup === g.id) state.activeGroup = null;   /* fixActive picks the first group left, or Start */
       log('Deleted group ' + g.name); closeSheet(); changed('groups', 'active');
     });
     sheet.inner.append(el('div', { class: 'sh-row' }, del));
   }
 }
+function searchField(oninput) {
+  const s = el('input', { type: 'search', class: 'srch', maxlength: '40', autocomplete: 'off', enterkeyhint: 'search', placeholder: 'Search nodes', 'aria-label': 'Search nodes' });
+  s.oninput = () => oninput();
+  s.onkeydown = e => { if (e.key === 'Enter') s.blur(); };
+  return s;
+}
+/* ---------- All nodes: a tall sheet from the menu (M4 0b). Everyone heard, with search; the radar shows everyone while it is open ---------- */
+const allUI = { list: null, q: null, sig: '' };
+function allNodesSub() {
+  const b = $('allNodesSub'); if (!b) return;
+  const others = [...state.nodes.values()].filter(n => n.num !== state.myNum), nNew = others.filter(isNewNode).length;
+  b.textContent = others.length ? others.length + ' heard' + (nNew ? ' · ' + nNew + ' new' : '') : 'none heard yet';
+}
+function buildAllSheet() {
+  sheet.inner.append(sheetHead('All nodes', null));
+  allUI.q = searchField(() => drawAllList(true));
+  allUI.list = el('div'); allUI.sig = '';
+  sheet.inner.append(allUI.q, el('p', { class: 'pg-note top', text: 'Tap to follow. The radar shows everyone while this is open.' }), allUI.list);
+  drawAllList(true);
+}
+function drawAllList(force) {
+  if (sheet.kind !== 'all' || !allUI.list) return;
+  const now = Date.now(), q = allUI.q.value;
+  const all = [...state.nodes.values()].filter(n => n.num !== state.myNum), list = byDistance(all.filter(n => nodeMatch(n, q)), now);
+  const inG = n => state.groups.some(g => g.members.has(n.num));
+  const sig = q + '|' + list.map(n => n.num + ':' + n.color + ':' + nodeName(n) + ':' + (inG(n) ? 1 : 0) + (isNewNode(n) ? 'n' : '') + (myTracker(n) ? 't' : '')).join(',') + '|' + state.target;
+  if (force || sig !== allUI.sig) {
+    allUI.sig = sig; const box = allUI.list; box.textContent = '';
+    if (!all.length) box.append(el('p', { class: 'pg-note', text: 'No nodes yet. Connect your radio or try Demo, both in this menu.' }));
+    else if (!list.length) box.append(el('p', { class: 'pg-note', text: 'No nodes match “' + q.trim() + '”.' }));
+    else {
+      /* owner, 2026-12-05: nodes in any of your groups first, apart from nodes only heard */
+      const mine = list.filter(inG), rest = list.filter(n => !inG(n)), split = state.groups.length && mine.length && rest.length;
+      const sec = (title, nodes) => {
+        if (!nodes.length) return;
+        if (split) box.append(el('div', { class: 'sh-sec', text: title }));
+        const ul = el('ul', { class: 'roster' });
+        for (const n of nodes) ul.append(rosterLi(n, { inSheet: true }));
+        box.append(ul);
+      };
+      sec('In your groups', mine); sec('Not in a group', rest);
+    }
+  }
+  refreshRoster(allUI.list, now, true);
+}
 
 /* ---------- Notebook: tabs + page under the compass ---------- */
 const nb = { tabs: $('tabs'), page: $('page'), pin: $('pin'), busy: false, drag: null, holding: false, sig: '' };
-const tabIds = () => ['all', ...state.groups.map(g => g.id)];
+const tabIds = () => state.groups.length ? state.groups.map(g => g.id) : [null];   /* M4 0b: only your groups; with none, one Start tab */
 const groupTabs = () => [...nb.tabs.querySelectorAll('.tab:not(.add)')];
 const tabIndex = () => Math.max(0, tabIds().indexOf(state.activeGroup));
 function renderTabs() {
   const ids = tabIds();
   nb.tabs.textContent = '';
   ids.forEach((id, i) => {
-    const g = id === 'all' ? null : state.groups.find(x => x.id === id);
+    const g = state.groups.find(x => x.id === id);
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'tab'; b.setAttribute('role', 'tab');
-    b.textContent = g ? g.name : 'All nodes'; b.title = b.textContent;
-    if (!g) { const c = document.createElement('small'); c.id = 'allCount'; c.textContent = String([...state.nodes.keys()].filter(k => k !== state.myNum).length); b.append(c); }
+    b.textContent = g ? g.name : 'Start'; b.title = b.textContent;
     b.onclick = () => nbGo(i);
     nb.tabs.append(b);
   });
-  const add = document.createElement('button');
-  add.type = 'button'; add.className = 'tab add'; add.textContent = '+'; add.setAttribute('aria-label', 'New group');
-  add.onclick = () => { if (sheet.kind === 'group' && !sheet.gid) return closeSheet(); openSheet('group', { mode: 'new' }, add); };
-  nb.tabs.append(add);
+  if (state.groups.length) {
+    const add = document.createElement('button');
+    add.type = 'button'; add.className = 'tab add'; add.textContent = '+'; add.setAttribute('aria-label', 'New group');
+    add.onclick = () => { if (sheet.kind === 'group' && !sheet.gid) return closeSheet(); openSheet('group', { mode: 'new' }, add); };
+    nb.tabs.append(add);
+  }
   styleTabs();
 }
 function styleTabs() {
@@ -4072,57 +4159,35 @@ const AUTO_CEIL_M = 3 * 1609.344;   /* auto range never goes past 3 mi */
 const ARC_SPEED_MINE = 3, ARC_SPEED_OTHER = 1.5;   /* M4 band: m/s a node may have moved since its fix (dog / walking). Tuned: ask the owner. */
 const TAPE_BAND = true;   /* M4 map view option A: the band on the heading tape; false = dial only (option B, parked) */
 const isOld = (n, now = Date.now()) => !n.heard || now - n.heard >= OLD_NODE_MS;
-function pageRows() {
-  const g = activeGroupObj(), now = Date.now();
-  const list = [...state.nodes.values()].filter(n => n.num !== state.myNum && (!g || g.members.has(n.num)));
+function byDistance(list, now = Date.now()) {
   const d = n => hasPos(n) && state.me ? MF.distance(state.me, n) : Infinity;
   return list.sort((a, b) => isOld(a, now) - isOld(b, now) || d(a) - d(b) || nodeName(a).localeCompare(nodeName(b)));
 }
-function renderPage(force) {
-  if (!force && (nb.busy || nb.drag || nb.holding)) return false;
-  const g = activeGroupObj(), rows = pageRows(), now = Date.now();
-  const sig = (g ? g.id : 'all') + '|' + rows.map(n => n.num + ':' + n.color + ':' + nodeName(n) + ':' + (myTracker(n) ? 1 : 0)).join(',') + '|' + state.target + '|' + (g ? g.name : '');
-  if (sig !== nb.sig || force) {
-    nb.sig = sig; nb.pin.textContent = '';
-    const head = document.createElement('div'); head.className = 'pg-head';
-    const h = document.createElement('h3'); h.textContent = g ? g.name : 'All nodes';
-    const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = g ? 'Edit' : '+ Group';
-    edit.setAttribute('aria-label', g ? 'Edit ' + g.name : 'New group');
-    edit.onclick = () => g ? openSheet('group', { gid: g.id }, groupTabs()[tabIndex()]) : openSheet('group', { mode: 'new' }, edit);
-    head.append(h, edit); nb.pin.append(head);
-    if (rows.length) {
-      const ul = document.createElement('ul'); ul.className = 'roster';
-      for (const n of rows) {
-        const li = document.createElement('li'); li.dataset.num = n.num;
-        if (n.num === state.target) li.className = 'sel';
-        li.innerHTML = '<i></i><div class="nm2"><b></b><small></small></div><span class="d"></span>';
-        li.querySelector('i').style.background = nodeColor(n); li.querySelector('i').style.setProperty('--c', nodeColor(n));
-        li.querySelector('b').textContent = nodeName(n);
-        if (myTracker(n)) { const tag = document.createElement('span'); tag.className = 'mine'; tag.textContent = '· your tracker'; li.querySelector('b').append(tag); }
-        if (n.num !== state.myNum) li.append(pingButton(n.num));
-        gesture(li, { accept: () => sheet.clip.hidden && !nb.busy ? {} : null,
-          progress(c, p) { li.classList.toggle('holding', p > 0); li.style.setProperty('--hp', (p * 100).toFixed(1) + '%'); nb.holding = p > 0; },
-          tap() { setTarget(n.num); },
-          hold() { openSheet('node', { num: n.num }, li); } });
-        ul.append(li);
-      }
-      nb.pin.append(ul);
-    } else {
-      const p = document.createElement('p'); p.className = 'pg-note';
-      p.textContent = g ? 'Nobody in this group yet. Tap Edit to add nodes.' : 'No nodes yet. Open the menu to connect your radio or try Demo.';
-      nb.pin.append(p);
-    }
-    const t = state.target != null ? state.nodes.get(state.target) : null;
-    if (g && t && !g.members.has(t.num)) {
-      const p = document.createElement('p'); p.className = 'pg-note';
-      p.textContent = 'Following ' + nodeName(t) + ': not in this group, shown faded.';
-      nb.pin.append(p);
-    }
-  }
-  nb.pin.querySelectorAll('.roster li').forEach(li => {
+function pageRows() {
+  const g = activeGroupObj();
+  return g ? byDistance([...state.nodes.values()].filter(n => n.num !== state.myNum && g.members.has(n.num))) : [];
+}
+/* one node row, on a page or in the All nodes sheet: tap follows, hold opens the node sheet */
+function rosterLi(n, opts = {}) {
+  const li = document.createElement('li'); li.dataset.num = n.num;
+  if (n.num === state.target) li.className = 'sel';
+  li.innerHTML = '<i></i><div class="nm2"><b></b><small></small></div><span class="d"></span>';
+  li.querySelector('i').style.background = nodeColor(n); li.querySelector('i').style.setProperty('--c', nodeColor(n));
+  li.querySelector('b').textContent = nodeName(n);
+  if (opts.inSheet && isNewNode(n)) li.querySelector('b').append(el('span', { class: 'newb', text: 'new' }));
+  if (myTracker(n)) { const tag = document.createElement('span'); tag.className = 'mine'; tag.textContent = '· your tracker'; li.querySelector('b').append(tag); }
+  if (n.num !== state.myNum) li.append(pingButton(n.num));
+  gesture(li, { accept: () => opts.inSheet ? (sheet.kind === 'all' && !sheet.closing ? {} : null) : sheet.clip.hidden && !nb.busy ? {} : null,
+    progress(c, p) { li.classList.toggle('holding', p > 0); li.style.setProperty('--hp', (p * 100).toFixed(1) + '%'); if (!opts.inSheet) nb.holding = p > 0; },
+    tap() { setTarget(n.num); },
+    hold() { openSheet('node', { num: n.num }, li); } });
+  return li;
+}
+function refreshRoster(root, now, showGroups) {
+  root.querySelectorAll('.roster li').forEach(li => {
     const n = state.nodes.get(+li.dataset.num); if (!n) return;
     const age = n.heard ? (now - n.heard) / 1000 : NaN, sm = li.querySelector('small');
-    const inN = activeGroupObj() ? 0 : state.groups.filter(x => x.members.has(n.num)).length;
+    const inN = showGroups ? state.groups.filter(x => x.members.has(n.num)).length : 0;
     li.classList.toggle('old', isOld(n, now));
     const tk = myTracker(n), pn = pings.get(n.num), note = pn && pn.note && now < pn.noteUntil ? pn.note : '';
     li.querySelector('i').className = tk ? (tk.speed === 'hunt' ? 'brH' : 'brC') : '';
@@ -4130,7 +4195,7 @@ function renderPage(force) {
     if (note) sm.textContent = note;
     else if (tk) {
       const sp = document.createElement('span'); sp.className = 'spd'; sp.textContent = speedLabel(tk.speed);
-      const pend = tk.want === 'hunt' && tk.speed === 'hunt' && tk.beat && tk.beat !== huntBeat() ? ' \u2192 heartbeat ' + huntBeat() / 60 + ' min...' : tk.want && tk.want !== tk.speed ? ' \u2192 ' + (tk.want === 'hunt' ? 'Hunt' : 'Calm') + (radioLive() ? '...' : ' (waiting for your radio)') : '';
+      const pend = tk.want === 'hunt' && tk.speed === 'hunt' && tk.beat && tk.beat !== huntBeat() ? ' → heartbeat ' + huntBeat() / 60 + ' min...' : tk.want && tk.want !== tk.speed ? ' → ' + (tk.want === 'hunt' ? 'Hunt' : 'Calm') + (radioLive() ? '...' : ' (waiting for your radio)') : '';
       if (tk.loraMaybe) sp.textContent = 'May be on ' + presetLabel(MF.PRESETS[tk.loraMaybe.to.preset] || 'LongFast');
       sm.append(sp, pend + ' · ' + MF.fmtAge(age) + (battText(n) ? ' · ' + battText(n) : ''));
     }
@@ -4139,6 +4204,42 @@ function renderPage(force) {
     if (!note && n.num !== state.myNum) { const sb = nodeSigBars(n); if (sb) sm.append(sb); }
     li.querySelector('.d').textContent = hasPos(n) && state.me ? MF.fmtDist(MF.distance(state.me, n)) + ' ' + MF.cardinal(MF.bearing(state.me, n)) : hasPos(n) ? 'has GPS' : 'no position yet';
   });
+}
+function renderPage(force) {
+  if (!force && (nb.busy || nb.drag || nb.holding)) return false;
+  const g = activeGroupObj(), rows = pageRows(), now = Date.now();
+  const sig = (g ? g.id : 'start') + '|' + rows.map(n => n.num + ':' + n.color + ':' + nodeName(n) + ':' + (myTracker(n) ? 1 : 0)).join(',') + '|' + state.target + '|' + (g ? g.name : '');
+  if (sig !== nb.sig || force) {
+    nb.sig = sig; nb.pin.textContent = '';
+    const head = document.createElement('div'); head.className = 'pg-head';
+    const h = document.createElement('h3'); h.textContent = g ? g.name : 'No groups yet';
+    head.append(h);
+    if (g) {
+      const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = 'Edit';
+      edit.setAttribute('aria-label', 'Edit ' + g.name);
+      edit.onclick = () => openSheet('group', { gid: g.id }, groupTabs()[tabIndex()]);
+      head.append(edit);
+    }
+    nb.pin.append(head);
+    if (!g) {
+      /* M4 0b: the Start tab. The radar shows everyone until there is a group */
+      nb.pin.append(el('p', { class: 'pg-note', text: 'Groups are the tabs: Dog, Crew, Trip. The radar shows everyone until you make one.' }));
+      const plate = el('button', { type: 'button', class: 'rs-plate big', text: 'New group' });
+      plate.onclick = () => openSheet('group', { mode: 'new' }, plate);
+      nb.pin.append(plate, el('p', { class: 'pg-note', text: 'Everyone your radio hears is in the menu, under All nodes.' }));
+    } else if (rows.length) {
+      const ul = document.createElement('ul'); ul.className = 'roster';
+      for (const n of rows) ul.append(rosterLi(n));
+      nb.pin.append(ul);
+    } else nb.pin.append(el('p', { class: 'pg-note', text: 'Nobody in this group yet. Tap Edit to add nodes.' }));
+    const t = state.target != null ? state.nodes.get(state.target) : null;
+    if (g && t && !g.members.has(t.num)) {
+      const p = document.createElement('p'); p.className = 'pg-note';
+      p.textContent = 'Following ' + nodeName(t) + ': not in this group, shown faded.';
+      nb.pin.append(p);
+    }
+  }
+  refreshRoster(nb.pin, now, false);
   return true;
 }
 function nbGo(i, fromDx) {
@@ -4193,6 +4294,7 @@ nb.tabs.addEventListener('keydown', e => {
 const menu = { el: $('menu'), home: $('menuHome'), btn: $('btnMenu'), get open() { return sheet.kind === 'menu' && !sheet.clip.hidden && !sheet.closing; } };
 function toggleMenu() { if (menu.open) return closeSheet(); openSheet('menu', {}, menu.btn); sheet.lastFocus = menu.btn; }
 function closeMenu() { if (menu.open) closeSheet(); }
+$('btnAllNodes').onclick = () => openSheet('all', {}, menu.btn);
 $('btnYou').onclick = () => openSheet('you', {}, menu.btn);
 $('btnYourRadio').onclick = () => openSheet('radio', {}, menu.btn);
 function stashMenu() { if (menu.el.parentNode !== menu.home) menu.home.append(menu.el); }   /* the menu body is reused, never rebuilt */
@@ -4277,7 +4379,7 @@ $('btnClear').onclick = () => {
   }
   clearTimeout(clearArmed); clearArmed = null; b.textContent = 'Forget saved nodes & trails';
   try { localStorage.removeItem(KEY); } catch (e) {}
-  state.nodes.clear(); state.groups = []; state.activeGroup = 'all'; state.target = null; changed('all'); log('Cleared saved data');
+  state.nodes.clear(); state.groups = []; state.activeGroup = null; state.seen.clear(); state.target = null; changed('all'); log('Cleared saved data');
 };
 
 /* ---------- Start ---------- */

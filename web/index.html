@@ -99,7 +99,7 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .pg-head h3{margin:0;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pg-head button{flex:none;min-height:36px;font-size:13px;padding:0 12px;color:var(--mute)}
 .roster{list-style:none;margin:0;padding:0}
-.roster li{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 6px;margin:0 -6px;border-radius:10px;cursor:pointer}
+.roster li{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 6px;margin:0 -6px;border-radius:10px;cursor:pointer}
 .roster li.old{opacity:.45}   /* not heard for an hour: greyed, at the bottom */
 .checks li.old{opacity:.45}
 .newb{display:inline-block;font-size:11px;font-weight:500;line-height:1.5;padding:0 6px;margin-left:6px;border-radius:6px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--ink);vertical-align:1px}   /* M4 0b: heard first since you last looked */
@@ -111,7 +111,8 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .roster i{width:12px;height:12px;border-radius:50%;flex:none}
 .roster .nm2{flex:1;min-width:0}
 .roster .nm2 b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.roster .nm2 small{font-size:12px}
+.roster .nm2 small{display:block;font-size:12px}
+.roster .nm2 small[hidden]{display:none}   /* M4 0c: the line under the name only for your tracker and a fresh ping reply */
 .roster .d{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .pg-note{font-size:13px;color:var(--mute);margin:8px 0 0}
 /* signal bars: SNR of the last packet your radio heard from the node (or from the last relay) */
@@ -195,9 +196,9 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .swatches button.pop span{animation:pop .28s ease}
 @keyframes pop{40%{transform:scale(1.25)}}
 .checks{list-style:none;margin:0;padding:0}
-.checks li{display:flex;align-items:center;gap:8px;min-height:46px;border-top:1px solid var(--line)}
+.checks li{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--line)}
 .checks li:first-child{border-top:0}
-.checks label{flex:1;display:flex;align-items:center;gap:10px;min-height:46px;cursor:pointer}
+.checks label{flex:1;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 .checks i{width:12px;height:12px;border-radius:50%;flex:none}
 .sh-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .sh-row button{flex:1 1 140px}
@@ -4187,7 +4188,6 @@ function refreshRoster(root, now, showGroups) {
   root.querySelectorAll('.roster li').forEach(li => {
     const n = state.nodes.get(+li.dataset.num); if (!n) return;
     const age = n.heard ? (now - n.heard) / 1000 : NaN, sm = li.querySelector('small');
-    const inN = showGroups ? state.groups.filter(x => x.members.has(n.num)).length : 0;
     li.classList.toggle('old', isOld(n, now));
     const tk = myTracker(n), pn = pings.get(n.num), note = pn && pn.note && now < pn.noteUntil ? pn.note : '';
     li.querySelector('i').className = tk ? (tk.speed === 'hunt' ? 'brH' : 'brC') : '';
@@ -4199,9 +4199,9 @@ function refreshRoster(root, now, showGroups) {
       if (tk.loraMaybe) sp.textContent = 'May be on ' + presetLabel(MF.PRESETS[tk.loraMaybe.to.preset] || 'LongFast');
       sm.append(sp, pend + ' · ' + MF.fmtAge(age) + (battText(n) ? ' · ' + battText(n) : ''));
     }
-    else sm.textContent = MF.fmtAge(age) + (inN ? ' · in ' + inN + (inN === 1 ? ' group' : ' groups') : '');
     sm.className = note ? '' : MF.ageClass(age);
-    if (!note && n.num !== state.myNum) { const sb = nodeSigBars(n); if (sb) sm.append(sb); }
+    if (!note && tk && n.num !== state.myNum) { const sb = nodeSigBars(n); if (sb) sm.append(sb); }
+    sm.hidden = !note && !tk;   /* M4 0c option B: other rows are one line; age shows by gray (rule 10) */
     li.querySelector('.d').textContent = hasPos(n) && state.me ? MF.fmtDist(MF.distance(state.me, n)) + ' ' + MF.cardinal(MF.bearing(state.me, n)) : hasPos(n) ? 'has GPS' : 'no position yet';
   });
 }

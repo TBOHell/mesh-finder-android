@@ -92,6 +92,41 @@ const lora = MF.parseAdmin(MF.pbEncode({ 6: [MF.W.msg({ 6: [MF.W.msg(MF.msg([1, 
 eq('lora preset', [lora.usePreset, lora.presetName, lora.region], [true, 'LongFast', 1]);
 eq('ping on channel 1', hex(MF.positionRequest(1, 2, 1)), '0a 16 15 01 00 00 00 18 01 22 06 08 03 12 00 18 01 35 02 00 00 00 48 03');
 
+// 11. M6 encoder additions
+eq('config reset (field 99)', hex(MF.adminFactoryResetConfig(Uint8Array.from([7]))), '98 06 01 aa 06 01 07');
+eq('device wipe (94) can never be sent', [Object.values(MF.ADMIN).includes(94), 'adminFactoryResetDevice' in MF], [false, false]);
+// LoRa: region and speed change, hop limit (8), tx enabled (9) and an unknown field stay
+const loraRaw = MF.pb(MF.pbEncode(MF.msg([1, MF.W.bool(true)], [7, MF.W.varint(1)], [8, MF.W.varint(3)], [9, MF.W.bool(true)], [77, MF.W.varint(5)])));
+eq('lora: MediumFast, EU_868, rest kept', hex(MF.pbEncode(MF.applyLora(loraRaw, { preset: 4, region: 3 }))), '08 01 10 04 38 03 40 03 48 01 e8 04 05');
+eq('lora: back to LongFast drops field 2', hex(MF.pbEncode(MF.applyLora(MF.applyLora(loraRaw, { preset: 4 }), { preset: 0 }))), '08 01 38 01 40 03 48 01 e8 04 05');
+eq('set lora config', hex(MF.adminSetConfig(MF.CFG.LORA, MF.applyLora({}, { preset: 4, region: 1 }), Uint8Array.from([2]))), '92 02 08 32 06 08 01 10 04 38 01 aa 06 01 02');
+eq('region names', [MF.REGIONS[1], MF.REGIONS[3], MF.REGIONS[0]], ['US', 'EU_868', 'UNSET']);
+// base64url: every byte value, all three tail lengths, both alphabets, padding
+const all = Uint8Array.from({ length: 256 }, (_, i) => i);
+eq('base64url round trip 256/255/254 bytes', [all, all.slice(1), all.slice(2)].map(b => hex(MF.unb64(MF.b64url(b))) === hex(b)), [true, true, true]);
+eq('base64: known value, padded and standard alphabet', [MF.b64url(Uint8Array.from([0xfb, 0xff])), hex(MF.unb64('+/8=')), hex(MF.unb64('-_8'))], ['-_8', 'fb ff', 'fb ff']);
+// The default channel link (LongFast, default key): recalled, not yet checked against the owner's Meshtastic app
+const def = MF.parseChannelUrl('https://meshtastic.org/e/#CgMSAQESBggBQANIAQ');
+eq('default link: one channel, default key, preset', [def.channels.length, def.channels[0].name, Array.from(def.channels[0].psk), def.lora.usePreset, def.lora.presetName, def.add], [1, '', [1], true, 'LongFast', false]);
+eq('default link re-encodes identically', MF.channelUrl(def.channels.map(c => c.raw.settings), def.lora.raw), 'https://meshtastic.org/e/#CgMSAQESBggBQANIAQ');
+// Our own share: two channels (one with an emoji name), MediumFast in the US, add mode; padded and unpadded both read
+const st = (name, psk, prec) => MF.pb(MF.pbEncode(MF.msg([2, MF.W.bytes(psk)], [3, MF.W.str(name)], [7, MF.W.msg(MF.msg([1, MF.W.varint(prec)]))])));
+const url = MF.channelUrl([st('Family 🐕', key, 13), st('MF Trackers', key.slice(0, 16), 32)], MF.applyLora({}, { preset: 4, region: 1 }), true);
+const got = MF.parseChannelUrl(url), padded = MF.parseChannelUrl(url + '='.repeat((4 - url.split('#')[1].length % 4) % 4));
+eq('share link round trip', [got.add, got.channels.map(c => c.name), got.channels.map(c => c.psk.length), got.channels.map(c => c.precision), got.lora.presetName, got.lora.regionName],
+  [true, ['Family 🐕', 'MF Trackers'], [32, 16], [13, 32], 'MediumFast', 'US']);
+eq('padded link reads the same', JSON.stringify(padded.channels.map(c => c.name)), JSON.stringify(got.channels.map(c => c.name)));
+eq('no scheme, extra spaces', MF.parseChannelUrl('  meshtastic.org/e/#CgMSAQESBggBQANIAQ \n').channels.length, 1);
+// A contact link from the owner's Meshtastic app (2026-12-05, the T1000-E): /v/ is SharedContact, not channels. Public key only.
+const contact = 'https://meshtastic.org/v/#COL950oSVAoJITA5NTlmZWUyEhFNZXNodGFzdGljIHRlc3QgMRoEdHN0MSIGzlEJWf7iKEc4BUIgPXw5RQlilZj1uxhKCwscvdHEyNVhbO3wgpynooQGnlBIASAB';
+const cm = MF.pb(MF.unb64(contact.split('#')[1])), cu = MF.pb(cm[2][0].bytes);
+eq('contact link is not read as channels', MF.parseChannelUrl(contact), null);
+eq('contact link decodes: node, names, T1000-E, tracker role', [cm[1][0].n.toString(16), new TextDecoder().decode(cu[2][0].bytes), new TextDecoder().decode(cu[3][0].bytes), cu[5][0].n, cu[7][0].n, cu[8][0].bytes.length],
+  ['959fee2', 'Meshtastic test 1', 'tst1', 71, 5, 32]);
+eq('contact link re-encodes identically', MF.b64url(MF.pbEncode(cm)), contact.split('#')[1]);
+// Not channel links: nothing, wrong site, empty, not base64, no channels
+eq('rejects junk', ['', 'hello', 'https://example.com/e/#CgMSAQE', 'https://meshtastic.org/e/#', 'https://meshtastic.org/e/#!!!', 'https://meshtastic.org/e/#EgA', null].map(MF.parseChannelUrl), [null, null, null, null, null, null, null]);
+
 // 10. Trails: impossible jumps and smoothing (owner requests 2026-12-01)
 const R = 6371008.8, mLat = Math.PI * R / 180, at = (m, t, gt) => ({ lat: 43 + m / mLat, lon: -89.5, t: t * 1000, ...(gt ? { gt: gt * 1000 } : {}) });
 eq('2 km in 10 s from the last point: held', MF.trailStep(at(0, 0), null, at(2000, 10), 15), 'pend');

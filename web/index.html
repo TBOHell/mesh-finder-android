@@ -491,7 +491,8 @@ const MF = (() => {
   const CFG_FIELD = { 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8 };   /* config type -> its field in Config */
   const ROLE = { CLIENT: 0, CLIENT_MUTE: 1, ROUTER: 2, TRACKER: 5, SENSOR: 6, CLIENT_HIDDEN: 8, LOST_AND_FOUND: 9 };
   const ADMIN = { GET_CHANNEL: 1, CHANNEL: 2, GET_OWNER: 3, OWNER: 4, GET_CONFIG: 5, CONFIG: 6, GET_METADATA: 12, METADATA: 13,
-    SET_OWNER: 32, SET_CHANNEL: 33, SET_CONFIG: 34, BEGIN_EDIT: 64, COMMIT_EDIT: 65, PASSKEY: 101 };
+    SET_OWNER: 32, SET_CHANNEL: 33, SET_CONFIG: 34, BEGIN_EDIT: 64, COMMIT_EDIT: 65, FACTORY_RESET_CONFIG: 99, PASSKEY: 101 };
+  /* M6: never factory_reset_device (94): it also wipes the Bluetooth bonds. It is left out of ADMIN on purpose. */
   const CH_ROLE = { DISABLED: 0, PRIMARY: 1, SECONDARY: 2 };
   const PRESETS = ['LongFast', 'LongSlow', 'VeryLongSlow', 'MediumSlow', 'MediumFast', 'ShortSlow', 'ShortFast', 'LongModerate', 'ShortTurbo', 'LongTurbo'];
   const te = new TextEncoder();
@@ -555,6 +556,55 @@ const MF = (() => {
   }
   const adminSetChannel = (ch, passkey) => withKey([[ADMIN.SET_CHANNEL, W.msg(channelMap(ch))]], passkey);
   const adminGetMetadata = passkey => withKey([[ADMIN.GET_METADATA, W.bool(true)]], passkey);
+  /* M6: config reset (name, region, speed, channels back to new; keeps Bluetooth bonds) */
+  const adminFactoryResetConfig = passkey => withKey([[ADMIN.FACTORY_RESET_CONFIG, W.varint(1)]], passkey);
+  /* M6: LoRaConfig { use_preset 1, modem_preset 2, region 7 }. Region and speed change; every other field stays as the radio had it.
+     Zero (LongFast, region unset) is left off the wire, as protobuf does. */
+  const REGIONS = ['UNSET', 'US', 'EU_433', 'EU_868', 'CN', 'JP', 'ANZ', 'KR', 'TW', 'RU', 'IN', 'NZ_865', 'TH', 'LORA_24', 'UA_433', 'UA_868',
+    'MY_433', 'MY_919', 'SG_923', 'PH_433', 'PH_868', 'PH_915', 'ANZ_433', 'KZ_433', 'KZ_863', 'NP_865', 'BR_902'];   /* config.proto RegionCode */
+  function applyLora(raw, { region, preset }) {
+    const ch = { 1: W.bool(true) };
+    if (preset != null) ch[2] = preset ? W.varint(preset) : null;
+    if (region != null) ch[7] = region ? W.varint(region) : null;
+    return withFields(raw || {}, ch);
+  }
+  function loraInfo(r) {
+    const o = { raw: r, usePreset: !!uint(r, 1), preset: uint(r, 2) || 0, region: uint(r, 7) || 0 };
+    o.presetName = PRESETS[o.preset] || 'custom'; o.regionName = REGIONS[o.region] || 'unknown'; return o;
+  }
+  /* M6 QR link: https://meshtastic.org/e/#<ChannelSet>, base64url, padded or not. ChannelSet { repeated ChannelSettings 1, LoRaConfig 2 }
+     (apponly.proto). "?add=true" before the # asks to add the channels instead of replacing them. */
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  function b64url(b) {
+    let o = '';
+    for (let i = 0; i < b.length; i += 3) {
+      const n = (b[i] << 16) | ((b[i + 1] || 0) << 8) | (b[i + 2] || 0), k = Math.min(3, b.length - i) + 1;
+      for (let j = 0; j < k; j++) o += B64[(n >> (18 - 6 * j)) & 63];
+    }
+    return o;
+  }
+  function unb64(t) {   /* accepts url-safe and standard alphabets, with or without padding; null if not base64 */
+    t = String(t).replace(/\s+/g, '').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+    if (!/^[A-Za-z0-9_-]*$/.test(t) || t.length % 4 === 1) return null;
+    const o = []; let acc = 0, bits = 0;
+    for (const ch of t) { acc = (acc << 6) | B64.indexOf(ch); bits += 6; if (bits >= 8) { bits -= 8; o.push((acc >> bits) & 255); } }
+    return Uint8Array.from(o);
+  }
+  const channelSet = (settings, lora) => pbEncode(msg(...settings.map(s => [1, W.msg(s)]), lora && [2, W.msg(lora)]));
+  const channelUrl = (settings, lora, add) => 'https://meshtastic.org/e/' + (add ? '?add=true' : '') + '#' + b64url(channelSet(settings, lora));
+  function parseChannelUrl(text) {   /* null when it is not a channel link */
+    text = String(text || '').trim();
+    const m = /^(?:https?:\/\/)?(?:www\.)?meshtastic\.org\/e\/(\?[^#]*)?#(.+)$/i.exec(text);
+    if (!m) return null;
+    const buf = unb64(m[2]); if (!buf || !buf.length) return null;
+    let cs; try { cs = pb(buf); } catch (e) { return null; }
+    const channels = (cs[1] || []).filter(e => e.w === 2).map(e => {
+      const st = pb(e.bytes), ms = sub(st, 7);
+      return { name: str(st, 3), psk: bytes(st, 2) || new Uint8Array(0), precision: uint(ms, 1) || 0, raw: { settings: st } };
+    });
+    if (!channels.length) return null;
+    return { add: /[?&]add=true\b/i.test(m[1] || ''), channels, lora: cs[2] ? loraInfo(sub(cs, 2)) : null };
+  }
   /* firmware "2.7.1.abc123" -> comparable number 20701; 0 if unknown */
   const fwNum = v => { const m = /^(\d+)\.(\d+)\.(\d+)/.exec(v || ''); return m ? +m[1] * 10000 + +m[2] * 100 + +m[3] : 0; };
   /* Ping: ask a node for its position (Data on the position port with want_response; an empty Position is a valid ask) */
@@ -568,7 +618,7 @@ const MF = (() => {
       if (c[2]) { const r = sub(c, 2); out.position = { raw: r, broadcastSecs: uint(r, 1) || 0, smart: !!uint(r, 2), gpsUpdate: uint(r, 5) || 0, minDist: uint(r, 10) || 0, minInterval: uint(r, 11) || 0 }; }
       if (c[1]) { const r = sub(c, 1); out.device = { raw: r, role: uint(r, 1) || 0 }; }
       if (c[8]) { const r = sub(c, 8); out.security = { raw: r, publicKey: bytes(r, 1), adminKeys: (r[3] || []).map(e => e.bytes) }; }
-      if (c[6]) { const r = sub(c, 6); out.lora = { raw: r, usePreset: !!uint(r, 1), preset: uint(r, 2) || 0, region: uint(r, 7) || 0 }; out.lora.presetName = PRESETS[out.lora.preset] || 'custom'; }
+      if (c[6]) out.lora = loraInfo(sub(c, 6));
     }
     if (m[ADMIN.OWNER]) out.owner = parseUser(sub(m, ADMIN.OWNER));
     if (m[ADMIN.CHANNEL]) {
@@ -685,7 +735,7 @@ const MF = (() => {
     const a = Math.abs(lat).toFixed(5) + '° ' + hemi(lat, 'N', 'S'), b = Math.abs(lon).toFixed(5) + '° ' + hemi(lon, 'E', 'W');
     return { lines: [a + '  ' + b], copy: lat.toFixed(5) + ', ' + lon.toFixed(5) };
   }
-  return { trailStep, smoothTrail, speedOk, gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
+  return { trailStep, smoothTrail, speedOk, gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, adminFactoryResetConfig, REGIONS, applyLora, b64url, unb64, channelSet, channelUrl, parseChannelUrl, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
     adminBeginEdit, adminCommitEdit, positionRequest, parseAdmin, applySpeed, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal, utm, mgrs, fmtCoord };
 })();
 if (typeof module !== 'undefined') module.exports = MF;

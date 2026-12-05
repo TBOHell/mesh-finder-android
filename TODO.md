@@ -193,12 +193,14 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [ ] M6: your radio (field-kit settings and first setup). Spec: `docs/milestone-6.md` (final 2026-12-02), feel reference `prototypes/radio-sheet-v4.html`. Build next (owner, 2026-12-05: ahead of M4's remaining items and M5; reuses M3's encoder and adopted trackers).
   - [x] Owner reminder (2026-12-05): work from today's handoff on first setup and the Your radio sheet next, after the M3 tests. Order change confirmed by the owner 2026-12-05 ("m6 first").
   - [ ] Encoder additions: set_owner, set_config (LoRa), set_channel, begin/commit edit, factory_reset_config (never factory_reset_device), ChannelSet for the QR link, with round-trip tests.
+    - [x] Built v55 (2026-12-05): set_owner, set_config, set_channel and begin/commit were already in from M3; added factory_reset_config (99; device wipe 94 left out of the encoder and tested), LoRa region and speed change keeping every other field, ChannelSet link encode and decode (base64url, padded or not, `?add=true`). 51/51 tests.
+    - [ ] Owner: paste one channel link from the Meshtastic app (Channels, Share, copy link) so the round-trip test uses a real link. The default-channel test link is recalled, not checked.
   - [ ] "Your radio" sheet: Share plates first, name (byte bars), channel list with "only here" names, read-only info, folded Advanced with plain explanations.
   - [ ] Speed pin slider (sticky pick-up, accelerating drop; numbers in the spec) and region picker, each opening the change bubble.
   - [ ] Change bubble (rule 3.8): Now vs New, friends-left-behind line, the key; touching elsewhere snaps back. No vibration.
   - [ ] Channel removal with the lead snap (reuse the follow slide's constants); primary and MF Trackers refuse with a reason.
   - [ ] Moving together: trackers first (stop if no answer), one-restart batch, 2 min listen, automatic switch-back, "Look for Rex on new settings"; no-tracker "Go back" plate for 10 min; save "last working settings" before every key turn.
-  - [ ] QR: Show (pick channels, standard Meshtastic link) and Scan (camera plus paste); Add by default, a different speed or Replace all goes through the bubble. Check BarcodeDetector in the Pixel 8a WebView first.
+  - [ ] QR: Show (pick channels, standard Meshtastic link) and Scan (camera plus paste); Add by default, a different speed or Replace all goes through the bubble. Check BarcodeDetector in the Pixel 8a WebView first. Checked 2026-12-05: present, qr_code supported (WebView Chrome 158); no decoder needed.
   - [ ] Advanced: Check my radio (read only), Back to last working settings, Reset radio to new (config reset, then setup, tracker channel added back).
   - [ ] First setup for a new radio: pair, check (firmware 2.7.1+, battery), region from the phone, name, join by QR / I'm the first / skip, done with your QR.
   - [ ] Hunting lock: key greyed with "Finish the search first"; recovery plate still allowed.

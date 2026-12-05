@@ -219,7 +219,7 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .tog{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;margin-top:6px;cursor:pointer}
 .tog input{width:22px;height:22px;accent-color:var(--accent);flex:none}
 /* Following line: slide to release; calm summary + undo */
-.followbox{min-height:84px;margin-top:8px;display:flex;flex-direction:column;justify-content:center}
+.followbox{min-height:84px;margin-top:8px;display:flex;flex-direction:column;justify-content:flex-end}   /* plate sits low, by the tabs: room under the radar */
 .followbox [hidden]{display:none!important}
 .slide{position:relative;height:52px;border-radius:99px;border:1px solid var(--line);background:var(--card);overflow:visible;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .slide .lead{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}   /* the lead: stretches as you slide, snaps when let go past 88% */
@@ -2898,7 +2898,7 @@ function renderFollowBox(t, now) {
   const slideMode = state.settings.releaseMode === 'slide';
   $('slide').hidden = !(t && slideMode);
   $('readLine').hidden = !(t && !slideMode);
-  $('tsub').hidden = !t;
+  $('tsub').hidden = !t || !lastSpot();   /* owner, 2026-12-05: the bearing and heard line is gone; kept only in Last spot (no radio) */
   $('calmBox').hidden = !!t;
   if (t && slideMode) {
     const c = nodeColor(t);

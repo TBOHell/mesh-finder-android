@@ -13,3 +13,6 @@ android/app/release/
 *.iml
 .DS_Store
 local.properties
+
+# Design Brain (local symlink to ~/repos/design-brain)
+/design-brain

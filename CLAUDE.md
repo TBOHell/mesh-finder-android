@@ -1,8 +1,14 @@
-# Mesh Tracker (Android) - read this first
+# Mesh Finder (Android) - read this first
 
 Mesh Finder (briefly renamed Mesh Tracker on 2026-12-01, then the owner kept Mesh Finder; some design docs say Mesh Tracker, same app) is a lightweight, offline Android app for tracking Meshtastic nodes: friends' radios and a dog's collar tracker. It is a compass/radar instrument plus a notebook (planner tabs, pages, pull-out sheets). It is used outdoors, off-grid, sometimes in high-stakes moments (finding a lost dog in a state forest). Reliability beats features.
 
-The owner is an industrial designer who is new to Android Studio. Walk him through every step plainly. He works on a Steam Deck (SteamOS, Desktop Mode) with Android Studio installed from the tarball, and tests on an Android phone over USB.
+## Design Brain (read at session start)
+
+The owner's working agreement, reply rules, and the end-of-reply footer (Still to do list plus the Commands line) live in Design Brain, linked into this repo at `design-brain/`. The link is local to each machine and ignored by git; `scripts/link-design-brain.sh` creates it, cloning Design Brain to `~/repos/design-brain` first if needed.
+
+1. Read `design-brain/CLAUDE.md` and follow its session-start steps, including its footer. The active project is `projects/mesh-finder/`.
+2. Where Design Brain and this repo disagree about this app, this repo wins: `docs/design-principles.md` stays the full, authoritative design source, and architecture, milestones, and `TODO.md` live here.
+3. If `design-brain/` is missing or the link is broken, say so and offer to run `scripts/link-design-brain.sh`. Until it is fixed, use `docs/design-principles.md` and the rules below, use no emojis, and end every reply with a `---` divider and a `### Still to do` bullet list kept in sync with `TODO.md`.
 
 ## How this project is worked on (two Claudes, one repo)
 
@@ -10,26 +16,6 @@ The owner is an industrial designer who is new to Android Studio. Walk him throu
 - **Claude Code in Android Studio ("the workshop", you)**: builds, runs on the phone, tests with the real radio, writes the Android code.
 - **Pace (owner's rule, 2026-12-01):** the big picture is set in the design studio first; step-by-step building and testing happen here after. Work only on items in `TODO.md` that belong to a defined milestone. When those run out, stop and say so plainly ("The list is done; next step is defining M_ in the design studio") instead of inventing new work. A fast, open-ended pace feels frantic to the owner.
 - **This repo is the shared source of truth.** Specs and prototypes arrive in `docs/` and `prototypes/`. `TODO.md` is the single shared to-do list. Keep it current: tick items off, add new ones, never silently delete; move dropped ideas to the Parked section.
-
-## Reply rules (the owner's standing preferences)
-
-1. **No emojis**, anywhere: replies, commit messages, code comments, UI text.
-2. **End every reply with a to-do list**, set off by a divider line and a larger heading, exactly like this:
-
-   ```
-   ---
-
-   ### Still to do
-
-   1. ...
-   ```
-   Keep it in sync with `TODO.md`.
-3. **Include a simple sketch** when explaining an idea (ASCII diagrams are fine in the terminal): layouts, zones, flows, options side by side.
-4. **Compare old vs new** after changes (a short before/after table).
-5. **Prototype before committing** to any big UI change; offer options side by side.
-6. **Park ideas, don't delete them** (`TODO.md` Parked section, or keep the code behind a flag).
-7. **Test extreme values** on every new input (huge, negative, zero, blank, non-numeric, emoji) and **every screen size** (360x640, 390x844, 412x915), light and dark.
-8. **Number versions and keep backups** of the web UI before big edits (`web/index.html` -> note the version in the commit message, e.g. `v31: ...`).
 
 ## Design rules the app must keep
 
@@ -44,6 +30,11 @@ Full version: `docs/design-principles.md`. The short version:
 - Hold-to-activate only on large targets; controls in the one-hand thumb zone; gestures never collide.
 - Safest option is the default. Remove before adding.
 - Offline only. No analytics, no network calls, no accounts.
+
+## Project checks
+
+- Test every screen size (360x640, 390x844, 412x915), light and dark.
+- Before big edits to `web/index.html`, note the version in the commit message (e.g. `v31: ...`).
 
 ## Architecture (status: confirmed by the owner 2026-11-30; Capacitor 9 shell in place since v31)
 
@@ -73,6 +64,8 @@ Hybrid: the existing web UI runs inside a Capacitor shell; small native pieces d
 | `web/index.html` | The app UI (single file; see the latest `vNN` tag for the version) |
 | `docs/milestone-1.md` | The current milestone: spec and acceptance checklist |
 | `docs/dog-tracker-plan.md` | Hardware decisions and the dog-tracker plan (MeshTracker X1, presets) |
-| `docs/design-principles.md` | The owner's design principles, full version |
+| `docs/design-principles.md` | The owner's design principles, full version (authoritative) |
 | `prototypes/` | Interactive prototypes, some parked (open in Chrome) |
 | `TODO.md` | The shared to-do list |
+| `design-brain/` | Local link to Design Brain (not in git) |
+| `scripts/link-design-brain.sh` | Creates or repairs the `design-brain/` link on this machine |

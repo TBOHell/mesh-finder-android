@@ -237,3 +237,7 @@ First batch moved 2026-12-05. New ticks move here at each checkpoint.
 - [x] Light and dark at 360x640, 390x844, 412x915: no sideways scroll, compass and menu card fit, 46 px buttons.
 - [x] No buzz for any UI action: all 5 buzz calls are inside tracking and need a followed node; 15 UI actions on the phone gave 0 vibrations.
 - [-] Dropped (owner, 2026-12-01): same web/index.html in Chrome on Android. Chrome is disabled on the Pixel (Firefox has no Web Bluetooth).
+
+## M6 (from TODO.md, 2026-12-05 checkpoint)
+
+- [x] Adopt a tracker moved to the menu plates under Your radio (owner, 2026-12-05; v60).

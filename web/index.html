@@ -296,7 +296,13 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 .rs-bb{height:4px;border-radius:2px;background:var(--line);margin:5px 2px 0;overflow:hidden}.rs-bb i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
 .rs-bb.over i{background:var(--danger,#c0502a)}
 .rs-note{font-size:12px;color:var(--mute);min-height:18px;margin:3px 2px 0}.rs-note.w{color:var(--danger,#c0502a)}
-.rs-ch{display:flex;align-items:center;gap:10px;min-height:58px;border-bottom:1px solid var(--line);padding:4px 4px}
+.rs-ch{position:relative;border-bottom:1px solid var(--line);--cord:#7a5a3a;--post:#4a4945}
+@media (prefers-color-scheme:dark){.rs-ch{--cord:#c8a57e;--post:#8a8984}}:root[data-theme=navy] .rs-ch{--cord:#c8a57e;--post:#8a8984}
+.rs-ch .fg{position:relative;background:var(--card);display:flex;align-items:center;gap:10px;min-height:58px;padding:4px 4px 4px 22px;touch-action:pan-y;transition:box-shadow .2s}   /* left gap: the post sits there while held */
+.rs-ch.gap .fg{background:transparent;border:1.5px dashed var(--line);border-radius:10px;margin:4px 0;min-height:48px}
+.rs-ch.held .fg{box-shadow:0 6px 14px rgba(0,0,0,.18);z-index:2}
+.rs-ch .hold{position:absolute;left:0;bottom:0;height:3px;background:var(--north);width:0;z-index:3}
+.rs-ch svg.tie{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:visible}
 .rs-ch .n{width:22px;height:22px;border-radius:6px;border:1px solid var(--line);font-size:12px;color:var(--mute);display:flex;align-items:center;justify-content:center;flex:none}
 .rs-ch .nm{flex:1;min-width:0;overflow-wrap:anywhere}.rs-ch .nm small{display:block;color:var(--mute);font-size:12px}
 .rs-tag{font-size:11px;padding:2px 7px;border-radius:7px;border:1px solid var(--accent);color:var(--accent);font-weight:600;flex:none}
@@ -396,6 +402,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
   <div class="menuplates">   <!-- You and Your radio live here, not on the radar: a tap at the centre kept hitting nearby nodes (owner, 2026-12-05) -->
     <button id="btnYou" type="button" class="rs-plate">You<small>your position, copy coordinates</small></button>
     <button id="btnYourRadio" type="button" class="rs-plate">Your radio<small>name, channels, sharing</small></button>
+    <button id="adoptBtn" type="button" class="rs-plate">Adopt a tracker<small>pair a tag, make it yours</small></button>   <!-- under Your radio (owner, 2026-12-05) -->
   </div>
   <div id="demoHead" class="hint left" hidden>
     <label for="headSlider">Pretend the phone is facing <b id="headVal">0° N</b></label>
@@ -409,7 +416,6 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 
   <h4 class="msec">Your trackers</h4>
   <div id="trackerList"></div>
-  <div class="sh-row"><button type="button" id="adoptBtn">Adopt a tracker</button></div>
   <div class="seg" id="heartbeat" role="group" aria-label="Heartbeat while hunting">
     <button type="button" data-v="60" aria-pressed="true">Heartbeat 1 min</button><button type="button" data-v="120" aria-pressed="false">2 min</button>
   </div>
@@ -3255,7 +3261,7 @@ const REGION_WORDS = { US: 'United States', EU_868: 'Europe 868', EU_433: 'Europ
 const HW_WORDS = { 4: 'T-Beam', 9: 'RAK WisBlock', 43: 'Heltec V3', 71: 'T1000-E' };
 const presetLabel = name => name === 'custom' ? 'Custom' : name.replace(/([a-z])([A-Z])/g, '$1 $2');
 const utf8Len = t => new TextEncoder().encode(t).length;
-const rs = { undo: null, busy: false, advOpen: false, regOpen: false, pin: null, pinActive: false, bub: null };
+const rs = { undo: null, chUndo: null, chFlip: null, chBusy: false, chHeld: false, chDirty: false, busy: false, advOpen: false, regOpen: false, pin: null, pinActive: false, bub: null };
 function buildRadioSheet() {
   rsCloseBubble(false); rs.pinActive = false; rsFreeze(false);
   sheet.inner.append(sheetHead('Your radio', 'var(--status)'));
@@ -3264,6 +3270,7 @@ function buildRadioSheet() {
 }
 function refreshRadioSheet(first) {
   const box = $('rsBody'); if (!box) return;
+  if (first) rs.chHeld = false;   /* a hold cut short by closing the sheet */
   const r = state.radio, live = radioLive(), me = state.myNum != null ? state.nodes.get(state.myNum) : null;
   /* typing in the name fields must not be wiped by a config packet arriving: rebuild only what is safe */
   if (!first && box.dataset.ready === '1') { renderRadioChannels(); renderRadioInfo(); renderRadioAdvanced(); return; }
@@ -3292,15 +3299,15 @@ function refreshRadioSheet(first) {
     el('div', { class: 'rs-note', id: 'rsNote' }), save, el('div', { id: 'rsUndo' }));
 
   box.append(el('div', { class: 'rs-sec', text: 'Channels' }),
-    el('div', { class: 'rs-expl', text: 'Channels are groups you talk and share with. Each one says who you hear only there.' }),
-    el('div', { id: 'rsChs' }), el('div', { class: 'rs-ro', id: 'rsInfo' }));
+    el('div', { class: 'rs-expl', text: 'Channels are groups you talk and share with. To remove one, hold it, then pull it away until its lead snaps.' }),
+    el('div', { id: 'rsChs' }), el('div', { class: 'rs-note', id: 'rsChNote' }), el('div', { id: 'rsChUndo' }), el('div', { class: 'rs-ro', id: 'rsInfo' }));
 
   const adv = el('button', { class: 'rs-row', id: 'rsAdvRow', 'aria-expanded': String(rs.advOpen), style: 'margin-top:14px;border-top:1px solid var(--line)' },
     el('span', {}, document.createTextNode('Advanced '), el('small', { text: 'region, speed' })), el('span', { class: 'rs-chev', text: '▾' }));
   const fold = el('div', { class: 'rs-fold' + (rs.advOpen ? ' open' : ''), id: 'rsAdv' });
   adv.onclick = () => { rs.advOpen = !rs.advOpen; adv.setAttribute('aria-expanded', String(rs.advOpen)); fold.classList.toggle('open', rs.advOpen); };
   box.append(adv, fold, el('div', { style: 'height:20px' }));
-  checkRadioName(); renderRadioChannels(); renderRadioInfo(); renderRadioAdvanced(); renderRadioUndo();
+  checkRadioName(); renderRadioChannels(); renderRadioInfo(); renderRadioAdvanced(); renderRadioUndo(); renderRadioChUndo();
 }
 function checkRadioName() {
   const ln = $('rsLn'), sn = $('rsSn'), note = $('rsNote'), save = $('rsSave'); if (!ln) return false;
@@ -3351,7 +3358,12 @@ function renderRadioUndo() {
   else play(dr, [{ width: (left / 80) + '%' }, { width: '0%' }], { duration: left, easing: 'linear', fill: 'forwards' });
 }
 function renderRadioChannels() {
-  const box = $('rsChs'), r = state.radio; if (!box || !r) return; box.textContent = '';
+  const box = $('rsChs'), r = state.radio; if (!box || !r) return;
+  if (rs.chHeld) { rs.chDirty = true; return; }   /* a config packet must not pull a held row out from under the finger */
+  rs.chDirty = false;
+  const flip = rs.chFlip, tops = {}; rs.chFlip = null;   /* moved up: each row slides from its old place (weighted, not a jump) */
+  if (flip && !reduceMotion) for (const row of box.children) if (row.dataset.i) tops[row.dataset.i] = row.getBoundingClientRect().top;
+  box.textContent = '';
   const now = Date.now(), WEEK = 7 * 864e5, only = {};
   for (const n of state.nodes.values()) {
     if (n.num === state.myNum || !n.chs) continue;
@@ -3361,15 +3373,184 @@ function renderRadioChannels() {
   const hasTracker = [...state.trackers.values()].some(t => !t.demo);
   const chs = r.channels.filter(c => c && c.role !== MF.CH_ROLE.DISABLED).sort((a, b) => a.index - b.index);
   if (!chs.length) { box.append(el('p', { class: 'hint left', text: 'Reading channels…' })); return; }
+  const gap = rs.chUndo && r.channels[rs.chUndo.saved.index] && r.channels[rs.chUndo.saved.index].role === MF.CH_ROLE.DISABLED ? rs.chUndo.saved.index : -1;
   for (const c of chs) {
+    if (gap >= 0 && c.index > gap && !box.querySelector('.rs-ch.gap')) box.append(gapRow(gap));
     const primary = c.role === MF.CH_ROLE.PRIMARY, trk = c.name === TRACK_CH;
     const name = c.name || (primary && r.lora ? presetLabel(r.lora.presetName) : 'Channel ' + c.index);
     const who = (only[c.index] || []).sort((a, b) => (b.chs[c.index] || 0) - (a.chs[c.index] || 0)).map(nodeName);
     const line = who.length ? 'only here: ' + who.slice(0, 3).join(', ') + (who.length > 3 ? ' and ' + (who.length - 3) + ' more' : '') : 'nobody heard only here this week';
-    box.append(el('div', { class: 'rs-ch' }, el('span', { class: 'n', text: String(c.index) }),
+    const fg = el('div', { class: 'fg' }, el('span', { class: 'n', text: String(c.index) }),
       el('span', { class: 'nm' }, document.createTextNode(name), el('small', { text: (trk ? 'private, exact positions · ' : '') + line })),
-      primary ? el('span', { class: 'rs-tag', text: 'primary' }) : trk && hasTracker ? el('span', { class: 'rs-tag lock', text: 'locked' }) : null));
+      primary ? el('span', { class: 'rs-tag', text: 'primary' }) : trk && hasTracker ? el('span', { class: 'rs-tag lock', text: 'locked' }) : null);
+    const row = el('div', { class: 'rs-ch', 'data-i': String(c.index) }, fg, el('div', { class: 'hold' }));
+    box.append(row);
+    if (flip) { const from = Object.keys(flip).find(j => flip[j] === c.index);
+      if (from != null && tops[from] != null) play(row, [{ transform: `translateY(${tops[from] - row.getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1)' }); }
+    const refuse = primary ? 'The primary channel holds your radio together. A friend’s QR can replace it.'
+      : trk && hasTracker ? 'Locked while a tracker is adopted. Release the tracker to remove it.' : '';
+    chTether(row, c, name, refuse, who.length ? 'Only place you hear ' + who.slice(0, 3).join(', ') + (who.length > 3 ? ' and ' + (who.length - 3) + ' more' : '') + '.' : 'Nobody heard only here this week.');
   }
+  if (gap >= 0 && !box.querySelector('.rs-ch.gap')) box.append(gapRow(gap));
+}
+/* the removed channel's slot, kept empty while its Undo shows; the rows below move up into it when the Undo runs out */
+const gapRow = i => el('div', { class: 'rs-ch gap', 'data-i': 'gap' }, el('div', { class: 'fg' }, el('span', { class: 'n', text: String(i) }),
+  el('span', { class: 'nm' }, el('small', { text: 'empty until Undo runs out, then the channels below move up' }))));
+/* Removing a channel: the lead snap (docs/milestone-6.md, match prototypes/radio-sheet-v4.html; constants from LEAD,
+   the follow slide's). Hold 450 ms (moving 10 px first cancels, so scrolling works), pull right; let go past 88% and the
+   lead snaps, the row slides off, the channel is switched off on the radio (read back) with an 8 s Undo. Primary and a
+   locked tracker channel hang on a steel lead that never thins. No vibration: this is UI. */
+const CH_HOLD_MS = 450, CH_SLOP = 10, CH_TRACK = 0.62;
+function chTether(row, c, name, refuse, conseq) {
+  const fg = row.firstChild, hb = row.querySelector('.hold'), small = fg.querySelector('.nm small'), orig = small.textContent, hard = !!refuse;
+  const PX = 9, L = () => row.clientWidth * CH_TRACK;
+  let st = null, tm = 0, svg = null;
+  const lead = (p, dx, touch, brk) => {
+    if (!svg) { svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'tie'); row.append(svg); }
+    const H = fg.offsetHeight, PY = H / 2, ex = 22 + dx, len = ex - PX, col = hard ? 'var(--post)' : 'var(--cord)';
+    const w = hard ? 9 : LEAD.THICK_MIN + LEAD.THICK_ADD * (1 - p ** LEAD.THICK_POW);
+    svg.setAttribute('width', Math.max(40, ex + 30)); svg.setAttribute('height', H);
+    let h = `<circle cx="${PX}" cy="${PY}" r="7" fill="var(--post)"/><circle cx="${PX}" cy="${PY}" r="2.5" fill="var(--card)"/>`;
+    if (!brk) {
+      h += `<line x1="${PX}" y1="${PY}" x2="${ex.toFixed(1)}" y2="${PY}" stroke="${col}" stroke-width="${Math.max(1.5, Math.min(w, 18)).toFixed(2)}" stroke-linecap="round"/>`;
+      const wo = hard || !touch ? 0 : p < LEAD.WHITE_FROM ? 0 : p < LEAD.BREAK ? LEAD.WHITE_HOLD * (p - LEAD.WHITE_FROM) / (LEAD.BREAK - LEAD.WHITE_FROM) : LEAD.WHITE_ARMED;
+      if (wo > 0) { const bx = PX + len * LEAD.WHITE_AT, half = len * 0.32, id = 'chw' + c.index;   /* stress whitening, brightest at 62% */
+        h += `<defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity="${wo.toFixed(2)}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><line x1="${(bx - half).toFixed(1)}" y1="${PY}" x2="${(bx + half).toFixed(1)}" y2="${PY}" stroke="url(#${id})" stroke-width="${Math.max(1, w * LEAD.WHITE_CORE).toFixed(2)}" stroke-linecap="round"/>`; }
+    } else {
+      const cut = PX + len * LEAD.WHITE_AT;
+      h += `<g opacity="${brk.o.toFixed(2)}"><line x1="${PX}" y1="${PY}" x2="${(PX + (cut - PX) * (1 - brk.a)).toFixed(1)}" y2="${PY}" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/><line x1="${(cut + (ex - cut) * brk.a).toFixed(1)}" y1="${PY}" x2="${ex.toFixed(1)}" y2="${PY}" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/></g>`;
+    }
+    svg.innerHTML = h;
+  };
+  const place = (dx, p, touch) => { fg.style.transform = `translateX(${dx.toFixed(1)}px)`; lead(p, dx, touch); };
+  const holdBar = on => { hb.style.transition = on ? `width ${CH_HOLD_MS}ms linear` : 'width .2s'; hb.style.width = on ? '100%' : '0'; };
+  const release = () => { row.classList.remove('held'); fg.style.transform = ''; small.textContent = orig; small.style.color = ''; if (svg) { svg.remove(); svg = null; }
+    rs.chHeld = false; if (rs.chDirty) renderRadioChannels(); };
+  fg.addEventListener('pointerdown', e => {
+    if (st || rs.chHeld || rs.chBusy || !radioLive()) return;
+    st = { x: e.clientX, y: e.clientY, held: false, p: 0, id: e.pointerId };
+    holdBar(true);
+    tm = setTimeout(() => { if (!st) return;
+      st.held = true; rs.chHeld = true; try { fg.setPointerCapture(st.id); } catch (_) {}
+      hb.style.transition = 'none'; hb.style.width = '0'; row.classList.add('held'); fg.style.transition = 'none';
+      small.textContent = hard ? refuse : conseq; small.style.color = 'var(--north)'; place(0, 0, true); }, CH_HOLD_MS);
+  });
+  fg.addEventListener('pointermove', e => {
+    if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (!st.held) { if (Math.hypot(dx, dy) > CH_SLOP) cancel(); return; }
+    e.preventDefault();
+    const u = Math.max(0, dx) / L();
+    /* the same pull as the follow slide: 1:1 to 60%, then the resistance curve; steel barely gives */
+    const p = hard ? Math.min(0.08, u * 0.12) : u <= LEAD.RESIST_FROM ? u : Math.min(1, LEAD.RESIST_FROM + (1 - LEAD.RESIST_FROM) * (1 - Math.exp(-LEAD.RESIST_K * Math.min(1, (u - LEAD.RESIST_FROM) / LEAD.RESIST_SPAN))) / (1 - Math.exp(-LEAD.RESIST_K)));
+    st.p = p; place(p * L(), p, true);
+  });
+  function cancel() { clearTimeout(tm); holdBar(false); st = null; }
+  const up = () => {
+    clearTimeout(tm); holdBar(false); if (!st) return;
+    const { held, p } = st; st = null; if (!held) return;
+    if (!hard && p >= LEAD.BREAK) { snap(p); return; }
+    if (p > 0.04 && !hard) log('Channel lead let go early: ' + name + ' stays');
+    /* let go early: the lead pulls the row home with a small elastic settle */
+    const from = p * L(), t0 = performance.now(), D = reduceMotion ? 0 : LEAD.BACK_MS;
+    const f = t => { const q = D ? Math.min(1, (t - t0) / D) : 1, e = q === 1 ? 1 : 1 - 2 ** (-10 * q) * Math.cos(q * Math.PI * 2.2), dx = from * (1 - e);
+      place(dx, Math.max(0, dx / L()), false); if (q < 1) requestAnimationFrame(f); else release(); };
+    requestAnimationFrame(f);
+  };
+  function snap(p) {
+    let gone = false; const done = () => { if (gone) return; gone = true; rs.chHeld = false; removeRadioChannel(c, name); };
+    if (reduceMotion) { if (svg) svg.remove(); fg.style.opacity = '0'; setTimeout(done, 150); return; }
+    setTimeout(done, 445 + 300 + 200);   /* on its own timer: frames can stall, the removal must not */
+    const base = p * L(), t0 = performance.now(), S = LEAD.SNAP, kick = 14 * S, jolt = 3 * S;
+    const f = t => {
+      const q = Math.min(1, (t - t0) / 445), bo = x => ease.backOut(Math.min(1, x), 1.7 * S);
+      const k = q < 0.35 ? kick * bo(q / 0.35) : kick * (1 - bo((q - 0.35) / 0.65) * 0.4), j = jolt * Math.sin(q * Math.PI * 3) * (1 - q);
+      fg.style.transform = `translateX(${(base + k + j).toFixed(1)}px)`; lead(p, base + k, false, { a: bo(q * 1.6), o: 1 - q });
+      if (q < 1) requestAnimationFrame(f);
+      else { fg.style.transition = 'transform .3s ease-in,opacity .3s'; fg.style.transform = `translateX(${row.clientWidth}px)`; fg.style.opacity = '0'; if (svg) svg.remove(); setTimeout(done, 300); }
+    };
+    requestAnimationFrame(f);
+  }
+  fg.addEventListener('pointerup', up); fg.addEventListener('pointercancel', up);
+  fg.addEventListener('contextmenu', e => e.preventDefault());
+}
+/* switch the channel off on the radio, read back; Undo writes the saved settings back to the same slot, read back */
+async function removeRadioChannel(c, name) {
+  const note = $('rsChNote'), r = state.radio, num = state.myNum;
+  const saved = { index: c.index, role: c.role, settings: mapToB64(c.raw.settings) };
+  rs.chBusy = true; if (note) { note.textContent = 'Removing ' + name + '…'; note.className = 'rs-note'; }
+  try {
+    await setConfirmed(num, k => MF.adminSetChannel({ index: c.index, role: MF.CH_ROLE.DISABLED, name: '', psk: new Uint8Array(0) }, k),
+      async () => { const b = (await adminGet(num, k => MF.adminGetChannel(c.index, k))).channel; if (b.role === MF.CH_ROLE.DISABLED) { r.channels[c.index] = b; return true; } return false; },
+      false, 'removing ' + name);
+    log('Channel removed: ' + name + ' (slot ' + c.index + ')');
+    if (note) note.textContent = '';
+    clearTimeout(rs.chUndo && rs.chUndo.t);
+    rs.chUndo = { saved, name, until: Date.now() + 8000, t: setTimeout(() => { rs.chUndo = null; renderRadioChUndo(); compactRadioChannels(); }, 8000) };
+  } catch (e) {
+    log('Channel not removed: ' + e.message);
+    if (note) { note.textContent = 'Not removed: ' + e.message; note.className = 'rs-note w'; }
+  }
+  rs.chBusy = false; renderRadioChannels(); renderRadioChUndo();
+}
+/* After the Undo runs out, the channels below a gap move up one slot each (owner, 2026-12-05), so the list stays
+   0, 1, 2... like the Meshtastic app. Each move writes the channel to the empty slot first, reads it back, then
+   empties its old slot: a failure halfway leaves a copy, never a lost channel. Who-was-heard-where and your
+   trackers' slot move with it. Closes every gap, so a second removal during an Undo still ends tidy. */
+async function compactRadioChannels() {
+  const r = state.radio, num = state.myNum; if (!r || !radioLive() || rs.chBusy) { renderRadioChannels(); return; }   /* gaps stay; the next removal closes them */
+  const note = $('rsChNote'), off = c => !c || c.role === MF.CH_ROLE.DISABLED, moved = {};
+  rs.chBusy = true;
+  try {
+    for (let j = 2; j < 8; j++) {
+      if (off(r.channels[j])) continue;
+      let k = 1; while (k < j && !off(r.channels[k])) k++;
+      if (k >= j) continue;
+      const c = r.channels[j], name = c.name || 'Channel ' + j;
+      if (note) { note.textContent = 'Moving ' + name + ' up…'; note.className = 'rs-note'; }
+      await setConfirmed(num, x => MF.adminSetChannel({ index: k, role: c.role, raw: { settings: c.raw.settings } }, x),
+        async () => { const b = (await adminGet(num, x => MF.adminGetChannel(k, x))).channel; if (b.role === c.role && b.name === c.name) { r.channels[k] = b; return true; } return false; },
+        false, 'moving ' + name);
+      await setConfirmed(num, x => MF.adminSetChannel({ index: j, role: MF.CH_ROLE.DISABLED, name: '', psk: new Uint8Array(0) }, x),
+        async () => { const b = (await adminGet(num, x => MF.adminGetChannel(j, x))).channel; if (b.role === MF.CH_ROLE.DISABLED) { r.channels[j] = b; return true; } return false; },
+        false, 'emptying slot ' + j);
+      moved[j] = k;
+      for (const n of state.nodes.values()) if (n.chs && n.chs[j] != null) { n.chs[k] = Math.max(n.chs[k] || 0, n.chs[j]); delete n.chs[j]; }
+      for (const t of state.trackers.values()) if (t.radioSlot === j) t.radioSlot = k;
+      log('Channel moved up: ' + name + ' (slot ' + j + ' to ' + k + ')');
+    }
+    if (Object.keys(moved).length) { saveTrackers(); changed('nodes'); }
+    if (note) note.textContent = '';
+  } catch (e) {
+    log('Channels not moved up: ' + e.message);
+    if (note) { note.textContent = 'Could not move channels up: ' + e.message + ' They still work where they are.'; note.className = 'rs-note w'; }
+  }
+  rs.chBusy = false; rs.chFlip = moved; renderRadioChannels();
+}
+async function undoRadioChannel(u) {
+  const note = $('rsChNote'), r = state.radio, num = state.myNum, sv = u.saved;
+  rs.chBusy = true; if (note) { note.textContent = 'Putting ' + u.name + ' back…'; note.className = 'rs-note'; }
+  try {
+    const now = (await adminGet(num, k => MF.adminGetChannel(sv.index, k))).channel;
+    if (now.role !== MF.CH_ROLE.DISABLED) throw new Error('slot ' + sv.index + ' is in use again');   /* never overwrite a channel added meanwhile */
+    await setConfirmed(num, k => MF.adminSetChannel({ index: sv.index, role: sv.role, raw: { settings: b64ToMap(sv.settings) } }, k),
+      async () => { const b = (await adminGet(num, k => MF.adminGetChannel(sv.index, k))).channel; if (b.role === sv.role) { r.channels[sv.index] = b; return true; } return false; },
+      false, 'putting ' + u.name + ' back');
+    log('Channel back: ' + u.name);
+    if (note) note.textContent = '';
+  } catch (e) {
+    log('Channel not put back: ' + e.message);
+    if (note) { note.textContent = 'Not put back: ' + e.message; note.className = 'rs-note w'; }
+  }
+  rs.chBusy = false; renderRadioChannels();
+}
+function renderRadioChUndo() {
+  const box = $('rsChUndo'); if (!box) return; box.textContent = '';
+  const u = rs.chUndo; if (!u) return;
+  const left = Math.max(0, u.until - Date.now()), b = el('button', { class: 'rs-plate', text: 'Removed “' + u.name + '”. Undo' }), dr = el('i', { class: 'dr' });
+  b.append(dr); b.onclick = () => { if (rs.chBusy) return; clearTimeout(u.t); rs.chUndo = null; renderRadioChUndo(); undoRadioChannel(u); };
+  box.append(b);
+  if (reduceMotion) dr.style.width = (left / 80) + '%';
+  else play(dr, [{ width: (left / 80) + '%' }, { width: '0%' }], { duration: left, easing: 'linear', fill: 'forwards' });
 }
 function renderRadioInfo() {
   const box = $('rsInfo'), r = state.radio; if (!box || !r) return; box.textContent = '';

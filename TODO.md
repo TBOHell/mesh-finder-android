@@ -50,11 +50,9 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
     - [ ] B3 as written (tag off during rows 5-7) takes about a second, too fast to time by hand; covered by the late-failure run; a forced early failure needs a test hook (owner's call).
     - Moved to the second-radio batch (owner, 2026-12-01): leash walk (H), dog gone silent (G), 1 h battery drop (I).
 - [ ] M3: your tracker, fast when it counts. Spec: `docs/milestone-3.md` (defined 2026-12-01). Build after M2 and the lead snap.
-  - Done so far: 7 items, in `docs/done-log.md`.
+  - Done so far: 8 items, in `docs/done-log.md`.
   - [ ] Adopt a tracker: firmware and speed checks, find, pair, set up (save original settings first) including the private tracker channel on your radio and the tag, handshake with an exact Ping; "your tracker" mark only after the handshake; Release tracker restores.
     - Done so far: 4 items, in `docs/done-log.md`.
-  - [x] Two speeds: Hunt on follow, Calm on unfollow, each confirmed by reading back, retry every 30 s.
-    - Done so far: 5 items, in `docs/done-log.md`.
     - [ ] Found: indoors the tag sent about every 20 s, not 60 s: GPS drift over Hunt's 10 m minimum distance triggers smart position (about 130 to 180 sends an hour against the spec's 60). Design studio: fine, or raise Hunt's minimum distance?
   - [ ] The way back to Calm: line plus notification until confirmed; after a swipe-away, notification hint and Calm first thing on next start.
     - Done so far: 3 items, in `docs/done-log.md`.
@@ -86,8 +84,8 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
     - [ ] Check my radio (v76 `ccbc7a3`; checked on the Pixel with 7498 and Doggie; not yet at 360x640 or light). Owner to try.
     - [ ] Back to last working settings (v76 `ccbc7a3`; bubbles checked on the Pixel, key not turned). Owner to turn the key.
   - [ ] First setup for a new radio: pair, check (firmware 2.7.1+, battery), region from the phone, name, join by QR / I'm the first / skip, done with your QR.
-    - Built as v78 and tried on 7498 (2026-12-06), all but Pair (question 11) and a speed change during setup.
-    - [ ] Join page: show "I'm the first" as chosen once tapped; style the group name field like the other inputs.
+    - v78 works on 7498 (2026-12-06); untried: Pair, a speed change.
+    - [ ] Join: show "I'm the first" chosen; style the group name field.
   - [ ] Hunting lock: key greyed with "Finish the search first"; recovery plate still allowed.
   - [ ] Run the M6 acceptance tests (in the spec).
 

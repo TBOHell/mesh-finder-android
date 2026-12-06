@@ -4207,7 +4207,7 @@ async function rsListenAfterReset(tags, p) {
   rsMoving = true; log('Listening for ' + nm(tags) + ' after the reset (2 minutes)');
   try {
     while (speedSync.busy) await sleep(500);
-    const missed = await rsListen(tags, (p && p.back) || Date.now(), null);
+    const missed = await rsListen(tags, Date.now(), null);
     if (!missed.length) { log(nm(tags) + ' heard after the reset'); return; }
     const lost = tags.filter(t => missed.includes(t.num)), r = state.radio, o = p && p.old;
     const cur = r && r.lora ? { region: r.lora.region, preset: r.lora.preset } : null;
@@ -4680,7 +4680,6 @@ async function rsResetRun(ui) {
     rsBar(ui, 1, 'ok'); ui.msg.textContent = 'Your radio is new again.'; ui.hint.textContent = 'Reset done';
     const p = rsResetPending();
     if (p) {
-      p.back = Date.now();
       if (p.pub) try {
         const k2 = (await adminGet(state.myNum, k => MF.adminGetConfig(MF.CFG.SECURITY, k))).security.publicKey;
         if (k2 && k2.length && !keyEq(k2, unb64(p.pub))) { p.keyLost = true; log('Reset: your radio has a new key; adopted trackers need adopting again'); }

@@ -184,7 +184,7 @@ The flow lives inside the bubble as a three-part strip (Trackers, Your radio, Li
 - [ ] QR: same-speed QR adds channels; different speed adds the channel and offers the speed bubble; Replace all needs the key. A Mesh Finder QR scans in the Meshtastic app.
 - [ ] Check my radio changes nothing and flags a speed different from friends.
 - [ ] Back to last working settings restores the saved region, speed and channels.
-- [ ] Reset radio to new: pairing kept, setup runs, tracker channel added back and Rex heard.
+- [x] Reset radio to new: pairing kept, setup runs, tracker channel added back and Rex heard.
 - [ ] First setup on a new radio: PIN, check, region, name, join by QR, done with QR. Old firmware stops at Check. Low battery shows the note.
 - [ ] Extreme values: 24-byte name, 25-byte name (refused), emoji name, blank, PIN with letters, 8 channels, a non-Meshtastic QR, a broken link, a QR from another region.
 - [ ] Light and dark; 360x640, 390x844, 412x915; reduce motion.

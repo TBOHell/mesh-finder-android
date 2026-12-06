@@ -278,3 +278,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 **How we work (owner, 2026-12-01):** big-picture design happens in the claude.ai chat (the design studio). Once a milestone is defined there, Claude Code works through it here step by step. When the items below run out, stop and tell the owner to come back to the design studio. Do not invent new work or start an undefined milestone.
 - [ ] Second-radio test batch (owner's plan, 2026-12-01: run near the end, in one go). First the owner finds the other node and puts it on the same channel as the T1000-E. Then run M2's leash walk (H), dog gone silent (G) and 1 h battery drop (I), plus any later second-radio tests. Also M3 group C (owner, 2026-12-02: later): all 8 channel slots full, a tag on another speed preset, a second tracker, adopting the same tag twice, emoji and very long names in Adopt.
 - [ ] B3 as written (tag off during the changes on the tag, rows 5-7) is too fast to time by hand: about a second. Covered instead by the late-failure run above; a forced early failure needs a test hook (owner's call).
+
+## Milestones / M6 / First setup for a new radio (2026-12-06 checkpoint, v79)
+
+- [x] Join: show "I’m the first" chosen; style the group name field. v79.

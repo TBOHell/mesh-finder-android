@@ -83,6 +83,8 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - [ ] QR: Show and Scan (camera plus paste); Add by default, a different speed or Replace all through the bubble. v71, v72 committed; v73 (Match, Replace all) committed; Match passed on 7498 with Doggie 2026-12-05. Not tried: the camera on a real code, Replace all's key. Owner to try.
   - [ ] Found 2026-12-05: 7498 lost "MF Trackers" (slot 3) with Doggie adopted; cause not found; put back 17:09 (same key), exact Ping works. At 18:00 a second apparent loss was only the app's stale copy after that direct write. Check my radio should catch a real loss; offering "Put the tracker channel back" is a studio call.
   - [ ] Advanced: Check my radio (read only), Back to last working settings, Reset radio to new (config reset, then setup, tracker channel added back).
+    - [ ] Check my radio (v76, uncommitted; checked on the Pixel with 7498 and Doggie; not yet at 360x640 or light). Owner to try.
+    - [ ] Back to last working settings (v76, uncommitted; bubbles checked on the Pixel, key not turned). Owner to turn the key.
   - [ ] First setup for a new radio: pair, check (firmware 2.7.1+, battery), region from the phone, name, join by QR / I'm the first / skip, done with your QR.
   - [ ] Hunting lock: key greyed with "Finish the search first"; recovery plate still allowed.
   - [ ] Run the M6 acceptance tests (in the spec).

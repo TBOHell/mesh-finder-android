@@ -355,6 +355,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 .rs-chev{color:var(--mute);font-size:13px;display:inline-block;transition:transform .3s}.rs-row[aria-expanded=true] .rs-chev{transform:rotate(180deg)}
 .rs-fold{overflow:hidden;max-height:0;transition:max-height .5s ease}.rs-fold.open{max-height:3000px}
 .rs-warn{font-size:13px;color:var(--mute);border-left:3px solid var(--line);padding:4px 10px;margin:8px 0 4px}
+.rs-chk{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px;margin:8px 0 2px}.rs-chk>span{color:var(--mute)}.rs-chk>b{font-weight:500}.rs-chk>b.warm{color:var(--warm)}
 .rs-val{text-align:center;margin:8px 0 2px}.rs-val b{display:block;font-size:20px}.rs-val small{color:var(--mute);font-size:13px}
 @media (prefers-reduced-motion:reduce){.rs-cam video,.rs-qr,.rs-fold,.rs-chev,.rs-bb i,.rs-plate,.rs-plate .dr{transition:none}}
 /* M6 step 2: speed pin slider, region picker, change bubble */
@@ -1760,6 +1761,7 @@ function handleFromRadio(buf) {
     { const tk = state.trackers.get(msg.from); if (tk && tk.loraMaybe) {   /* heard: it is on the same settings as your radio, so no longer a maybe */
       log(nodeName(n) + ' heard on ' + (state.radio && state.radio.lora ? loraWords(state.radio.lora) : 'your radio’s settings') + ': no longer unsure'); delete tk.loraMaybe; saveTrackers(); changed('nodes'); } }
     if (!msg.pki && !msg.encrypted && msg.from !== state.myNum) heardOn(n, msg.channel, n.heard);
+    { const lo = state.radio && state.radio.lora; if (lo && msg.from !== state.myNum) n.lp = { preset: lo.usePreset ? lo.preset : -1, region: lo.region, at: n.heard }; }   /* the settings it was really heard on (Check my radio) */
     if (Number.isFinite(msg.snr)) n.snr = msg.snr;
     if (msg.pos) { setPosition(msg.from, msg.pos, Date.now()); log(nodeName(n) + ' position'); }
     if (msg.user) { n.long = msg.user.long || n.long; n.short = msg.user.short || n.short; }
@@ -3695,16 +3697,16 @@ async function qrReplaceRun(pl, ui) {
   if (!r || !r.lora || !radioLive() || qsc.busy) { ui.msg.textContent = 'Your radio isn’t connected. Nothing was changed.'; ui.unturn('Still on your channels'); return; }
   if (b) b.applied = true;
   qrDropUndo(); qsc.busy = true; rsMoving = true; ui.plates.textContent = ''; [0, 1, 2].forEach(i => rsBar(ui, i, 'idle'));
-  const P = MF.CH_ROLE.PRIMARY, S = MF.CH_ROLE.SECONDARY, fromSpeed = { preset: r.lora.preset };
+  const P = MF.CH_ROLE.PRIMARY, S = MF.CH_ROLE.SECONDARY, fromSpeed = { preset: r.lora.preset, region: r.lora.region };
   const before = r.channels.filter(c => c && c.role !== MF.CH_ROLE.DISABLED).map(c => ({ index: c.index, role: c.role, name: c.name, psk: c.psk, settings: c.raw.settings }));
   try { localStorage.setItem(LASTCH_KEY, JSON.stringify({ url: MF.channelUrl(before.map(c => c.settings), r.lora.raw), at: Date.now() })); } catch (e) {}
   rsSaveLastWorking(r.lora);
   const target = pl.list.map((c, i) => ({ index: i, role: i ? S : P, name: c.name, psk: c.psk, settings: c.raw.settings }));
   if (pl.keep) target.push({ index: target.length, role: S, name: TRACK_CH, psk: pl.keep.psk, settings: pl.keep.raw.settings, trk: pl.ts });
-  log('Replace all: ' + target.map(chName).join(', '));
+  log((pl.back ? 'Back to last working settings: ' : 'Replace all: ') + target.map(chName).join(', '));
   let moved = false;
   try {
-    ui.msg.textContent = 'Writing their channels to your radio.'; rsBar(ui, 1, 'run', 3000 * target.length);
+    ui.msg.textContent = pl.back ? 'Writing your saved channels back.' : 'Writing their channels to your radio.'; rsBar(ui, 1, 'run', 3000 * target.length);
     await qrWriteChannels(target); rsBar(ui, 1, 'ok');
     ui.msg.textContent = 'Done. Your channels: ' + target.map(chName).join(', ') + '.'; ui.hint.textContent = 'Channels replaced';
   } catch (e) {
@@ -3712,7 +3714,7 @@ async function qrReplaceRun(pl, ui) {
     ui.msg.textContent = 'Stopped: ' + e.message + '. Your old channels are saved; Undo puts them back.';
   }
   rsMoving = false; qsc.busy = false;
-  if (pl.change && ui.hint.textContent === 'Channels replaced') moved = await rsApply({ change: pl.change }, ui, { noUndo: true });
+  if (pl.change && ui.hint.textContent === 'Channels replaced') moved = await rsApply({ change: pl.change }, ui, { noUndo: true, keepSaved: true });
   /* one Undo for the whole replace: the channels go back first (your radio only), then the speed through the same move-together */
   const tNow = target.find(c => c.trk != null), back = before.map(c => Object.assign({}, c, tNow && c.index === pl.ts ? { trk: tNow.index } : {}));
   rsPlate(ui, 'Undo', UNDO_MS, async () => {
@@ -3794,7 +3796,7 @@ const REGION_WORDS = { US: 'United States', EU_868: 'Europe 868', EU_433: 'Europ
 const HW_WORDS = { 4: 'T-Beam', 9: 'RAK WisBlock', 43: 'Heltec V3', 71: 'T1000-E' };
 const presetLabel = name => name === 'custom' ? 'Custom' : name.replace(/([a-z])([A-Z])/g, '$1 $2');
 const utf8Len = t => new TextEncoder().encode(t).length;
-const rs = { undo: null, chUndo: null, chFlip: null, chBusy: false, chHeld: false, chDirty: false, busy: false, advOpen: false, regOpen: false, pin: null, pinActive: false, bub: null };
+const rs = { undo: null, chUndo: null, chFlip: null, chBusy: false, chHeld: false, chDirty: false, busy: false, advOpen: false, regOpen: false, check: null, checking: false, pin: null, pinActive: false, bub: null };
 function buildRadioSheet() {
   rsCloseBubble(false); rs.pinActive = false; rsFreeze(false);
   sheet.inner.append(sheetHead('Your radio', 'var(--status)'));
@@ -3836,7 +3838,7 @@ function refreshRadioSheet(first) {
     el('div', { id: 'rsChs' }), el('div', { class: 'rs-note', id: 'rsChNote' }), el('div', { id: 'rsChUndo' }), el('div', { class: 'rs-ro', id: 'rsInfo' }));
 
   const adv = el('button', { class: 'rs-row', id: 'rsAdvRow', 'aria-expanded': String(rs.advOpen), style: 'margin-top:14px;border-top:1px solid var(--line)' },
-    el('span', {}, document.createTextNode('Advanced '), el('small', { text: 'region, speed' })), el('span', { class: 'rs-chev', text: '▾' }));
+    el('span', {}, document.createTextNode('Advanced '), el('small', { text: 'region, speed, check' })), el('span', { class: 'rs-chev', text: '▾' }));
   const fold = el('div', { class: 'rs-fold' + (rs.advOpen ? ' open' : ''), id: 'rsAdv' });
   adv.onclick = () => { rs.advOpen = !rs.advOpen; adv.setAttribute('aria-expanded', String(rs.advOpen)); fold.classList.toggle('open', rs.advOpen); };
   box.append(adv, fold, el('div', { style: 'height:20px' }));
@@ -4144,7 +4146,7 @@ function renderRadioAdvanced() {
   if (now < 0) {
     box.append(el('div', { class: 'rs-val' }, el('b', { text: lo ? (lo.usePreset ? PRESET_WORDS[pre] || presetLabel(pre) : 'Custom settings') : '—' }),
       el('small', { text: lo ? (lo.usePreset ? presetLabel(pre) + ' (now)' : 'set outside Mesh Finder') : '' })));
-    return;
+    rsTools(box); return;
   }
   const host = el('div'), bubHost = el('div', { id: 'rsSpdBub' });
   box.append(host, bubHost);
@@ -4153,6 +4155,113 @@ function renderRadioAdvanced() {
     rsOpenBubble(bubHost, { pill: ['Change speed to ', name], rows: [['Speed', cur, name]], px: rs.pin ? rs.pin.holePct(k) : 50, change: { preset: MF.PRESETS.indexOf(SLIDER_PRESETS[k]) },
       warn: rsLoseLine(cur), onCancel: () => rs.pin && rs.pin.snapBack() });
   });
+  rsTools(box);
+}
+/* M6 Advanced: check (read only), then later Back to last working settings and Reset radio to new */
+function rsTools(box) {
+  const res = el('div', { id: 'rsCheck', 'aria-live': 'polite' });
+  const pl = el('button', { class: 'rs-plate', id: 'rsCheckBtn' }, document.createTextNode('Check my radio'), el('small', { text: 'reads only, changes nothing' }));
+  pl.onclick = () => rsCheck();
+  box.append(el('div', { class: 'rs-sec', text: 'Check' }),
+    el('div', { class: 'rs-expl', text: 'Reads your radio again and says whether anything looks wrong. It never changes a setting.' }), pl, res);
+  renderRadioCheck();
+  box.append(el('div', { class: 'rs-sec', text: 'Back' }),
+    el('div', { class: 'rs-expl', text: 'Before every key turn Mesh Finder saves your region, speed and channels on the phone. This puts them back, the same careful way as any change.' }));
+  rsBackPlate(box);
+}
+/* Back to last working settings (docs/milestone-6.md, Advanced): the saved region, speed and channels, through the bubble and key.
+   Channels go back like Replace all (MF Trackers kept, primary refused while a tracker is adopted), then the speed and region move together. */
+function rsLastWorking() { try { const d = JSON.parse(localStorage.getItem(LASTWORK_KEY) || 'null'); return d && Number.isFinite(d.at) ? d : null; } catch (e) { return null; } }
+function rsBackPlate(box) {
+  const r = state.radio, lw = rsLastWorking(), host = el('div');
+  const pl = el('button', { class: 'rs-plate', id: 'rsBackBtn' }, document.createTextNode('Back to last working settings'));
+  box.append(pl, host);
+  if (!lw || !r || !r.lora) { pl.disabled = true; pl.append(el('small', { text: 'Nothing saved yet. Saved automatically before your first change.' })); return; }
+  const when = new Date(lw.at), t = when.toTimeString().slice(0, 5) + (Date.now() - lw.at > 86400e3 ? ' on ' + when.toLocaleDateString() : '');
+  const lora = r.lora, change = {};
+  if (lw.region !== lora.region) change.region = lw.region;
+  if (lw.preset !== lora.preset || !lora.usePreset) change.preset = lw.preset;
+  const mine = r.channels.filter(c => c && c.role !== MF.CH_ROLE.DISABLED), saved = (lw.chs || []).map(c => ({ name: c.name, psk: unb64(c.psk), raw: { settings: b64ToMap(c.settings) } }));
+  const chDiff = saved.length && (saved.length !== mine.length || saved.some((c, i) => !mine[i] || chKey(c) !== chKey(mine[i])));
+  if (!Object.keys(change).length && !chDiff) { pl.disabled = true; pl.append(el('small', { text: 'You’re on them now (saved at ' + t + ')' })); return; }
+  pl.append(el('small', { text: 'Saved automatically at ' + t + ', before your last change' }));
+  pl.onclick = () => {
+    if (rsMoving) return;
+    host.textContent = '';
+    const rows = [], cur = { region: lora.region, preset: lora.preset }, to = Object.assign({}, cur, change);
+    if (change.region != null) rows.push(['Region', MF.REGIONS[lora.region] || '?', MF.REGIONS[lw.region] || '?']);
+    if (change.preset != null) rows.push(['Speed', presetLabel(lora.presetName), presetLabel(MF.PRESETS[lw.preset] || 'LongFast')]);
+    const warn = change.region != null || change.preset != null ? rsLoseLine(loraWords(cur)) : '';
+    if (!chDiff) { rsOpenBubble(host, { pill: ['Back to ', loraWords(to)], rows, px: 50, change, warn }); return; }
+    const plan = qrReplacePlan({ channels: saved });
+    if (plan.no) { host.append(el('div', { class: 'rs-note w', text: plan.no.replace('Release the tracker first.', 'Release the tracker first, or change it back by hand.') })); return; }
+    plan.back = true; plan.change = Object.keys(change).length ? change : null;
+    rows.unshift(['Channels', mine.map(chName).join(', '), plan.list.map(chName).concat(plan.keep ? [TRACK_CH] : []).join(', ')]);
+    const gone = mine.filter(c => !(plan.keep && c.index === plan.ts) && !plan.list.some(x => chKey(x) === chKey(c)));
+    rsOpenBubble(host, { pill: ['Back to settings from ', t], rows, px: 50,
+      warn: (gone.length ? 'Gone after this: ' + gone.map(chName).join(', ') + '. ' : '') + (plan.keep ? 'You keep ' + TRACK_CH + '. ' : '') + warn,
+      run: ui => qrReplaceRun(plan, ui) });
+  };
+}
+const listNames = a => a.length <= 3 ? a.slice(0, -1).join(', ') + (a.length > 1 ? ' and ' : '') + a[a.length - 1] : a.slice(0, 3).join(', ') + ' and ' + (a.length - 3) + ' more';
+async function rsCheck() {
+  if (rs.checking || !radioLive()) return;
+  rs.checking = true; rs.check = { at: Date.now(), reading: true }; renderRadioCheck();
+  const me = state.myNum;
+  try {
+    const lora = (await adminGet(me, k => MF.adminGetConfig(MF.CFG.LORA, k))).lora, chs = await readChannels(me), meta = (await adminGet(me, k => MF.adminGetMetadata(k))).metadata;
+    const r = state.radio; if (r) { r.lora = lora; r.channels = chs; r.meta = meta; }   /* the app's own copy is refreshed; the radio is not touched */
+    rs.check = { at: Date.now(), rows: rsCheckRows(lora, chs, meta) };
+    log('Check my radio: ' + (rs.check.rows.filter(x => x[2]).map(x => x[0]).join(', ') || 'all fine'));
+  } catch (e) {
+    log('Check my radio stopped: ' + e.message);
+    rs.check = { at: Date.now(), err: 'Couldn’t read your radio (' + e.message + '). Nothing was changed.' };
+  }
+  rs.checking = false; renderRadioCheck(); renderRadioChannels(); renderRadioInfo();
+  if (sheet.kind === 'radio') sheetReveal($('rsCheck'));
+}
+function rsCheckRows(lora, chs, meta) {
+  const now = Date.now(), hour = now - 3600e3, day = now - 86400e3, rows = [], W = 'warm';
+  const reg = lora.regionName, pre = lora.presetName;
+  rows.push(['Region', !reg || reg === 'UNSET' ? 'Not set: this radio won’t send anything until it is' : (REGION_WORDS[reg] || reg) + ' (' + reg + ')', !reg || reg === 'UNSET' ? W : '']);
+  /* friends heard this hour are on your settings (it's all the radio can hear). Friends whose last live packet today came
+     in on other settings (n.lp, stamped as packets arrive) may still be there: that is the "different" case. */
+  const tags = new Set([...state.trackers.keys()]), same = [], left = new Map(), cur = lora.usePreset ? lora.preset : -1;
+  for (const n of state.nodes.values()) {
+    if (n.num === state.myNum || tags.has(n.num) || !n.heard) continue;
+    const lp = n.lp && n.lp.at >= day ? n.lp : null;
+    if (lp && (lp.preset !== cur || lp.region !== lora.region)) { const w = lp.region !== lora.region ? loraWords(lp) : presetLabel(MF.PRESETS[lp.preset] || 'custom'); left.set(w, (left.get(w) || []).concat(nodeName(n))); }
+    else if (n.heard >= hour) same.push(nodeName(n));
+  }
+  const sp = lora.usePreset ? presetLabel(pre) : 'Custom settings, set outside Mesh Finder';
+  let spv = sp + (same.length ? ', same as ' + listNames(same) : ', nobody else heard this hour'), spc = lora.usePreset ? '' : W;
+  for (const [w, names] of left) { spv += '. ' + listNames(names) + (names.length > 1 ? ' were' : ' was') + ' last heard on ' + w + ' today; share your QR with them'; spc = W; }
+  rows.push(['Speed', spv, spc]);
+  const used = chs.filter(c => c && c.role !== MF.CH_ROLE.DISABLED), ts = trackSlot(used), adopted = [...state.trackers.values()].filter(t => !t.demo);
+  if (adopted.length) {
+    const tn = listNames(adopted.map(t => nodeName(getNode(t.num))));
+    const heard = adopted.map(t => { const h = getNode(t.num).heard; return nodeName(getNode(t.num)) + (h ? ' heard ' + MF.fmtAge((now - h) / 1000) : ' not heard yet'); }).join('; ');
+    if (ts < 0) rows.push([TRACK_CH, 'Missing. Your radio can’t hear ' + tn + ' without it', W]);
+    else if (state.trackChan && !keyEq(chs[ts].psk, unb64(state.trackChan.key))) rows.push([TRACK_CH, 'In slot ' + ts + ' with a different key than ' + tn + '’s. ' + heard, W]);
+    else rows.push([TRACK_CH, 'In slot ' + ts + '. ' + heard, '']);
+  } else rows.push([TRACK_CH, ts >= 0 ? 'In slot ' + ts + ', no tracker adopted' : 'Not needed: no tracker adopted', '']);
+  rows.push(['Channels', used.length + ' of 8 used' + (used.length >= 8 ? ': a friend’s QR can’t add one' : ''), used.length >= 8 ? W : '']);
+  const fw = meta && meta.firmware ? (/^\d+\.\d+\.\d+/.exec(meta.firmware) || [meta.firmware])[0] : '';
+  rows.push(['Firmware', fw ? fw + (MF.fwNum(fw) < MF.fwNum(FW_MIN) ? ': older than ' + FW_MIN + '; update it in the Meshtastic app' : '') : 'Unknown', !fw || MF.fwNum(fw) < MF.fwNum(FW_MIN) ? W : '']);
+  const mn = state.myNum != null ? state.nodes.get(state.myNum) : null, b = mn && Number.isFinite(mn.batt) ? mn.batt : null;
+  rows.push(['Battery', b == null ? 'Unknown' : b > 100 ? 'Plugged in' : b + '%' + (b < 20 ? ', low' : ''), b != null && b < 20 ? W : '']);
+  return rows;
+}
+function renderRadioCheck() {
+  const box = $('rsCheck'), btn = $('rsCheckBtn'), c = rs.check; if (!box) return; box.textContent = '';
+  if (btn) btn.disabled = rs.checking || !radioLive();
+  if (!c) return;
+  if (c.reading) { box.append(el('div', { class: 'rs-note', text: 'Reading your radio…' })); return; }
+  if (c.err) { box.append(el('div', { class: 'rs-note w', text: c.err })); return; }
+  const flags = c.rows.filter(x => x[2]).length, g = el('div', { class: 'rs-chk' });
+  for (const [k, v, cls] of c.rows) g.append(el('span', { text: k }), el('b', { class: cls, text: v }));
+  box.append(el('div', { class: 'rs-note' + (flags ? ' w' : ''), text: 'Read at ' + new Date(c.at).toTimeString().slice(0, 5) + '. Nothing was changed. '
+    + (flags ? flags + (flags > 1 ? ' things look' : ' thing looks') + ' wrong (in orange).' : 'Everything looks right.') }), g);
 }
 /* who you'd lose: nodes heard in the last hour (on the current settings, since that's all the radio can hear) */
 function rsLoseLine(cur) {
@@ -4347,8 +4456,9 @@ function rsKey(cfg) {
 const LASTWORK_KEY = 'meshfinder.lastworking.v1';
 const LISTEN_MS = 120000, RADIO_SLOW_MS = 60000, RADIO_GIVEUP_MS = 300000, GOBACK_MS = 600000, UNDO_MS = 8000;
 const loraWords = l => presetLabel(MF.PRESETS[l.preset] || 'LongFast') + ', ' + (MF.REGIONS[l.region] || '?');
-function rsSaveLastWorking(lora) {   /* region and speed before every key turn; channels join with "Back to last working settings" */
-  try { localStorage.setItem(LASTWORK_KEY, JSON.stringify({ region: lora.region, preset: lora.preset, at: Date.now() })); } catch (e) {}
+function rsSaveLastWorking(lora) {   /* region, speed and channels before every key turn, for "Back to last working settings" */
+  const r = state.radio, chs = r ? r.channels.filter(c => c && c.role !== MF.CH_ROLE.DISABLED).map(c => ({ index: c.index, role: c.role, name: c.name, psk: b64(c.psk || new Uint8Array(0)), settings: mapToB64(c.raw.settings) })) : [];
+  try { localStorage.setItem(LASTWORK_KEY, JSON.stringify({ region: lora.region, preset: lora.preset, chs, at: Date.now() })); } catch (e) {}
 }
 const loraMatch = (l, want) => l && l.usePreset && (want.preset == null || l.preset === want.preset) && (want.region == null || l.region === want.region);
 /* your radio, one batch: begin edit, LoRa, commit; it restarts, the app reconnects and reads the settings back */
@@ -4453,7 +4563,7 @@ async function rsApply(cfg, ui, opts = {}) {
   const b = rs.bub; if (b) b.applied = true;   /* from here touching elsewhere never snaps the control back */
   if (cfg.onTurn) cfg.onTurn();
   rsMoving = true; ui.plates.textContent = ''; [0, 1, 2].forEach(i => rsBar(ui, i, 'idle'));
-  if (!opts.undo && !opts.look) rsSaveLastWorking(from);
+  if (!opts.undo && !opts.look && !opts.keepSaved) rsSaveLastWorking(from);
   log('Moving to ' + toWords + (tags.length ? ', trackers first' : ''));
   try {
     while (speedSync.busy) await sleep(500);

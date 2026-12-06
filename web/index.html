@@ -3877,9 +3877,9 @@ function suPhoneRegion() {
 function maybeFirstSetup() {
   if (su.asked || su.open) return;
   if (adopt.onTag || state.mode !== 'radio' || !radioLive()) return;
-  const r = state.radio, lo = r && r.lora;
-  if (!lo || lo.region) return;
-  su.asked = true; openFirstSetup(false);
+  const r = state.radio, lo = r && r.lora, pend = rsResetPending();
+  if (!lo || (lo.region && !pend)) return;
+  su.asked = true; openFirstSetup(!!pend);
 }
 function openFirstSetup(afterReset) {
   if (su.open || !state.radio || !state.radio.lora) return;
@@ -4061,6 +4061,7 @@ function suFillDone(p) {
       suRow('Region', r && r.lora ? (REGION_WORDS[r.lora.regionName] || r.lora.regionName) : '—', 'ok'),
       suRow('Speed', r && r.lora ? presetLabel(r.lora.presetName) : '—', ''),
       suRow('Channels', chs.map(c => c.name || (c.role === MF.CH_ROLE.PRIMARY && r.lora ? presetLabel(r.lora.presetName) : 'Channel ' + c.index)).join(', ') || '—', '')));
+  const note = suResetNote(); if (note) p.append(note);
   const cv = el('canvas', { class: 'su-qr', role: 'img', 'aria-label': 'QR code of your channel link' });
   p.append(cv);
   const share = chs.filter(c => c.name !== TRACK_CH);
@@ -4169,7 +4170,65 @@ async function suNext() {
   if (k === 'region') { if (await suApplyRegion()) suGo(2, 1); return; }
   if (k === 'name') { if (await suApplyName()) suGo(3, 1); return; }
   if (k === 'join') { if (await suApplyJoin()) suGo(4, 1); return; }
+  if (su.reset && rsResetPending() && !(await suTrackersBack())) return;
   suClose();
+}
+/* v80, end of setup after Reset radio to new: the tracker channel goes back in a free slot (confirmed by reading it back,
+   as Adopt does), then the trackers are listened for 2 minutes in the background. Not heard and the old region or speed
+   differs: "may be on <old settings>", with the Look plate in Advanced. */
+async function suTrackersBack() {
+  const pend = rsResetPending(), r = state.radio, num = state.myNum;
+  const tags = [...state.trackers.values()].filter(t => !t.demo && !t.broken);
+  if (!state.trackChan || !tags.length) { rsResetClear(); return true; }
+  if (!r || num == null || !radioLive()) { suStatus('Your radio isn’t connected. ' + TRACK_CH + ' goes back when it is.'); return false; }
+  const key = unb64(state.trackChan.key), chs = r.channels.filter(Boolean);
+  su.busy = true; su.busyText = 'Adding ' + TRACK_CH + ' back…'; suFoot(); suStatus('Adding ' + TRACK_CH + ' back to your radio…');
+  try {
+    let slot = trackSlot(chs);
+    if (slot >= 0 && !keyEq(r.channels[slot].psk, key)) throw new Error('your radio has a “' + TRACK_CH + '” channel with a different key');
+    if (slot < 0) {
+      slot = freeSlot(chs); if (slot < 0) throw new Error('all 8 channel slots are full');
+      const s = slot;
+      await setConfirmed(num, k => MF.adminSetChannel({ index: s, role: MF.CH_ROLE.SECONDARY, name: TRACK_CH, psk: key, precision: 0 }, k),
+        async () => { const b = (await adminGet(num, k => MF.adminGetChannel(s, k))).channel; if (b.name === TRACK_CH && keyEq(b.psk, key)) { r.channels[s] = b; return true; } return false; },
+        false, 'the tracker channel');
+      log(TRACK_CH + ' added back in slot ' + s);
+    }
+  } catch (e) {
+    su.busy = false; suFoot(); suStatus(TRACK_CH + ' wasn’t added back: ' + e.message + '. Tap again to retry.'); log('After reset: ' + e.message); return false;
+  }
+  su.busy = false; suFoot(); rsResetClear(); changed('nodes');
+  rsListenAfterReset(tags, pend);
+  return true;
+}
+async function rsListenAfterReset(tags, p) {
+  const nm = list => listNames(list.map(t => nodeName(getNode(t.num))));
+  while (rsMoving) await sleep(500);
+  rsMoving = true; log('Listening for ' + nm(tags) + ' after the reset (2 minutes)');
+  try {
+    while (speedSync.busy) await sleep(500);
+    const missed = await rsListen(tags, (p && p.back) || Date.now(), null);
+    if (!missed.length) { log(nm(tags) + ' heard after the reset'); return; }
+    const lost = tags.filter(t => missed.includes(t.num)), r = state.radio, o = p && p.old;
+    const cur = r && r.lora ? { region: r.lora.region, preset: r.lora.preset } : null;
+    if (o && cur && (o.region !== cur.region || o.preset !== cur.preset)) {
+      for (const t of lost) t.loraMaybe = { to: { region: o.region, preset: o.preset }, from: cur, at: Date.now() };
+      saveTrackers(); changed('nodes');
+    }
+    log(nm(lost) + ' not heard after the reset');
+  } catch (e) { log('Listening after the reset: ' + e.message); }
+  finally { rsMoving = false; speedSync.nextTry = 0; syncSpeeds(); }
+}
+function suResetNote() {
+  const p = rsResetPending(), r = state.radio; if (!su.reset || !p || !r || !r.lora) return null;
+  const tags = [...state.trackers.values()].filter(t => !t.demo && !t.broken), nm = listNames(tags.map(t => nodeName(getNode(t.num))));
+  const o = p.old, c0 = r.channels[0], out = [];
+  if (p.keyLost && tags.length) out.push('Your radio got a new key in the reset, so ' + nm + ' no longer takes its orders. Adopt ' + (tags.length > 1 ? 'them' : 'it') + ' again.');
+  const lo = o && (o.region !== r.lora.region || o.preset !== r.lora.preset), ch = o && (o.p0 || '') !== ((c0 && c0.name) || '');
+  if (lo || ch) out.push('Before the reset your radio was on ' + loraWords(o) + (ch ? ', main channel “' + (o.p0 || 'Default') + '”' : '') + '. '
+    + (tags.length ? nm + (tags.length > 1 ? ' are' : ' is') + ' still there and may not hear your radio.' + (lo ? ' Mesh Finder listens for 2 minutes after this and offers to look on the old settings.' : '')
+      : 'Friends still on those won’t hear you.'));
+  return out.length ? el('div', { class: 'su-note w', text: out.join(' ') }) : null;
 }
 function suScan() {
   if (!su.open || su.busy || Date.now() < (su.slideUntil || 0)) return;
@@ -4227,7 +4286,7 @@ function refreshRadioSheet(first) {
     el('div', { id: 'rsChs' }), el('div', { class: 'rs-note', id: 'rsChNote' }), el('div', { id: 'rsChUndo' }), el('div', { class: 'rs-ro', id: 'rsInfo' }));
 
   const adv = el('button', { class: 'rs-row', id: 'rsAdvRow', 'aria-expanded': String(rs.advOpen), style: 'margin-top:14px;border-top:1px solid var(--line)' },
-    el('span', {}, document.createTextNode('Advanced '), el('small', { text: 'region, speed, check' })), el('span', { class: 'rs-chev', text: '▾' }));
+    el('span', {}, document.createTextNode('Advanced '), el('small', { text: 'region, speed, check, reset' })), el('span', { class: 'rs-chev', text: '▾' }));
   const fold = el('div', { class: 'rs-fold' + (rs.advOpen ? ' open' : ''), id: 'rsAdv' });
   adv.onclick = () => { rs.advOpen = !rs.advOpen; adv.setAttribute('aria-expanded', String(rs.advOpen)); fold.classList.toggle('open', rs.advOpen); };
   box.append(adv, fold, el('div', { style: 'height:20px' }));
@@ -4557,6 +4616,83 @@ function rsTools(box) {
   box.append(el('div', { class: 'rs-sec', text: 'Back' }),
     el('div', { class: 'rs-expl', text: 'Before every key turn Mesh Finder saves your region, speed and channels on the phone. This puts them back, the same careful way as any change.' }));
   rsBackPlate(box);
+  box.append(el('div', { class: 'rs-sec', text: 'Reset' }),
+    el('div', { class: 'rs-expl', text: 'Puts your radio back to new, then runs first setup. Try Check and Back first.' }));
+  rsResetPlate(box);
+}
+/* v80 Reset radio to new (docs/milestone-6.md, Advanced): bubble, key, config reset (keeps Bluetooth bonds; never the
+   device wipe), then first setup at its Check step; at its end MF Trackers goes back and the trackers are listened for. */
+const RESET_KEY = 'meshfinder.resetpending.v1';
+let rsResetMem = null;
+function rsResetPending() {
+  let d = rsResetMem;
+  if (!d) try { d = JSON.parse(localStorage.getItem(RESET_KEY) || 'null'); } catch (e) {}
+  return d && d.num === state.myNum ? (rsResetMem = d) : null;
+}
+function rsResetSave(d) { rsResetMem = d; try { localStorage.setItem(RESET_KEY, JSON.stringify(d)); } catch (e) {} }
+function rsResetClear() { rsResetMem = null; try { localStorage.removeItem(RESET_KEY); } catch (e) {} }
+function rsResetPlate(box) {
+  const r = state.radio, host = el('div');
+  const pl = el('button', { class: 'rs-plate', id: 'rsResetBtn' }, document.createTextNode('Reset radio to new'), el('small', { text: 'erases name, region, speed and channels' }));
+  box.append(pl, host);
+  if (!r || !r.lora) { pl.disabled = true; return; }
+  pl.onclick = () => {
+    if (rsMoving) return;
+    host.textContent = '';
+    const lora = r.lora, me = state.myNum != null ? state.nodes.get(state.myNum) : null;
+    const mine = r.channels.filter(c => c && c.role !== MF.CH_ROLE.DISABLED), hasTrk = !!state.trackChan || trackSlot(r.channels.filter(Boolean)) >= 0;
+    const tags = [...state.trackers.values()].filter(t => !t.demo && !t.broken);
+    const rows = [['Name', me ? me.long || '—' : '—', 'Radio’s default'], ['Region', MF.REGIONS[lora.region] || '?', 'Not set'],
+      ['Speed', presetLabel(lora.presetName), presetLabel('LongFast')], ['Channels', mine.map(chName).join(', ') || '—', 'Default']];
+    const warn = 'Erased: name, region, speed and channels. Kept: Bluetooth pairing'
+      + (hasTrk ? ', and the ' + TRACK_CH + ' key, saved in Mesh Finder and added back at the end of setup' + (tags.length ? ', then ' + listNames(tags.map(t => nodeName(getNode(t.num)))) + ' is listened for' : '') : '')
+      + '. First setup opens after the restart. Try Check my radio and Back first.';
+    rsOpenBubble(host, { pill: ['Reset to ', 'new'], rows, px: 50, warn, run: ui => rsResetRun(ui) });
+  };
+}
+async function rsResetRun(ui) {
+  const r0 = state.radio, me = state.myNum, b = rs.bub;
+  if (!r0 || !r0.lora || !radioLive() || me == null) { ui.msg.textContent = 'Your radio isn’t connected. Nothing was changed.'; ui.unturn('Turn again when it is connected'); return; }
+  if (b) b.applied = true;
+  rsMoving = true; ui.plates.textContent = ''; [0, 1, 2].forEach(i => rsBar(ui, i, 'idle'));
+  let sent = false;
+  try {
+    while (speedSync.busy) await sleep(500);
+    rsSaveLastWorking(r0.lora);
+    const ts = trackSlot(r0.channels.filter(Boolean));
+    if (ts >= 0 && !state.trackChan) { state.trackChan = { key: b64(r0.channels[ts].psk) }; saveTrackers(); log(TRACK_CH + ' key saved in Mesh Finder'); }
+    let pub = null;
+    try { pub = (await adminGet(me, k => MF.adminGetConfig(MF.CFG.SECURITY, k))).security.publicKey; } catch (e) {}
+    const c0 = r0.channels[0];
+    rsResetSave({ num: me, at: Date.now(), old: { region: r0.lora.region, preset: r0.lora.preset, p0: c0 ? c0.name || '' : '' }, pub: pub && pub.length ? b64(pub) : null });
+    ui.msg.textContent = 'Erasing your radio’s settings. It restarts, then first setup opens.'; rsBar(ui, 1, 'run', 25000);
+    await adminSet(me, k => MF.adminFactoryResetConfig(k)); sent = true;
+    log('Reset radio to new: config reset sent (Bluetooth pairing kept)');
+    const t0 = Date.now(); let slow = false;
+    for (;;) {
+      await sleep(1000);
+      const r = state.radio, dt = Date.now() - t0;
+      if (r && r !== r0 && r.lora && radioLive()) break;   /* a fresh config stream after the restart */
+      if (ble.lost && !ble.wantDisconnect) { ble.lost = false; ble.retries = 0; state.mode = 'radio'; onDisconnected(); }   /* keep trying */
+      if (dt > RADIO_SLOW_MS && !slow) { slow = true; ui.msg.textContent = 'Your radio is still restarting. Keep it close.'; }
+      if (dt > RADIO_GIVEUP_MS) throw new Error('Your radio didn’t come back in 5 minutes. Check it is on and close, then reconnect: first setup opens then.');
+    }
+    rsBar(ui, 1, 'ok'); ui.msg.textContent = 'Your radio is new again.'; ui.hint.textContent = 'Reset done';
+    const p = rsResetPending();
+    if (p) {
+      p.back = Date.now();
+      if (p.pub) try {
+        const k2 = (await adminGet(state.myNum, k => MF.adminGetConfig(MF.CFG.SECURITY, k))).security.publicKey;
+        if (k2 && k2.length && !keyEq(k2, unb64(p.pub))) { p.keyLost = true; log('Reset: your radio has a new key; adopted trackers need adopting again'); }
+      } catch (e) {}
+      rsResetSave(p); if (su.open && su.step === 4) suRedraw();
+    }
+    return true;
+  } catch (e) {
+    log('Reset: ' + e.message); rsBar(ui, 1, 'bad');
+    if (!sent) { rsResetClear(); ui.msg.textContent = 'Your radio wasn’t reset (' + e.message + '). Nothing was changed.'; ui.unturn('Turn again to retry'); if (b) b.applied = false; }
+    else ui.msg.textContent = e.message;
+  } finally { rsMoving = false; speedSync.nextTry = 0; syncSpeeds(); }
 }
 /* Back to last working settings (docs/milestone-6.md, Advanced): the saved region, speed and channels, through the bubble and key.
    Channels go back like Replace all (MF Trackers kept, primary refused while a tracker is adopted), then the speed and region move together. */

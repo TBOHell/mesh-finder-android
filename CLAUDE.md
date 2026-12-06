@@ -4,11 +4,9 @@ Mesh Finder (briefly renamed Mesh Tracker on 2026-12-01, then the owner kept Mes
 
 ## Design Brain (read at session start)
 
-The owner's working agreement, reply rules, and the end-of-reply Still to do list live in Design Brain, linked into this repo at `design-brain/`. The link is local to each machine and ignored by git; `scripts/link-design-brain.sh` creates it, cloning Design Brain to `~/repos/design-brain` first if needed.
+The reply rules (R1–R8, workshop column) and the Still to do list live in Design Brain, project `projects/mesh-finder/`, linked here at `design-brain/` (local to each machine, ignored by git; `scripts/link-design-brain.sh` creates it). Do what the session-start hook's `DESIGN BRAIN START` block says; without the block, read `design-brain/CLAUDE.md` and follow its session start. Where Design Brain and this repo disagree about this app, this repo wins (`docs/design-principles.md` is the full design source).
 
-1. The active project is `projects/mesh-finder/`. If a `DESIGN BRAIN START` block is already in context (the session-start hook), do only what it says. Otherwise read `design-brain/CLAUDE.md` and follow its session start: run `design-brain/scripts/session-start.sh mesh-finder`, read the start card it names, and read more only through its routes. Its rules for every reply (R1–R8, workshop column) apply here.
-2. Where Design Brain and this repo disagree about this app, this repo wins: `docs/design-principles.md` stays the full, authoritative design source, and architecture, milestones, and `TODO.md` live here.
-3. If `design-brain/` is missing or the link is broken, say so and offer to run `scripts/link-design-brain.sh`. Until it is fixed, use `docs/design-principles.md` and the rules below, use no emojis, and end every reply with a `---` divider and a `### Still to do` bullet list kept in sync with `TODO.md`.
+If `design-brain/` is missing or broken, say so and offer to run `scripts/link-design-brain.sh`. Until then use `docs/design-principles.md` and the rules below, use no emojis, and end every reply with a `---` divider and a `### Still to do` bullet list kept in sync with `TODO.md`.
 
 ## How this project is worked on (two Claudes, one repo)
 

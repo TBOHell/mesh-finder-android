@@ -186,9 +186,3 @@
 8. **Feedback and safeguards are one idea.** The best feedback *is* the safeguard: the slide's fill shows progress *and* prevents accidents.
 9. **I respond to real screenshots and sketches.** Show the actual state, not a description of it.
 10. **I prefer self-owned, lightweight, offline tools** over big apps. "The official app sucks except for settings" means I'll build my own focused tool.
-
----
-
-## 7. Paste-ready short version (for main preferences)
-
-> I'm an industrial designer who loves how things work. For any UI: model it on real physical objects and make it behave like them (tabs, sheets, dials with detents, sliders). Prefer mechanical/visible over hidden logic. Safeguards should be built into gestures so they go unnoticed (slide to confirm, grab to turn, Undo instead of popups). Always give unobtrusive, elegant, but obvious feedback for every input (filling rings or bars, press-in, ripples). Each signal means one thing only (e.g., haptics only for the core purpose, never UI noise), and anything that can buzz must be visible on screen and something I chose (visible means armed). Use weighted, continuous motion instead of layout jumps; respect reduced motion. Hold-to-activate only on large targets; keep controls in the one-hand thumb zone; gestures must never collide with fine controls. Safest option as default, alternatives opt-in. Lists on pages, forms on tall sheets; controls beside or on what they change. Vibrant accents on a calm neutral base, light and dark. Remove before adding; reliability beats features. When working with me: no emojis, always include simple sketches, end replies with a divider and a short prompt to say "todo" for the to-do list (no pasted list), prototype options side by side, compare old vs new, weigh pros and cons against these principles, test extreme values and all screen sizes, do a rewrite-from-scratch review after milestones, and park losing ideas instead of deleting them.

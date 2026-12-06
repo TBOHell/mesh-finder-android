@@ -74,17 +74,17 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - Done so far: 2 items, in `docs/done-log.md`.
   - [ ] Encoder additions: set_owner, set_config (LoRa), set_channel, begin/commit edit, factory_reset_config (never factory_reset_device), ChannelSet for the QR link, with round-trip tests.
     - Done so far: 2 items, in `docs/done-log.md`.
-  - [ ] (step 1 built v56, 2026-12-05: read-only sheet plus name Save/Undo, checked on the Pixel 8a with 7498; Share plates greyed until QR) "Your radio" sheet: Share plates first, name (byte bars), channel list with "only here" names, read-only info, folded Advanced with plain explanations.
+  - [ ] (step 1 v56: read-only sheet, name Save/Undo, checked with 7498) "Your radio" sheet: Share plates first, name (byte bars), channel list with "only here" names, read-only info, folded Advanced with plain explanations.
   - [ ] Speed pin slider (sticky pick-up, accelerating drop; numbers in the spec) and region picker, each opening the change bubble. v57, committed d71b86d; owner to feel it.
   - [ ] Change bubble (rule 3.8): Now vs New, friends-left-behind line, the key; touching elsewhere snaps back. No vibration. Built v57 to v59, key felt on the phone, committed.
   - [ ] Safeguard and hold, confirm, commit (owner, 2026-12-05): the tag's LoRa change is held, read back on the old settings, then committed; "may be on <new>" remembered until heard, Look plate in Advanced. v59, committed; the owner's key test worked, tag and radio both moved.
   - [ ] Channel removal with the lead snap (the follow slide's constants); primary and MF Trackers refuse with a reason; the slot stays empty while Undo shows, then the channels below move up (owner). v60, committed; owner to try: hold, pull, early let-go returns, snap with Undo, steel lead on primary, scrolling never starts a hold.
   - [ ] Moving together: trackers first (stop if no answer), one-restart batch, 2 min listen, automatic switch-back, "Look for Rex on new settings"; no-tracker "Go back" plate for 10 min; save last working settings (region and speed; channels come with Back) before every key turn. v59, committed; owner ran it 2026-12-05.
   - [ ] QR: Show and Scan (camera plus paste); Add by default, a different speed or Replace all through the bubble. v71, v72 committed; v73 (Match, Replace all) committed; Match passed on 7498 with Doggie 2026-12-05. Not tried: the camera on a real code, Replace all's key. Owner to try.
-  - [ ] Found 2026-12-05: 7498 lost "MF Trackers" (slot 3) with Doggie adopted; likely cause (not proven): Adopt's failure cleanup removed an existing tracker channel on a re-adopt; v77 removes only a channel the attempt added (installed 2026-12-05, failure path not run: it would move the tag); put back 17:09 (same key), exact Ping works. At 18:00 a second apparent loss was only the app's stale copy after that direct write. Check my radio should catch a real loss; offering "Put the tracker channel back" is a studio call.
+  - [ ] Found 2026-12-05: 7498 lost "MF Trackers" (slot 3) with Doggie adopted; put back 17:09, exact Ping works. Likely cause (not proven): Adopt's failure cleanup on a re-adopt; v77 (`b7fec3f`) removes only a channel the attempt added; failure path not run (it would move the tag). Offering "Put the tracker channel back" is a studio call.
   - [ ] Advanced: Check my radio (read only), Back to last working settings, Reset radio to new (config reset, then setup, tracker channel added back).
-    - [ ] Check my radio (v76, uncommitted; checked on the Pixel with 7498 and Doggie; not yet at 360x640 or light). Owner to try.
-    - [ ] Back to last working settings (v76, uncommitted; bubbles checked on the Pixel, key not turned). Owner to turn the key.
+    - [ ] Check my radio (v76 `ccbc7a3`; checked on the Pixel with 7498 and Doggie; not yet at 360x640 or light). Owner to try.
+    - [ ] Back to last working settings (v76 `ccbc7a3`; bubbles checked on the Pixel, key not turned). Owner to turn the key.
   - [ ] First setup for a new radio: pair, check (firmware 2.7.1+, battery), region from the phone, name, join by QR / I'm the first / skip, done with your QR.
   - [ ] Hunting lock: key greyed with "Finish the search first"; recovery plate still allowed.
   - [ ] Run the M6 acceptance tests (in the spec).

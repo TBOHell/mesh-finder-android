@@ -1572,9 +1572,8 @@ async function adoptReal(R) {
     try {
       if (ctx.tagTouched && !ctx.committed && adopt.onTag) { await restoreTag(adopt.tagNum, ctx.tagSaved, false); undo = ' The tag’s settings were put back (checked).'; }
       if (adopt.onTag) await adoptBackToRadio(ctx.radioDev);
-      const radioSlot = ctx.addedRadioSlot >= 0 ? ctx.addedRadioSlot : ctx.radioSlot;
-      if (adopt.onTag === false && radioSlot > 0 && ![...state.trackers.values()].some(t => !t.demo && !t.broken && t.num !== adopt.tagNum)) {
-        ctx.addedRadioSlot = radioSlot;
+      /* only a channel this attempt added: one already there may carry a tracker (a failed re-adopt would empty it; suspect for 7498 slot 3, 2026-12-05) */
+      if (adopt.onTag === false && ctx.addedRadioSlot > 0 && ![...state.trackers.values()].some(t => !t.demo && !t.broken && t.num !== adopt.tagNum)) {
         await setConfirmed(state.myNum, k => MF.adminSetChannel({ index: ctx.addedRadioSlot, role: MF.CH_ROLE.DISABLED, name: '', psk: new Uint8Array(0) }, k),
           async () => (await adminGet(state.myNum, k => MF.adminGetChannel(ctx.addedRadioSlot, k))).channel.role === MF.CH_ROLE.DISABLED, false, 'removing the channel');
         undo += ' The tracker channel was taken off your radio (checked).'; }

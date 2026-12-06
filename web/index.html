@@ -437,8 +437,10 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 .su-big{min-height:64px;font-size:16px}
 .su-ghost{display:block;width:100%;min-height:44px;border:0;background:none;color:var(--mute);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:10px 4px}
 .su-field{display:flex;gap:8px}.su-field>div{min-width:0;flex:1}
-.su-field input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
-.su-field input:focus{outline:none;border-color:var(--accent)}
+.su-field input,.su-pin input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
+.su-field input:focus,.su-pin input[type=text]:focus{outline:none;border-color:var(--accent)}
+.rs-plate.chosen{border-color:var(--accent);border-width:2px;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.rs-plate.chosen::after{content:'\2713';position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:18px}
 .su-bb{height:4px;border-radius:2px;background:var(--line);margin:5px 2px 0;overflow:hidden}.su-bb i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}.su-bb.over i{background:var(--danger,#c0502a)}
 .su-pin label,.su-pin .su-sec{display:block;font-size:12px;color:var(--mute);margin:14px 2px 4px;letter-spacing:.04em;text-transform:uppercase}
 @media (prefers-reduced-motion:reduce){.su,.su-page,.su-prog i b,.su-pick,.su-field input,.su-bb i,.su-foot button{transition:none}.su-foot button:active{transform:none}}
@@ -4028,7 +4030,9 @@ function suFillJoin(p) {
   scan.onclick = suScan;
   const first = el('button', { class: 'rs-plate su-big', type: 'button' }, document.createTextNode('I’m the first'), el('small', { text: 'start a group and share it' }));
   const area = el('div', { id: 'suFirstArea' });
-  first.onclick = () => { su.first = true; su.join = null; suShowFirst(area); suFoot(); };
+  first.setAttribute('aria-pressed', su.first ? 'true' : 'false');
+  if (su.first) first.classList.add('chosen');
+  first.onclick = () => { if (su.first) return; su.first = true; su.join = null; first.classList.add('chosen'); first.setAttribute('aria-pressed', 'true'); suShowFirst(area); suFoot(); };
   const skip = el('button', { class: 'su-ghost', type: 'button', text: 'Skip for now' });
   skip.onclick = () => suGo(4, 1);
   const res = el('div', { id: 'suJoinRes' });

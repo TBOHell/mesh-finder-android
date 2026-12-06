@@ -86,6 +86,8 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
     - [ ] Check my radio (v76 `ccbc7a3`; checked on the Pixel with 7498 and Doggie; not yet at 360x640 or light). Owner to try.
     - [ ] Back to last working settings (v76 `ccbc7a3`; bubbles checked on the Pixel, key not turned). Owner to turn the key.
   - [ ] First setup for a new radio: pair, check (firmware 2.7.1+, battery), region from the phone, name, join by QR / I'm the first / skip, done with your QR.
+    - Built as v78 and tried on 7498 (2026-12-06), all but Pair (question 11) and a speed change during setup.
+    - [ ] Join page: show "I'm the first" as chosen once tapped; style the group name field like the other inputs.
   - [ ] Hunting lock: key greyed with "Finish the search first"; recovery plate still allowed.
   - [ ] Run the M6 acceptance tests (in the spec).
 

@@ -399,6 +399,49 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 .rs-fplate:active{transform:scale(.98)}.rs-fplate i{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--accent);transition:width linear}
 @media (prefers-reduced-motion:reduce){.rs-keywrap.shake svg{animation:none}}
 @media (prefers-reduced-motion:reduce){.rs-bub{animation:none}.rs-bub.out,.rs-bbody,.rs-readout b{transition:none}}
+/* M6 First setup: five sideways pages with a five-part progress bar. Nothing here vibrates.
+   The layer sits under the sheet scrim (29) so a sheet (the camera, for Join) opens above it. */
+.su{position:fixed;inset:0;z-index:28;background:var(--bg);padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(8px + env(safe-area-inset-bottom,0px));transform:translateY(100%);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.su.up{transform:none}
+.su-card{height:100%;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.su-prog{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:14px 16px 2px}
+.su-prog i{height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.su-prog i b{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+.su-pages{position:relative;flex:1;min-height:0;overflow:hidden}
+.su-page{position:absolute;inset:0;overflow-y:auto;padding:2px 18px 14px;transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.su-page h2{font-size:21px;margin:12px 0 4px;color:var(--ink);font-weight:600}
+.su-page p{color:var(--mute);margin:4px 0 12px;font-size:14px;line-height:1.45}
+.su-foot{display:flex;gap:8px;padding:10px 14px 12px;border-top:1px solid var(--line)}
+.su-foot button{min-height:54px;border-radius:12px;font:inherit;font-weight:600;transition:transform .08s,opacity .2s}
+.su-foot .su-back{flex:0 0 96px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.su-foot .su-next{flex:1;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:16px}
+.su-foot button[disabled]{opacity:.4}
+.su-foot button:active:not([disabled]){transform:scale(.98)}
+.su-row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px;border-bottom:1px solid var(--line);font-size:15px}
+.su-row:last-child{border-bottom:0}.su-row span:first-child{color:var(--mute)}
+.su-row b{font-weight:500;text-align:right}
+.su-row .ok{color:var(--fresh)}.su-row .bad{color:var(--danger,#c0502a)}.su-row .warm{color:var(--warm)}
+.su-res{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:1.45}
+.su-res b{display:block;margin-bottom:4px}
+.su-note{font-size:12px;color:var(--mute);min-height:18px;margin:6px 2px 0}.su-note.w{color:var(--danger,#c0502a)}
+.su-status{font-size:13px;color:var(--mute);min-height:20px;margin-top:10px;line-height:1.45}
+.su-reg{margin:10px 0 6px;padding:14px;border:1px solid var(--line);border-radius:12px;text-align:center}
+.su-reg small{display:block;color:var(--mute);font-size:12px}
+.su-reg b{display:block;font-size:20px;margin:2px 0}
+.su-pick{margin-top:4px;border-top:1px solid var(--line);max-height:0;overflow:hidden;transition:max-height .4s}
+.su-pick.open{max-height:360px;overflow-y:auto}
+.su-pick button{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:46px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:15px;padding:10px 8px;text-align:left}
+.su-pick button.cur{color:var(--accent);font-weight:600}
+.su-pick button span+span{color:var(--mute);font-size:13px}
+.su-qr{display:block;margin:8px auto 4px;border-radius:10px;background:#fff}
+.su-big{min-height:64px;font-size:16px}
+.su-ghost{display:block;width:100%;min-height:44px;border:0;background:none;color:var(--mute);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:10px 4px}
+.su-field{display:flex;gap:8px}.su-field>div{min-width:0;flex:1}
+.su-field input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
+.su-field input:focus{outline:none;border-color:var(--accent)}
+.su-bb{height:4px;border-radius:2px;background:var(--line);margin:5px 2px 0;overflow:hidden}.su-bb i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}.su-bb.over i{background:var(--danger,#c0502a)}
+.su-pin label,.su-pin .su-sec{display:block;font-size:12px;color:var(--mute);margin:14px 2px 4px;letter-spacing:.04em;text-transform:uppercase}
+@media (prefers-reduced-motion:reduce){.su,.su-page,.su-prog i b,.su-pick,.su-field input,.su-bb i,.su-foot button{transition:none}.su-foot button:active{transform:none}}
 
 </style>
 </head>
@@ -519,6 +562,14 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
     <div id="sheetSc" class="sheet-sc"><div class="grab" aria-hidden="true"></div>
     <div id="sheetIn" class="sheet-in"></div></div>
   </section>
+</div>
+
+<div id="setupLayer" class="su" hidden>
+  <div class="su-card" role="dialog" aria-modal="true" aria-labelledby="suTitle">
+    <div class="su-prog" id="suProg" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+    <div class="su-pages" id="suPages"></div>
+    <div class="su-foot"><button type="button" id="suBack" class="su-back">Back</button><button type="button" id="suNext" class="su-next">Next</button></div>
+  </div>
 </div>
 
 <script id="core">
@@ -1734,13 +1785,14 @@ function handleFromRadio(buf) {
     else if (msg.type === 'packet' && msg.requestId && replies.has(msg.requestId)) replies.get(msg.requestId)(msg);
     return;
   }
-  if (msg.type === 'myInfo') { state.myNum = msg.num; state.radio = { lora: null, channels: [], meta: null }; qrs.pick = null; log('My node: !' + msg.num.toString(16)); }
+  if (msg.type === 'myInfo') { state.myNum = msg.num; state.radio = { lora: null, channels: [], meta: null }; qrs.pick = null; su.asked = false; log('My node: !' + msg.num.toString(16)); }
   else if (msg.type === 'config') {   /* M6: your radio's region, speed, channels and firmware, from the config stream */
     const a = msg.admin, r = state.radio || (state.radio = { lora: null, channels: [], meta: null });
     if (a.lora) r.lora = a.lora;
     if (a.channel && a.channel.index >= 0 && a.channel.index < 8) r.channels[a.channel.index] = a.channel;
     if (a.metadata) r.meta = a.metadata;
     if (sheet.kind === 'radio') refreshRadioSheet(); else if (sheet.kind === 'qrshow') drawQrShow();
+    if (a.lora && ble.synced) setTimeout(maybeFirstSetup, 0);   /* a region arriving late still opens First setup */
   }
   else if (msg.type === 'node') {
     const n = getNode(msg.num);
@@ -1767,7 +1819,7 @@ function handleFromRadio(buf) {
     if (Number.isFinite(msg.batt)) n.batt = msg.batt;
     if (msg.text) log(nodeName(n) + ': ' + msg.text);
   }
-  else if (msg.type === 'configDone') { ble.synced = true; log('Synced node list (' + state.nodes.size + ' nodes)'); if (state.mode === 'radio' && !ble.wantDisconnect) { ble.ready = true; setStatus('Connected', 'on'); updateButtons(); } }
+  else if (msg.type === 'configDone') { ble.synced = true; log('Synced node list (' + state.nodes.size + ' nodes)'); if (state.mode === 'radio' && !ble.wantDisconnect) { ble.ready = true; setStatus('Connected', 'on'); updateButtons(); setTimeout(maybeFirstSetup, 0); } }
   changed('nodes');
 }
 
@@ -2010,6 +2062,7 @@ async function onDisconnected() {
   } else {
     ble.lost = true;
     setStatus('Lost radio'); log('Gave up reconnecting. Tap Connect radio.'); state.mode = 'off'; updateButtons();
+    if (su.open) suClose(true);   /* the radio went away mid-setup: the pages would only lie */
     /* M2: in the pocket you can't see the status, so say it the way "gone silent" does: you can no longer see the dog */
     if (pocket.on && state.target != null) { buzz(SILENT_BUZZ, true); log('Radio lost while in the pocket'); }
   }
@@ -2020,6 +2073,7 @@ function disconnectRadio() {
   try { link.close(); } catch (e) {}
   ble.rssi = NaN; ble.lastRx = 0; ble.ready = false;
   state.mode = 'off'; setStatus('Not connected'); updateButtons();
+  if (su.open) suClose(true);
 }
 
 /* ---------- Demo mode ---------- */
@@ -3313,7 +3367,8 @@ function closeSheet(instant) {
   if (sheet.kind === 'qrscan') qrCamStop();
   if (sheet.kind === 'all' || sheet.kind === 'group') { markSeen(); changed('active'); inst.showRip.clear(); }   /* M4 0b: closing marks everyone in it as seen; the radar goes back to the group */
   rsCloseBubble(false); rs.pinActive = false; rsFreeze(false);
-  const done = () => { sheet.closing = false; sheet.clip.hidden = true; sheet.el.style.transform = ''; sheet.kind = null; stashMenu(); sheet.inner.textContent = ''; sheet.el.style.height = ''; $('nbBox').classList.remove('lifted', 'sunk'); };   /* sunk again too: a resize mid-slide (keyboard dropping) must not leave it down */
+  const done = () => { sheet.closing = false; sheet.clip.hidden = true; sheet.el.style.transform = ''; sheet.kind = null; stashMenu(); sheet.inner.textContent = ''; sheet.el.style.height = ''; $('nbBox').classList.remove('lifted', 'sunk');
+    if (su.pendingScan) { su.pendingScan = false; suAfterScan(); }   /* the camera was opened from First setup's Join page */ };   /* sunk again too: a resize mid-slide (keyboard dropping) must not leave it down */
   $('nbBox').classList.remove('sunk');   /* the notebook rises as the sheet goes back */
   if (sheet.el.classList.contains('tall')) { const h = sheet.el.style.height; allClear(); if (!instant) sheet.el.style.height = h; }   /* the radar comes back as the sheet goes */
   sheet.scrim.classList.remove('on'); document.body.style.overflow = '';
@@ -3530,7 +3585,8 @@ function buildQrScanSheet() {
   sheet.inner.append(el('div', { class: 'rs-qrwrap' },
     live ? null : el('p', { class: 'rs-note w', text: 'Connect your radio first to add what you scan (Menu → Connect).' }),
     cam, el('div', { class: 'rs-sec', text: 'Or paste a link' }), inp, read, el('div', { id: 'qsRes' }), el('div', { id: 'qsUndo' }),
-    el('button', { class: 'rs-plate', text: 'Back to Your radio', onclick: () => openSheet('radio', {}, sheet.origin) }), el('div', { style: 'height:20px' })));
+    su.pendingScan ? el('button', { class: 'rs-plate', text: 'Back to setup', onclick: () => closeSheet() })
+      : el('button', { class: 'rs-plate', text: 'Back to Your radio', onclick: () => openSheet('radio', {}, sheet.origin) }), el('div', { style: 'height:20px' })));
   qsc.found = null; renderQrScanUndo(); qrCamStart();
 }
 async function qrCamStart() {
@@ -3795,6 +3851,336 @@ const REGION_WORDS = { US: 'United States', EU_868: 'Europe 868', EU_433: 'Europ
 const HW_WORDS = { 4: 'T-Beam', 9: 'RAK WisBlock', 43: 'Heltec V3', 71: 'T1000-E' };
 const presetLabel = name => name === 'custom' ? 'Custom' : name.replace(/([a-z])([A-Z])/g, '$1 $2');
 const utf8Len = t => new TextEncoder().encode(t).length;
+/* ---------- M6 First setup (docs/milestone-6.md; feel reference prototypes/radio-sheet-v4.html) ----------
+   It opens by itself when a connected radio reports no region: the radio is silent until one is set.
+   Five side pages and a five-part bar: Check, Region, Name, Join, Done. No key: there is nobody to lose yet.
+   Nothing here vibrates. The Pair page is not built yet: the BLE plugin has createBond but no way to
+   carry the 6-digit PIN, so that page waits on open question 11 (Android's own dialog or a native piece). */
+const SETUP_STEPS = ['check', 'region', 'name', 'join', 'done'];
+/* the country the phone says it is in -> the region code Meshtastic would use there (a suggestion; the owner picks) */
+const PHONE_REGION = { US: 'US', CA: 'US', MX: 'US', GB: 'EU_868', IE: 'EU_868', DE: 'EU_868', FR: 'EU_868', ES: 'EU_868', IT: 'EU_868',
+  NL: 'EU_868', BE: 'EU_868', PT: 'EU_868', AT: 'EU_868', CH: 'EU_868', SE: 'EU_868', NO: 'EU_868', DK: 'EU_868', FI: 'EU_868',
+  PL: 'EU_868', CZ: 'EU_868', SK: 'EU_868', HU: 'EU_868', RO: 'EU_868', BG: 'EU_868', GR: 'EU_868', HR: 'EU_868', SI: 'EU_868',
+  RS: 'EU_868', UA: 'UA_868', AU: 'ANZ', NZ: 'ANZ', CN: 'CN', JP: 'JP', KR: 'KR', TW: 'TW', RU: 'RU', IN: 'IN', TH: 'TH',
+  SG: 'SG_923', MY: 'MY_919', PH: 'PH_915', KZ: 'KZ_863', NP: 'NP_865', BR: 'BR_902' };
+const su = { open: false, step: 0, asked: false, busy: false, busyText: '', reset: false, region: '', suggested: '', listOpen: false,
+  join: null, first: false, group: 'My group', preset: 2, ln: '', sn: '', before: null, pendingScan: false, slideUntil: 0 };
+function suPhoneRegion() {
+  try {
+    const tag = navigator.language || '';
+    const cc = (Intl.Locale ? new Intl.Locale(tag).region : null) || (/[-_]([A-Za-z]{2})$/.exec(tag) || [])[1] || '';
+    return PHONE_REGION[cc.toUpperCase()] || '';
+  } catch (e) { return ''; }
+}
+function maybeFirstSetup() {
+  if (su.asked || su.open) return;
+  if (adopt.onTag || state.mode !== 'radio' || !radioLive()) return;
+  const r = state.radio, lo = r && r.lora;
+  if (!lo || lo.region) return;
+  su.asked = true; openFirstSetup(false);
+}
+function openFirstSetup(afterReset) {
+  if (su.open || !state.radio || !state.radio.lora) return;
+  if (!sheet.clip.hidden) closeSheet(true);
+  su.open = true; su.reset = !!afterReset; su.busy = false; su.join = null; su.first = false;
+  su.listOpen = false; su.pendingScan = false; su.slideUntil = 0; su.before = null;
+  const r = state.radio, me = state.myNum != null ? state.nodes.get(state.myNum) : null;
+  su.group = 'My group'; su.ln = me ? me.long || '' : ''; su.sn = me ? me.short || '' : '';
+  su.suggested = suPhoneRegion();
+  su.region = r.lora.region ? r.lora.regionName : (su.suggested || '');
+  const pi = SLIDER_PRESETS.indexOf(r.lora.presetName);
+  su.preset = pi >= 0 ? pi : 2;   /* Long Fast: what most radios use */
+  $('suPages').textContent = ''; $('setupLayer').hidden = false;
+  suGo(0, 0);
+  requestAnimationFrame(() => { if (su.open) $('setupLayer').classList.add('up'); });
+  layerPush('setup', () => (su.step > 0 && su.step < 4 ? suGo(su.step - 1, -1) : suClose()));
+  log('First setup opened');
+}
+function suClose(instant) {
+  if (!su.open) return;
+  su.open = false; su.busy = false; su.pendingScan = false;
+  const L = $('setupLayer');
+  layerPop('setup');
+  const done = () => { if (!su.open) { L.hidden = true; L.classList.remove('up'); $('suPages').textContent = ''; } };
+  if (instant || reduceMotion) { L.classList.remove('up'); done(); }
+  else { L.classList.remove('up'); setTimeout(done, 420); }
+}
+const suPageEl = () => $('suPages').querySelector('.su-page:last-child');
+function suGo(n, dir) {
+  if (!su.open || n < 0 || n > 4) return;
+  const pages = $('suPages'), old = pages.querySelector('.su-page:last-child');
+  const p = el('div', { class: 'su-page' });
+  su.step = n; su.slideUntil = Date.now() + (reduceMotion ? 0 : 380);
+  suFill(p, SETUP_STEPS[n]);
+  p.style.transform = reduceMotion ? 'none' : 'translateX(' + (dir > 0 ? 100 : dir < 0 ? -100 : 0) + '%)';
+  pages.append(p);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (!p.isConnected) return;
+    p.style.transform = 'none';
+    if (!old) return;
+    if (reduceMotion) { old.remove(); return; }
+    old.style.transform = 'translateX(' + (dir > 0 ? -100 : 100) + '%)'; old.style.opacity = '0';
+    setTimeout(() => old.remove(), 460);
+  }));
+  suProgUI(n); suFoot();
+}
+function suRedraw() {
+  const p = suPageEl(); if (!p) return;
+  p.textContent = ''; p.style.transform = 'none';
+  suFill(p, SETUP_STEPS[su.step]); suFoot();
+}
+function suProgUI(n) {
+  [...$('suProg').children].forEach((seg, i) => { seg.firstChild.style.width = (n >= 4 || i < n ? 100 : i === n ? 40 : 0) + '%'; });
+}
+function suStatus(t) { const st = $('suStatus'); if (st) st.textContent = t; }
+function suRow(label, value, cls) { return el('div', { class: 'su-row' }, el('span', { text: label }), el('b', { class: cls || '', text: value })); }
+function suCheckState() {
+  const r = state.radio, meta = r && r.meta;
+  const fw = meta && meta.firmware ? (/^\d+\.\d+\.\d+/.exec(meta.firmware) || [meta.firmware])[0] : '';
+  const me = state.myNum != null ? state.nodes.get(state.myNum) : null;
+  const batt = me && Number.isFinite(me.batt) ? me.batt : null;
+  const region = r && r.lora && r.lora.region ? r.lora.regionName : '';
+  return { fw, ok: !!fw && MF.fwNum(fw) >= MF.fwNum(FW_MIN), batt, low: batt != null && batt < 50, region };
+}
+function suFill(p, k) { ({ check: suFillCheck, region: suFillRegion, name: suFillName, join: suFillJoin, done: suFillDone })[k](p); }
+function suFillCheck(p) {
+  const s = suCheckState();
+  p.append(el('h2', { id: 'suTitle', text: su.reset ? 'Radio erased. Checking it' : 'Checking the radio' }),
+    el('p', { text: 'Mesh Finder reads these; nothing is changed.' }),
+    el('div', { class: 'su-rows' },
+      suRow('Firmware', s.fw ? s.fw + (s.ok ? ', good' : ', too old') : 'Not reported', s.fw ? (s.ok ? 'ok' : 'bad') : 'warm'),
+      suRow('Battery', s.batt == null ? 'Not reported yet' : s.batt + '%', s.batt == null ? '' : s.low ? 'bad' : 'ok'),
+      suRow('Region', s.region ? (REGION_WORDS[s.region] || s.region) : 'Not set yet', s.region ? 'ok' : 'warm')));
+  if (s.fw && !s.ok) p.append(el('div', { class: 'su-res' }, el('b', { text: 'This radio needs an update first.' }),
+    el('div', { class: 'su-note', style: 'min-height:0', text: 'Mesh Finder needs firmware ' + FW_MIN + ' or newer. Update it in the Meshtastic app, keep it close and charged, then come back. Mesh Finder never updates firmware itself.' })));
+  else if (!s.fw) p.append(el('div', { class: 'su-res' }, el('b', { text: 'No firmware answer yet.' }),
+    el('div', { class: 'su-note', style: 'min-height:0', text: 'Press Check again. If it stays unknown, reconnect the radio.' })));
+  if (s.low) p.append(el('p', { class: 'su-note', style: 'font-size:13px;margin-top:10px', text: 'The battery is under 50%. You can keep going; charge it before a long outing.' }));
+  p.append(el('div', { class: 'su-status', id: 'suStatus' }));
+}
+function suFillRegion(p) {
+  const label = su.region ? (REGION_WORDS[su.region] || su.region) : '';
+  p.append(el('h2', { id: 'suTitle', text: 'Where are you?' }),
+    el('p', { text: 'The radio stays silent until this is set. It has to match where you are standing, by law.' }),
+    el('div', { class: 'su-reg' }, el('small', { text: su.region ? 'Your region' : su.suggested ? 'Your phone says' : 'Choose your region' }),
+      el('b', { text: label || (su.suggested ? (REGION_WORDS[su.suggested] || su.suggested) : '—') }),
+      el('small', { text: su.region || (su.suggested ? 'Press “Choose another region” to change it' : '') })));
+  const pick = el('button', { class: 'su-ghost', type: 'button', text: 'Choose another region' });
+  const list = el('div', { class: 'su-pick' + (su.listOpen ? ' open' : '') });
+  for (let i = 1; i < MF.REGIONS.length; i++) {
+    const code = MF.REGIONS[i];
+    const b = el('button', { type: 'button', class: su.region === code ? 'cur' : '' }, el('span', { text: REGION_WORDS[code] || code }), el('span', { text: code }));
+    b.onclick = () => { su.region = code; su.listOpen = false; suRedraw(); };
+    list.append(b);
+  }
+  pick.onclick = () => { su.listOpen = !su.listOpen; list.classList.toggle('open', su.listOpen); };
+  p.append(pick, list, el('div', { class: 'su-status', id: 'suStatus' }));
+}
+function suCheckName(ln, sn, lnb, snb) {
+  if (!ln || !sn) return false;
+  const l = (ln.value || '').trim(), s = (sn.value || '').trim(), lb = utf8Len(l), sb = utf8Len(s), note = $('suNameNote');
+  const bar = (b, n, max) => { if (!b) return; b.classList.toggle('over', n > max); b.firstChild.style.width = Math.min(100, n / max * 100) + '%'; };
+  bar(lnb, lb, RADIO_NAME_MAX.long); bar(snb, sb, RADIO_NAME_MAX.short);
+  let msg = '', bad = true;
+  if (!l || !s) msg = 'A name can’t be blank.';
+  else if (lb > RADIO_NAME_MAX.long) msg = 'Long name is ' + (lb - RADIO_NAME_MAX.long) + ' byte' + (lb - RADIO_NAME_MAX.long > 1 ? 's' : '') + ' too long (an emoji takes 4).';
+  else if (sb > RADIO_NAME_MAX.short) msg = 'Short name fits 4 bytes: 4 letters or one emoji.';
+  else { bad = false; msg = (RADIO_NAME_MAX.long - lb) + ' bytes left'; }
+  if (note) { note.textContent = msg; note.className = 'su-note' + (bad ? ' w' : ''); }
+  return !bad;
+}
+function suFillName(p) {
+  const me = state.myNum != null ? state.nodes.get(state.myNum) : null;
+  if (su.ln == null) su.ln = me ? me.long || '' : '';
+  if (su.sn == null) su.sn = me ? me.short || '' : '';
+  const ln = el('input', { type: 'text', id: 'suLn', 'aria-label': 'Long name', autocomplete: 'off', enterkeyhint: 'next' });
+  const sn = el('input', { type: 'text', id: 'suSn', 'aria-label': 'Short name', autocomplete: 'off', enterkeyhint: 'done' });
+  ln.value = su.ln; sn.value = su.sn;
+  const lnb = el('div', { class: 'su-bb' }, el('i')), snb = el('div', { class: 'su-bb' }, el('i'));
+  p.append(el('h2', { id: 'suTitle', text: 'Name your radio' }), el('p', { text: 'This is what friends see on their map.' }),
+    el('div', { class: 'su-field' }, el('div', { style: 'flex:3' }, ln, lnb), el('div', { style: 'flex:1' }, sn, snb)),
+    el('div', { class: 'su-note', id: 'suNameNote' }), el('div', { class: 'su-status', id: 'suStatus' }));
+  ln.oninput = sn.oninput = () => { su.ln = ln.value; su.sn = sn.value; suCheckName(ln, sn, lnb, snb); suFoot(); };
+  suCheckName(ln, sn, lnb, snb);
+}
+function suGroupOk() { return !!su.group.trim() && utf8Len(su.group.trim()) <= RADIO_NAME_MAX.long; }
+function suShowFirst(host) {
+  host.textContent = '';
+  const g = el('input', { type: 'text', id: 'suGroup', value: su.group, 'aria-label': 'Group name', autocomplete: 'off' });
+  const note = el('div', { class: 'su-note', id: 'suGroupNote' });
+  const pin = el('div');
+  host.append(el('div', { class: 'su-pin' }, el('div', { class: 'su-sec', text: 'Group name' }), g, note,
+    el('div', { class: 'su-sec', text: 'Speed' }), pin,
+    el('div', { class: 'su-note', style: 'margin-top:8px', text: 'Long Fast is what most radios use. Friends match it by scanning your QR. Nobody to lose yet, so no key is needed here.' })));
+  const checkGroup = () => {
+    const g2 = su.group.trim(), b = utf8Len(g2);
+    note.textContent = !g2 ? 'A group needs a name.' : b > RADIO_NAME_MAX.long ? 'That name is ' + (b - RADIO_NAME_MAX.long) + ' bytes too long.' : '';
+    note.className = 'su-note' + (!g2 || b > RADIO_NAME_MAX.long ? ' w' : '');
+  };
+  g.oninput = () => { su.group = g.value; checkGroup(); suFoot(); };
+  makePinSlider(pin, su.preset, k => { su.preset = k; suFoot(); });
+  checkGroup();
+}
+function suFillJoin(p) {
+  p.append(el('h2', { id: 'suTitle', text: 'Join your friends' }),
+    el('p', { text: 'Their QR sets it all at once: channels and speed. Nothing to choose.' }));
+  const scan = el('button', { class: 'rs-plate acc su-big', type: 'button' }, document.createTextNode('Scan a friend’s QR'), el('small', { text: 'the usual way' }));
+  scan.onclick = suScan;
+  const first = el('button', { class: 'rs-plate su-big', type: 'button' }, document.createTextNode('I’m the first'), el('small', { text: 'start a group and share it' }));
+  const area = el('div', { id: 'suFirstArea' });
+  first.onclick = () => { su.first = true; su.join = null; suShowFirst(area); suFoot(); };
+  const skip = el('button', { class: 'su-ghost', type: 'button', text: 'Skip for now' });
+  skip.onclick = () => suGo(4, 1);
+  const res = el('div', { id: 'suJoinRes' });
+  if (su.join) res.append(el('div', { class: 'su-res' }, el('b', { text: 'Joins: ' + su.join.join(', ') }),
+    el('div', { class: 'su-note', style: 'min-height:0', text: 'Their channels are on the radio now.' })));
+  p.append(scan, first, area, skip, res, el('div', { class: 'su-status', id: 'suStatus' }));
+  if (su.first) suShowFirst(area);
+}
+function suDrawQr(cv, url) {
+  const M = url ? MF.qrMatrix(url) : null;
+  const w = (cv.parentNode && cv.parentNode.clientWidth || 300) - 60, css = Math.max(140, Math.min(230, w)), dpr = window.devicePixelRatio || 1;
+  cv.style.width = cv.style.height = css + 'px'; cv.width = cv.height = Math.round(css * dpr);
+  const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
+  if (!M) return;
+  const n = M.length + 8, s = Math.floor(cv.width / n), o = Math.floor((cv.width - s * n) / 2) + 4 * s;
+  x.fillStyle = '#000';
+  for (let y = 0; y < M.length; y++) for (let i = 0; i < M.length; i++) if (M[y][i]) x.fillRect(o + i * s, o + y * s, s, s);
+}
+function suFillDone(p) {
+  const r = state.radio, me = state.myNum != null ? state.nodes.get(state.myNum) : null;
+  const chs = r ? r.channels.filter(c => c && c.role !== MF.CH_ROLE.DISABLED).sort((a, b) => a.index - b.index) : [];
+  const line = su.join ? 'Joined ' + su.join.join(', ') + '.' : su.first && su.group.trim() ? 'Started “' + su.group.trim() + '” on ' + presetLabel(SLIDER_PRESETS[su.preset]) + '.' : 'Set up on its own for now.';
+  p.append(el('h2', { id: 'suTitle', text: 'Your radio is ready' }), el('p', { text: line + ' Show this to a friend to bring them in.' }),
+    el('div', { class: 'su-rows' },
+      suRow('Name', me ? me.long || '—' : '—', ''),
+      suRow('Region', r && r.lora ? (REGION_WORDS[r.lora.regionName] || r.lora.regionName) : '—', 'ok'),
+      suRow('Speed', r && r.lora ? presetLabel(r.lora.presetName) : '—', ''),
+      suRow('Channels', chs.map(c => c.name || (c.role === MF.CH_ROLE.PRIMARY && r.lora ? presetLabel(r.lora.presetName) : 'Channel ' + c.index)).join(', ') || '—', '')));
+  const cv = el('canvas', { class: 'su-qr', role: 'img', 'aria-label': 'QR code of your channel link' });
+  p.append(cv);
+  const share = chs.filter(c => c.name !== TRACK_CH);
+  const url = r && r.lora && share.length ? MF.channelUrl(share.map(c => c.raw.settings), r.lora.raw) : '';
+  requestAnimationFrame(() => { if (cv.isConnected) suDrawQr(cv, url); });
+}
+function suFoot() {
+  const back = $('suBack'), next = $('suNext'); if (!back || !next || !su.open) return;
+  const k = SETUP_STEPS[su.step], s = suCheckState();
+  back.hidden = su.step === 0 || su.step === 4 || !!su.busy;
+  let label = 'Next', off = !!su.busy;
+  if (k === 'check') label = s.ok ? 'Next' : 'Check again';
+  else if (k === 'region') { label = su.region ? 'Use ' + su.region : 'Next'; off = off || !su.region; }
+  else if (k === 'name') { off = off || !suCheckName($('suLn'), $('suSn'), $('suLn') && $('suLn').nextSibling, $('suSn') && $('suSn').nextSibling); }
+  else if (k === 'join') { label = su.first ? 'Start group' : 'Continue'; off = off || !(su.join || (su.first && suGroupOk())); }
+  else if (k === 'done') label = 'Open Mesh Finder';
+  if (su.busy) label = su.busyText || 'Working…';
+  next.textContent = label; next.disabled = off;
+}
+function suMoveUI() {
+  const st = $('suStatus') || el('div');
+  return { msg: st, ui: { msg: st, hint: el('div'), plates: el('div'), bars: [0, 1, 2].map(() => el('i', {}, el('b'))) } };
+}
+async function suRecheck() {
+  const num = state.myNum; if (num == null || su.busy) return;
+  su.busy = true; su.busyText = 'Checking…'; suFoot();
+  try {
+    const m = (await adminGet(num, k => MF.adminGetMetadata(k))).metadata;
+    if (m) state.radio.meta = m;
+    const o = (await adminGet(num, k => MF.adminGetOwner(k))).owner, n = getNode(num);
+    if (o) { n.long = o.long || n.long; n.short = o.short || n.short; }
+    changed('nodes');
+  } catch (e) { log('Setup check: ' + e.message); }
+  su.busy = false; suRedraw();
+}
+async function suApplyRegion() {
+  const r = state.radio;
+  if (!r || !r.lora || !radioLive()) { suStatus('Your radio isn’t connected. Nothing was changed.'); return false; }
+  const want = MF.REGIONS.indexOf(su.region);
+  if (want <= 0) return false;
+  if (r.lora.region === want) return true;
+  su.busy = true; su.busyText = 'Setting the region…'; suFoot();
+  const { ui } = suMoveUI();
+  suStatus('Your radio will restart on ' + su.region + '. Keep it close.');
+  /* the same one-batch, restart and read-back the key uses; no key and no saved "last working" in setup */
+  const ok = await rsApply({ change: { region: want } }, ui, { undo: true, radioOnly: true });
+  su.busy = false; suFoot();
+  if (ok !== true) { suStatus(ui.msg.textContent || 'The region was not set. Nothing was changed.'); return false; }
+  return true;
+}
+async function suApplyName() {
+  const num = state.myNum, l = (su.ln || '').trim(), s = (su.sn || '').trim();
+  if (num == null || !radioLive()) { suStatus('Your radio isn’t connected. Nothing was changed.'); return false; }
+  if (!l || !s || utf8Len(l) > RADIO_NAME_MAX.long || utf8Len(s) > RADIO_NAME_MAX.short) return false;
+  const me = state.nodes.get(num);
+  if (me && me.long === l && me.short === s) return true;
+  su.busy = true; su.busyText = 'Saving the name…'; suFoot(); suStatus('Saving the name…');
+  try {
+    const cur = (await adminGet(num, k => MF.adminGetOwner(k))).owner;
+    if (cur.long !== l || cur.short !== s)
+      await setConfirmed(num, k => MF.adminSetOwner(l, s, k, cur.raw),
+        async () => { const o = (await adminGet(num, k => MF.adminGetOwner(k))).owner; return o.long === l && o.short === s; }, false, 'the new name');
+    const n = getNode(num); n.long = l; n.short = s; changed('nodes');
+    log('Radio name: ' + l + ' (' + s + ')');
+    su.busy = false; suFoot(); return true;
+  } catch (e) {
+    su.busy = false; suFoot(); suStatus('The name was not saved: ' + e.message); log('Setup name: ' + e.message); return false;
+  }
+}
+async function suApplyJoin() {
+  if (!su.first) return true;
+  const g = su.group.trim();
+  if (!g || utf8Len(g) > RADIO_NAME_MAX.long) return false;
+  if (state.myNum == null || !radioLive()) { suStatus('Your radio isn’t connected. Nothing was changed.'); return false; }
+  const want = MF.PRESETS.indexOf(SLIDER_PRESETS[su.preset]);
+  const r0 = state.radio;
+  su.busy = true; su.busyText = 'Starting the group…'; suFoot();
+  try {
+    if (want >= 0 && (!r0.lora.usePreset || r0.lora.preset !== want)) {
+      const { ui } = suMoveUI();
+      suStatus('Your radio will restart on ' + presetLabel(SLIDER_PRESETS[su.preset]) + '. Keep it close.');
+      if (await rsApply({ change: { preset: want } }, ui, { undo: true, radioOnly: true }) !== true) {
+        const msg = ui.msg.textContent;
+        su.busy = false; suFoot(); suStatus(msg || 'The speed was not set. Nothing was changed.'); return false;
+      }
+    }
+    const r = state.radio, num = state.myNum, c0 = r.channels[0];
+    /* a new group is private: the public default key (0 or 1 byte) is replaced by a random 32-byte one; a private key already there stays */
+    const psk = c0 && !(c0.psk && c0.psk.length >= 16) ? crypto.getRandomValues(new Uint8Array(32)) : null;
+    if (c0 && ((c0.name || '') !== g || psk)) {
+      suStatus('Naming the group channel…');
+      await setConfirmed(num, k => MF.adminSetChannel({ index: 0, role: MF.CH_ROLE.PRIMARY, name: g, psk, raw: { settings: c0.raw.settings } }, k),
+        async () => { const b = (await adminGet(num, k => MF.adminGetChannel(0, k))).channel; if (b.name === g && (!psk || keyEq(b.psk, psk))) { r.channels[0] = b; return true; } return false; },
+        false, 'the group name');
+      log('Group channel named ' + g + (psk ? ', new private key' : ''));
+    }
+    su.busy = false; suFoot(); return true;
+  } catch (e) {
+    su.busy = false; suFoot(); suStatus('The group was not started: ' + e.message); log('Setup group: ' + e.message); return false;
+  }
+}
+async function suNext() {
+  if (!su.open || su.busy || Date.now() < (su.slideUntil || 0)) return;
+  const k = SETUP_STEPS[su.step];
+  if (k === 'check') { if (!suCheckState().ok) return suRecheck(); suGo(1, 1); return; }
+  if (k === 'region') { if (await suApplyRegion()) suGo(2, 1); return; }
+  if (k === 'name') { if (await suApplyName()) suGo(3, 1); return; }
+  if (k === 'join') { if (await suApplyJoin()) suGo(4, 1); return; }
+  suClose();
+}
+function suScan() {
+  if (!su.open || su.busy || Date.now() < (su.slideUntil || 0)) return;
+  su.before = new Set((state.radio ? state.radio.channels : []).filter(c => c && c.role !== MF.CH_ROLE.DISABLED).map(chName));
+  su.pendingScan = true; openSheet('qrscan', {}, null);
+}
+function suAfterScan() {
+  if (!su.open) return;
+  const now = (state.radio ? state.radio.channels : []).filter(c => c && c.role !== MF.CH_ROLE.DISABLED).map(chName);
+  const added = now.filter(n => !su.before || !su.before.has(n));
+  if (added.length) { su.join = added; su.first = false; }
+  suRedraw();
+}
+$('suNext').onclick = suNext;
+$('suBack').onclick = () => { if (!su.busy && Date.now() >= (su.slideUntil || 0) && su.step > 0) suGo(su.step - 1, -1); };
 const rs = { undo: null, chUndo: null, chFlip: null, chBusy: false, chHeld: false, chDirty: false, busy: false, advOpen: false, regOpen: false, check: null, checking: false, pin: null, pinActive: false, bub: null };
 function buildRadioSheet() {
   rsCloseBubble(false); rs.pinActive = false; rsFreeze(false);
@@ -5044,7 +5430,7 @@ setInterval(render, 1000);
 setInterval(() => { try { refreshPings(); if (pings.size) changed('page'); } catch (e) {} }, 1000);   /* M3: ping rings and notes follow the clock */
 setInterval(() => { try { watchLeash(trackCenter(), performance.now()); syncNote(); } catch (e) { log('Leash watch error: ' + e.message); } }, 1000);   /* M2: not tied to drawing */
 requestAnimationFrame(frame);
-window.__mf = { GEST, gateEdgeAt, drawMap: drawScene, drawScene, SPRINGS, stopFollowing, undoStop, calm, slideUI, cleanSettings, gateHalf, syncSettingsUI, openSheet, closeSheet, sheet, nbGo, tabIndex, pulses, checkGroupName, cleanName, state, setDemoHeading, setFocus, inst, terrain, ALL, allUI, draw: drawScene };
+window.__mf = { rsApply, GEST, gateEdgeAt, drawMap: drawScene, drawScene, SPRINGS, stopFollowing, undoStop, calm, slideUI, cleanSettings, gateHalf, syncSettingsUI, openSheet, closeSheet, sheet, nbGo, tabIndex, pulses, checkGroupName, cleanName, state, setDemoHeading, setFocus, inst, terrain, ALL, allUI, draw: drawScene };
 }
 </script>
 </body>

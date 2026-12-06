@@ -2,7 +2,7 @@
 
 Offline Meshtastic tracker: a compass/radar instrument and a notebook, for following friends' radios and a dog's collar tracker off-grid.
 
-Start with `CLAUDE.md` (how this project is built and the rules), then `docs/milestone-1.md`.
+Start with `AGENTS.md` (how this project is built and the rules), then `docs/milestone-1.md`.
 
 ## Folders
 
@@ -15,4 +15,4 @@ Start with `CLAUDE.md` (how this project is built and the rules), then `docs/mil
 
 1. Clone the repo and open the folder in Android Studio.
 2. Open the Terminal tab in Android Studio, run `claude` from the repo root.
-3. Ask it: "Read CLAUDE.md and docs/milestone-1.md, then walk me through milestone 1."
+3. Ask it: "Read AGENTS.md and docs/milestone-1.md, then walk me through milestone 1."

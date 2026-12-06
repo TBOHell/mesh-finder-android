@@ -15,8 +15,8 @@ if [ ! -d "$target" ]; then
   git clone git@github.com:TBOHell/design-brain.git "$target"
 fi
 
-if [ ! -f "$target/CLAUDE.md" ]; then
-  echo "No CLAUDE.md in $target, so it is not a Design Brain checkout. Stopping." >&2
+if [ ! -f "$target/AGENTS.md" ] && [ ! -f "$target/CLAUDE.md" ]; then
+  echo "No AGENTS.md or CLAUDE.md in $target, so it is not a Design Brain checkout. Stopping." >&2
   exit 1
 fi
 

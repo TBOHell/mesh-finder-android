@@ -81,12 +81,12 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 main>.nb{flex:1 1 auto;display:flex;flex-direction:column;min-height:150px;margin:14px 2px 0;isolation:isolate}
 .tabs{flex:none;display:flex;align-items:flex-end;padding:0 6px 0 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative;z-index:2;margin-bottom:-1px}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;position:relative;margin-left:-14px;max-width:130px;min-height:42px;padding:11px 20px 8px;border:0;border-radius:0;font:inherit;font-size:14px;color:var(--mute);background:var(--tab);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 100%,0 100%);margin-top:6px;min-height:36px;opacity:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:margin-top .22s cubic-bezier(.2,.8,.2,1),min-height .22s cubic-bezier(.2,.8,.2,1),opacity .22s,background-color .22s,color .22s}
+.tab{flex:none;position:relative;margin-left:-14px;max-width:130px;min-height:42px;padding:11px 20px 8px;border:0;border-radius:0;font:inherit;font-size:14px;color:var(--mute);background:var(--tab);clip-path:polygon(0 100%,7.6px 9px,8.4px 5.6px,9.6px 3px,11.4px 1.2px,13.6px .3px,16px 0,calc(100% - 16px) 0,calc(100% - 13.6px) .3px,calc(100% - 11.4px) 1.2px,calc(100% - 9.6px) 3px,calc(100% - 8.4px) 5.6px,calc(100% - 7.6px) 9px,100% 100%);margin-top:6px;min-height:36px;opacity:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:margin-top .22s cubic-bezier(.2,.8,.2,1),min-height .22s cubic-bezier(.2,.8,.2,1),opacity .22s,background-color .22s,color .22s}
 .tab:first-child{margin-left:0}
 .tab.r{background-image:linear-gradient(90deg,rgba(0,0,0,.16),transparent 16px)}
 .tab.l{background-image:linear-gradient(270deg,rgba(0,0,0,.16),transparent 16px)}
 .tab.on{max-width:180px;background:var(--paper);background-image:none;color:var(--ink);font-weight:600;opacity:1;margin-top:0;min-height:42px}
-.tab.on::before{content:"";position:absolute;left:11px;right:11px;top:0;height:3px;border-radius:0 0 2px 2px;background:var(--status);animation:stripeIn .3s cubic-bezier(.2,.8,.2,1)}
+.tab.on::before{content:"";position:absolute;left:14px;right:14px;top:0;height:3px;border-radius:0 0 2px 2px;background:var(--status);animation:stripeIn .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes stripeIn{from{transform:scaleX(.2);opacity:.3}}
 /* while looking / connecting / syncing, the tab's status stripe flashes (amber); steady once connected */
 html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),stripewait 1.1s ease-in-out .3s infinite}
@@ -323,6 +323,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 .rs-cam i{position:absolute;inset:18%;border:3px solid rgba(255,255,255,.85);border-radius:12px}
 .rs-cam span{position:absolute;left:8px;right:8px;bottom:8px;text-align:center;color:#fff;font-size:13px;text-shadow:0 1px 3px #000}
 .rs-res{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:1.45}
+.rs-quiet{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:var(--mute);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .rs-res .b{font-weight:600}.rs-res .w{color:var(--danger,#c0502a)}.rs-res>div+div{margin-top:6px}
 #qsPaste{width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}#qsPaste:focus{outline:none;border-color:var(--accent)}
 .rs-chk{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid var(--line);padding:0 2px}
@@ -371,7 +372,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 @keyframes rsPop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
 .rs-bpill{display:block;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;padding:12px 14px;min-height:50px;text-align:left}
 .rs-bpill b{color:var(--accent)}.rs-bpill span{float:right;color:var(--mute);font-size:13px}.rs-bub.open .rs-bpill span{display:none}
-.rs-bbody{max-height:0;overflow:hidden;transition:max-height .45s cubic-bezier(.2,.8,.2,1);padding:0 14px}.rs-bub.open .rs-bbody{max-height:640px;padding-bottom:12px}
+.rs-bbody{max-height:0;overflow:hidden;transition:max-height .45s cubic-bezier(.2,.8,.2,1);padding:0 14px}.rs-bub.open .rs-bbody{max-height:640px;padding-bottom:12px}.rs-bub.full .rs-bbody{max-height:none}
 .rs-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:15px}.rs-cmp>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.rs-cmp small{display:block;color:var(--mute);font-size:12px}
 .rs-cmp .nw{border-color:var(--accent)}
 .rs-warnl{font-size:13px;margin:10px 0 4px;line-height:1.45}
@@ -3516,8 +3517,8 @@ function drawQrShow() {
 }
 /* ---------- M6 QR, Scan: camera (asked for only now) or a pasted link. Not a channel code: a plain line, nothing changes.
    Step 1 (v72): Add, the safe default: only channels you don't have yet go into free slots, each read back, then an 8 s Undo.
-   A different speed or Replace all go through the bubble and the key (next). Nothing here vibrates. */
-const qsc = { stream: null, timer: 0, det: null, found: null, undo: null, busy: false };
+   v73: a different speed (after Add) or Replace all go through the bubble and the key. Nothing here vibrates. */
+const qsc = { stream: null, timer: 0, det: null, found: null, undo: null, busy: false, match: null };
 function buildQrScanSheet() {
   sheet.inner.append(sheetHead('Scan a friend’s QR', 'var(--status)'));
   const live = radioLive() && state.radio && state.radio.lora;
@@ -3555,7 +3556,8 @@ async function qrCamStart() {
 function qrCamStop() { clearTimeout(qsc.timer); const v = document.querySelector('.rs-cam video'); if (v) v.classList.remove('on'); if (qsc.stream) qsc.stream.getTracks().forEach(t => t.stop()); qsc.stream = null; }
 const chKey = c => c.name + '|' + Array.from(c.psk || []).join(',');
 function qrScanResult(text, from) {
-  const box = $('qsRes'); if (!box) return; box.textContent = '';
+  const box = $('qsRes'); if (!box || rsMoving || qsc.busy) return;   /* never wipe a change that is running */
+  rsCloseBubble(false); box.textContent = '';
   const line = (t, w) => box.append(el('div', { class: 'rs-note' + (w ? ' w' : ''), style: 'font-size:14px', text: t }));
   text = String(text || '').trim();
   if (!text) return line('Paste a link first.', true);
@@ -3571,14 +3573,24 @@ function qrScanResult(text, from) {
   if (!fresh.length) say(named.length ? 'You already have ' + (named.length > 1 ? 'all of these: ' : 'this channel: ') + names(named) + '.' : 'This code only holds a default channel. Nothing to add.', 'b');
   else say('Adds ' + fresh.length + ' channel' + (fresh.length > 1 ? 's' : '') + ': ' + names(fresh) + '. Your channels are kept.', 'b');
   if (fresh.length > free) say('Only room for ' + free + ' more (a radio holds 8). Remove one first.', 'w');
-  if (p.lora && r && r.lora && (p.lora.presetName !== r.lora.presetName || p.lora.region !== r.lora.region))
-    say('Their radio: ' + presetLabel(p.lora.presetName) + ', ' + (REGION_WORDS[p.lora.regionName] || p.lora.regionName) + '. Yours: ' + presetLabel(r.lora.presetName) + ', ' + (REGION_WORDS[r.lora.regionName] || r.lora.regionName) + '. Matching theirs comes in the next build.');
-  if (fresh.length && fresh.length <= free) {
+  const lo = p.lora, myL = r && r.lora, rw = l => REGION_WORDS[l.regionName] || l.regionName;
+  qsc.match = lo && myL && lo.usePreset && myL.usePreset && lo.preset !== myL.preset && SLIDER_PRESETS.includes(lo.presetName) ? lo : null;
+  if (lo && myL) {
+    if (!lo.usePreset) say('Their radio uses custom settings. Mesh Finder only matches the standard speeds, so yours stays ' + presetLabel(myL.presetName) + '.');
+    else if (lo.preset !== myL.preset) say('Their speed: ' + presetLabel(lo.presetName) + '. Yours: ' + presetLabel(myL.presetName) + '. Radios only hear each other on the same speed.');
+    /* region stays a deliberate choice (owner, 2026-12-05: a code matches speed only) */
+    if (lo.region && lo.region !== myL.region) say('Their code is for ' + rw(lo) + '; yours stays ' + rw(myL) + '. Change region in Advanced if you are there.');
+  }
+  const adding = fresh.length && fresh.length <= free;
+  if (adding) {
     const add = el('button', { class: 'rs-plate acc', id: 'qsAdd', text: 'Add ' + names(fresh) });
     add.disabled = !radioLive() || qsc.busy; add.onclick = () => qrAddChannels(fresh);
+    if (qsc.match) say('Their channel goes in first; then you can match their speed.');
     res.append(add);
-  }
-  res.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+  } else if (qsc.match && radioLive()) qrMatchOffer(res);
+  if (radioLive()) { const q = el('button', { class: 'rs-quiet', text: 'Replace all my channels instead' }), qh = el('div'); q.onclick = () => qrReplaceOffer(p, qh, q); res.append(q, qh); }
+  if (from === 'camera') res.append(el('button', { class: 'rs-quiet', text: 'Scan another code', onclick: qrScanAgain }));
+  sheetReveal(res);
 }
 async function qrAddChannels(list) {
   const r = state.radio, num = state.myNum, box = $('qsRes'), added = [];
@@ -3598,7 +3610,119 @@ async function qrAddChannels(list) {
   if (box) { box.textContent = ''; if (err) box.append(el('div', { class: 'rs-note w', style: 'font-size:14px', text: (added.length ? 'Added ' + added.map(a => a.name).join(', ') + ', then stopped: ' : 'Not added: ') + err.message })); }
   if (added.length) { clearTimeout(qsc.undo && qsc.undo.t); qsc.undo = { added, until: Date.now() + 8000, t: setTimeout(() => { qsc.undo = null; renderQrScanUndo(); }, 8000) }; }
   renderQrScanUndo();
-  if (sheet.kind === 'qrscan' && !qsc.stream && !err) { const t = $('qsCamTxt'); if (t) t.textContent = 'Starting the camera…'; qrCamStart(); }   /* ready for the next friend */
+  if (!err && added.length && qsc.match && box && radioLive()) { box.append(el('div', { class: 'rs-note', style: 'font-size:14px', text: 'Added. Their speed is still different from yours.' })); qrMatchOffer(box); if (!qsc.stream) box.append(el('button', { class: 'rs-quiet', text: 'Scan another code', onclick: qrScanAgain })); }
+  else if (sheet.kind === 'qrscan' && !qsc.stream && !err) { const t = $('qsCamTxt'); if (t) t.textContent = 'Starting the camera…'; qrCamStart(); }   /* ready for the next friend */
+}
+function qrScanAgain() {
+  if (rsMoving || qsc.busy) return;
+  rsCloseBubble(false); qsc.match = null; qsc.found = null; const box = $('qsRes'); if (box) box.textContent = '';
+  if (!qsc.stream) { const t = $('qsCamTxt'); if (t) t.textContent = 'Starting the camera…'; qrCamStart(); }
+}
+function qrDropUndo() { if (qsc.undo) { clearTimeout(qsc.undo.t); qsc.undo = null; renderQrScanUndo(); } }   /* a key turn ends the Add's Undo */
+/* v73: match a scanned code's different speed: the change bubble and the key, the same move-together as the pin slider */
+function qrMatchOffer(host) {
+  const lo = qsc.match; if (!lo || !host) return;
+  const name = presetLabel(lo.presetName), bh = el('div');
+  const pl = el('button', { class: 'rs-plate acc' }, document.createTextNode('Match their speed: ' + name), el('small', { text: 'tap to see what changes' }));
+  pl.onclick = () => {
+    const r = state.radio; if (!r || !r.lora) return;
+    if (r.lora.preset === lo.preset) { pl.disabled = true; pl.firstChild.textContent = 'On ' + name + ' ✓'; return; }
+    const cur = presetLabel(r.lora.presetName);
+    rsOpenBubble(bh, { pill: ['Change speed to ', name], rows: [['Speed', cur, name]], px: 50, change: { preset: lo.preset }, warn: rsLoseLine(cur),
+      onTurn: () => { qrDropUndo(); pl.disabled = true; } });
+  };
+  host.append(pl, bh);
+}
+/* v73: Replace all, through the key. MF Trackers is always kept while a tracker is adopted, and the primary channel (which picks
+   the frequency slot) may only change with no tracker adopted: the tag stays on the old slot and would go silent (owner, 2026-12-05). */
+const LASTCH_KEY = 'meshfinder.lastchannels.v1';
+const chName = c => c.name || 'Default';
+function qrReplacePlan(p) {
+  const r = state.radio; if (!r || !r.lora || !radioLive()) return { no: 'Connect your radio first. Nothing changed.' };
+  const list = p.channels.slice(0, 8), tags = [...state.trackers.values()].filter(t => !t.demo), ts = trackSlot(r.channels.filter(Boolean));
+  const tn = tags.map(t => nodeName(getNode(t.num))).join(' and ');
+  let keep = null;
+  if (tags.length && (r.channels[0] && r.channels[0].name || '') !== (list[0].name || ''))   /* with or without the tracker channel on the radio */
+    return { no: 'This would move you off ' + tn + '’s frequency (the primary channel picks it). Release the tracker first. Nothing changed.' };
+  if (tags.length && ts >= 0) {
+    const tc = r.channels[ts];
+    if (!list.some(c => chKey(c) === chKey(tc))) { if (list.length >= 8) return { no: 'Their code fills all 8 channels and ' + TRACK_CH + ' needs one for ' + tn + '. Release the tracker first. Nothing changed.' }; keep = tc; }
+  }
+  const lo = p.lora, spd = lo && lo.usePreset && r.lora.usePreset && lo.preset !== r.lora.preset && SLIDER_PRESETS.includes(lo.presetName);
+  return { list, keep, ts, change: spd ? { preset: lo.preset } : null };
+}
+function qrReplaceOffer(p, host, btn) {
+  if (rsMoving || qsc.busy) return;
+  const pl = qrReplacePlan(p), r = state.radio; host.textContent = '';
+  if (pl.no) { host.append(el('div', { class: 'w', text: pl.no })); return; }
+  const mine = r.channels.filter(c => c && c.role !== MF.CH_ROLE.DISABLED);
+  const gone = mine.filter(c => !(pl.keep && c.index === pl.ts) && !pl.list.some(x => chKey(x) === chKey(c)));
+  const theirs = pl.list.map(chName), cur = presetLabel(r.lora.presetName);
+  const rows = [['Channels', mine.map(chName).join(', '), theirs.concat(pl.keep ? [TRACK_CH] : []).join(', ')]];
+  if (pl.change) rows.push(['Speed', cur, presetLabel(MF.PRESETS[pl.change.preset])]);
+  const prim = (r.channels[0] && r.channels[0].name || '') !== (pl.list[0].name || '');
+  const warn = (gone.length ? 'Gone after this: ' + gone.map(chName).join(', ') + '. ' : '') + (pl.keep ? 'You keep ' + TRACK_CH + '. ' : '')
+    + (pl.change ? rsLoseLine(cur) : prim ? 'Your primary channel changes, which moves you to another frequency slot: radios still on ' + chName(r.channels[0]) + ' won’t hear you.' : '');
+  rsOpenBubble(host, { pill: ['Replace all with ', theirs.join(', ')], rows, px: 50, warn, run: ui => qrReplaceRun(pl, ui) });
+}
+/* writes a whole channel list: the tracker channel first (never a moment without it), then the rest, then empties the slots left over.
+   Each write is read back. A slot that already holds the same channel is left alone. */
+async function qrWriteChannels(target) {
+  const r = state.radio, num = state.myNum, on = new Set(target.map(c => c.index)), touched = [];
+  const same = (k, c) => { const o = r.channels[k]; return o && o.role === c.role && o.name === c.name && chKey(o) === chKey({ name: c.name, psk: c.psk }); };
+  const write = (k, c) => setConfirmed(num, x => MF.adminSetChannel({ index: k, role: c.role, raw: { settings: c.settings } }, x),
+    async () => { const b = (await adminGet(num, x => MF.adminGetChannel(k, x))).channel; if (b.role === c.role && b.name === c.name) { r.channels[k] = b; return true; } return false; },
+    false, 'writing ' + chName(c));
+  const t = target.find(c => c.trk != null);
+  if (t && t.index !== t.trk) {
+    await write(t.index, t); touched.push(t.index);
+    for (const tr of state.trackers.values()) if (tr.radioSlot === t.trk) tr.radioSlot = t.index;
+    for (const n of state.nodes.values()) if (n.chs && n.chs[t.trk] != null) { n.chs[t.index] = n.chs[t.trk]; delete n.chs[t.trk]; }
+    saveTrackers();
+  }
+  for (const c of target) if (c !== t && !same(c.index, c)) { await write(c.index, c); touched.push(c.index); }
+  for (let k = 1; k < 8; k++) if (!on.has(k) && r.channels[k] && r.channels[k].role !== MF.CH_ROLE.DISABLED) {
+    await setConfirmed(num, x => MF.adminSetChannel({ index: k, role: MF.CH_ROLE.DISABLED, name: '', psk: new Uint8Array(0) }, x),
+      async () => { const b = (await adminGet(num, x => MF.adminGetChannel(k, x))).channel; if (b.role === MF.CH_ROLE.DISABLED) { r.channels[k] = b; return true; } return false; },
+      false, 'emptying slot ' + k);
+    touched.push(k);
+  }
+  for (const n of state.nodes.values()) if (n.chs) for (const k of touched) if (!(t && k === t.index)) delete n.chs[k];   /* who-was-heard-where no longer applies there */
+  changed('nodes');
+}
+async function qrReplaceRun(pl, ui) {
+  const r = state.radio, b = rs.bub;
+  if (!r || !r.lora || !radioLive() || qsc.busy) { ui.msg.textContent = 'Your radio isn’t connected. Nothing was changed.'; ui.unturn('Still on your channels'); return; }
+  if (b) b.applied = true;
+  qrDropUndo(); qsc.busy = true; rsMoving = true; ui.plates.textContent = ''; [0, 1, 2].forEach(i => rsBar(ui, i, 'idle'));
+  const P = MF.CH_ROLE.PRIMARY, S = MF.CH_ROLE.SECONDARY, fromSpeed = { preset: r.lora.preset };
+  const before = r.channels.filter(c => c && c.role !== MF.CH_ROLE.DISABLED).map(c => ({ index: c.index, role: c.role, name: c.name, psk: c.psk, settings: c.raw.settings }));
+  try { localStorage.setItem(LASTCH_KEY, JSON.stringify({ url: MF.channelUrl(before.map(c => c.settings), r.lora.raw), at: Date.now() })); } catch (e) {}
+  rsSaveLastWorking(r.lora);
+  const target = pl.list.map((c, i) => ({ index: i, role: i ? S : P, name: c.name, psk: c.psk, settings: c.raw.settings }));
+  if (pl.keep) target.push({ index: target.length, role: S, name: TRACK_CH, psk: pl.keep.psk, settings: pl.keep.raw.settings, trk: pl.ts });
+  log('Replace all: ' + target.map(chName).join(', '));
+  let moved = false;
+  try {
+    ui.msg.textContent = 'Writing their channels to your radio.'; rsBar(ui, 1, 'run', 3000 * target.length);
+    await qrWriteChannels(target); rsBar(ui, 1, 'ok');
+    ui.msg.textContent = 'Done. Your channels: ' + target.map(chName).join(', ') + '.'; ui.hint.textContent = 'Channels replaced';
+  } catch (e) {
+    log('Replace all stopped: ' + e.message); rsBar(ui, 1, 'bad');
+    ui.msg.textContent = 'Stopped: ' + e.message + '. Your old channels are saved; Undo puts them back.';
+  }
+  rsMoving = false; qsc.busy = false;
+  if (pl.change && ui.hint.textContent === 'Channels replaced') moved = await rsApply({ change: pl.change }, ui, { noUndo: true });
+  /* one Undo for the whole replace: the channels go back first (your radio only), then the speed through the same move-together */
+  const tNow = target.find(c => c.trk != null), back = before.map(c => Object.assign({}, c, tNow && c.index === pl.ts ? { trk: tNow.index } : {}));
+  rsPlate(ui, 'Undo', UNDO_MS, async () => {
+    if (rsMoving || qsc.busy || !radioLive()) return;
+    rsMoving = true; qsc.busy = true;
+    try { ui.msg.textContent = 'Putting your channels back.'; rsBar(ui, 1, 'run', 3000 * back.length); await qrWriteChannels(back); rsBar(ui, 1, 'ok'); ui.msg.textContent = 'Undone. Your channels are as they were.'; log('Replace all undone'); }
+    catch (e) { rsBar(ui, 1, 'bad'); ui.msg.textContent = 'Undo stopped: ' + e.message; }
+    rsMoving = false; qsc.busy = false;
+    if (moved) await rsApply({ change: fromSpeed }, ui, { undo: true });
+  });
 }
 function renderQrScanUndo() {
   const box = $('qsUndo'); if (!box) return; box.textContent = '';
@@ -4111,6 +4235,17 @@ function makePinSlider(host, now, onPick) {
   };
 }
 /* the change bubble (rule 3.8): closed, one line; tapped, Now vs New and who you'd lose. Touching anything else closes it and snaps the control back. */
+/* v75: scroll the sheet so an element is wholly in the clear part: below the sheet's top, above the tab row that sits over the
+   sheet's bottom and above the bottom fade (.sheetclip.behind). Taller than that: its top wins and the rest is a scroll away. */
+function sheetReveal(e) {
+  const sc = sheet.sc; if (!e || !e.isConnected || !sc.contains(e)) return;
+  const s = sc.getBoundingClientRect(), tr = document.querySelector('.tabrow');
+  const cover = Math.max(tr ? s.bottom - tr.getBoundingClientRect().top : 0, sheet.clip.classList.contains('behind') ? 64 : 0, 0);
+  const top = s.top + 8, bot = s.bottom - cover - 8, r = e.getBoundingClientRect();
+  let dy = r.bottom > bot ? r.bottom - bot : 0;
+  if (r.top - dy < top) dy = r.top - top;
+  if (Math.abs(dy) > 1) sc.scrollBy({ top: dy, behavior: reduceMotion ? 'auto' : 'smooth' });
+}
 function rsOpenBubble(host, cfg) {
   rsCloseBubble(false);
   const d = el('div', { class: 'rs-bub' }); d.style.setProperty('--px', (cfg.px || 50) + '%');
@@ -4119,9 +4254,13 @@ function rsOpenBubble(host, cfg) {
   for (const r of cfg.rows) { now.append(el('div', { text: r[1] })); nw.append(el('div', { text: r[2] })); }
   d.append(pill, el('div', { class: 'rs-bbody' }, el('div', { class: 'rs-cmp' }, now, nw), el('div', { class: 'rs-warnl', text: cfg.warn || '' }),
     rsKey(cfg)));
-  pill.onclick = () => { if (d.classList.contains('open')) return; d.classList.add('open'); setTimeout(() => d.isConnected && d.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' }), 460); };
-  host.append(d); rs.bub = { el: d, cfg };
-  setTimeout(() => d.isConnected && d.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' }), reduceMotion ? 0 : 280);
+  const body = d.querySelector('.rs-bbody');
+  body.addEventListener('transitionend', e => { if (e.target === body && d.classList.contains('open')) d.classList.add('full'); });   /* opened: no height cap, nothing clipped */
+  pill.onclick = () => { if (d.classList.contains('open')) return; d.classList.add('open'); if (reduceMotion) d.classList.add('full'); };
+  /* v75: the whole bubble stays in view, above the tab row and the sheet's bottom fade, as it opens and whenever it grows
+     (messages and plates while a change runs). Owner, 2026-12-05: this bubble can change a lot; nothing may cover it. */
+  let rt = 0; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => sheetReveal(d), 120); });
+  host.append(d); rs.bub = { el: d, cfg, ro }; ro.observe(d);
   setTimeout(() => document.addEventListener('pointerdown', rsOutside, true), 0);
 }
 /* the key: grab the head, turn clockwise to 90; past 60 it turns half as far as the finger; at 88 it snaps to 90 with a
@@ -4196,7 +4335,8 @@ function rsKey(cfg) {
     locked = true; drag = null; angle = 90; key.classList.add('locked');
     draw(90, 0.94); setTimeout(() => draw(90, 1), 120);
     hint.textContent = 'Click.';
-    rsApply(cfg, { bars, msg: fmsg, plates, hint, unturn });
+    const ui = { bars, msg: fmsg, plates, hint, unturn };
+    cfg.run ? cfg.run(ui) : rsApply(cfg, ui);
   }
   draw(0); idle();
   return el('div', {}, wrap, hint, strip, fmsg, plates);
@@ -4311,6 +4451,7 @@ async function rsApply(cfg, ui, opts = {}) {
   const watching = opts.look ? opts.look : tags;
   const name = t => nodeName(getNode(t.num)), names = list => list.map(name).join(' and ');
   const b = rs.bub; if (b) b.applied = true;   /* from here touching elsewhere never snaps the control back */
+  if (cfg.onTurn) cfg.onTurn();
   rsMoving = true; ui.plates.textContent = ''; [0, 1, 2].forEach(i => rsBar(ui, i, 'idle'));
   if (!opts.undo && !opts.look) rsSaveLastWorking(from);
   log('Moving to ' + toWords + (tags.length ? ', trackers first' : ''));
@@ -4349,8 +4490,8 @@ async function rsApply(cfg, ui, opts = {}) {
       if (!missed.length) {
         rsBar(ui, 2, 'ok'); ui.msg.textContent = 'Done. ' + names(watching) + ' heard on ' + toWords + '.'; ui.hint.textContent = 'On ' + toWords;
         for (const t of watching) if (t.loraMaybe) { delete t.loraMaybe; saveTrackers(); changed('nodes'); }
-        if (!opts.undo) rsPlate(ui, 'Undo', UNDO_MS, () => rsApply({ change: from }, ui, { undo: true }));
-        return;
+        if (!opts.undo && !opts.noUndo) rsPlate(ui, 'Undo', UNDO_MS, () => rsApply({ change: from }, ui, { undo: true }));
+        return true;
       }
       const lost = watching.filter(t => missed.includes(t.num));
       for (const t of lost) { t.loraMaybe = { to, from, at: Date.now() }; } saveTrackers(); changed('nodes');
@@ -4369,6 +4510,7 @@ async function rsApply(cfg, ui, opts = {}) {
       p._w = setInterval(() => { if (!p.isConnected) return clearInterval(p._w);
         for (const n of state.nodes.values()) if (n.num !== state.myNum && n.heard > back) { clearInterval(p._w); clearTimeout(p._t); p.remove(); ui.msg.textContent += ' ' + nodeName(n) + ' heard.'; return; } }, 2000);
     }
+    return true;
   } catch (e) {
     log('Move: ' + e.message); [1, 2].forEach(i => { if (ui.bars[i].firstChild.style.width === '92%') rsBar(ui, i, 'bad'); });
     ui.msg.textContent = e.message;
@@ -4377,7 +4519,7 @@ async function rsApply(cfg, ui, opts = {}) {
 function rsOutside(e) { const b = rs.bub; if (!b || rsMoving) return; if (!b.el.isConnected) { rsCloseBubble(false); return; } if (b.el.contains(e.target)) return; rsCloseBubble(true); }
 function rsCloseBubble(revert) {
   document.removeEventListener('pointerdown', rsOutside, true);
-  const b = rs.bub; if (!b) return; rs.bub = null;
+  const b = rs.bub; if (!b) return; rs.bub = null; if (b.ro) b.ro.disconnect();
   if (revert && !b.applied && b.cfg.onCancel) b.cfg.onCancel();
   if (b.applied) setTimeout(() => { if (!rs.bub) renderRadioAdvanced(); }, reduceMotion ? 0 : 240);
   if (reduceMotion) b.el.remove(); else { b.el.classList.add('out'); setTimeout(() => b.el.remove(), 220); }

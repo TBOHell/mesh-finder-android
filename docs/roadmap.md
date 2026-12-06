@@ -18,6 +18,10 @@ Moved out of `TODO.md` on 2026-12-05 (owner: keep TODO.md short for token saving
   - [ ] Safeguards: checksums on first start, finder works without the pack, never buzzes.
   - [ ] Run the M7 acceptance tests (in the spec).
 
+## Near the end, in one go (moved from `TODO.md` 2026-12-05)
+
+- [ ] Second-radio test batch (owner, 2026-12-01: near the end, in one go). First put the other node on the T1000-E's channel. Then M2's leash walk (H), dog gone silent (G), 1 h battery drop (I), later second-radio tests, and M3 group C (owner, 2026-12-02): all 8 slots full, a tag on another speed, a second tracker, adopting the same tag twice, emoji and very long names in Adopt.
+
 ## When the MeshTracker X1 arrives (later, owner 2026-12-01)
 
 - [ ] Radio test: connect, gate and leash buzzes.

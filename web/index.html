@@ -1069,6 +1069,7 @@ function setStatus(text, cls) {
   const s = $('status'); s.textContent = text.replace(/^Connected: .*/, 'Connected'); s.className = 'rc-state ' + (cls || '');
   document.documentElement.style.setProperty('--status', cls === 'on' ? 'var(--fresh)' : cls === 'demo' || cls === 'wait' ? 'var(--warm)' : 'var(--stale)');
   refreshRadio();
+  if (cls === 'on' && sheet.kind === 'radio') refreshRadioSheet();   /* config can finish arriving before the link counts as ready */
 }
 /* signal bars from the Bluetooth link strength (dBm); no reading = full bars when connected, so the colour still says it */
 const sigBars = rssi => !Number.isFinite(rssi) ? 4 : rssi >= -60 ? 4 : rssi >= -70 ? 3 : rssi >= -80 ? 2 : rssi >= -90 ? 1 : 0;
@@ -4259,7 +4260,7 @@ function refreshRadioSheet(first) {
   if (!first && box.dataset.ready === '1') { renderRadioChannels(); renderRadioInfo(); renderRadioAdvanced(); return; }
   box.textContent = '';
   if (!r || !live) {
-    box.append(el('p', { class: 'hint left', text: live ? 'Reading your radio…' : 'Connect your radio to see its name, channels and settings (Menu → Connect).' }));
+    box.append(el('p', { class: 'hint left', text: live || state.mode === 'radio' ? 'Reading your radio…' : 'Connect your radio to see its name, channels and settings (Menu → Connect).' }));
     return;
   }
   box.dataset.ready = '1';

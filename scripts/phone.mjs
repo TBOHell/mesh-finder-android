@@ -51,7 +51,12 @@ while (Date.now() < end) {
     const v = await evaluate(expr); errShown = '';
     if (v !== last) {
       let out = v;
-      if (isLog) { const old = last == null ? [] : last.split('\n'), now = v.split('\n'); out = last == null ? now.slice(-3).join('\n') : now.slice(old.length ? now.lastIndexOf(old[old.length - 1]) + 1 : 0).join('\n'); }
+      if (isLog) {   /* the app prepends (newest first): new lines are those above where the old top lines now sit; print oldest first */
+        const old = last == null ? [] : last.split('\n'), now = v.split('\n'), k = Math.min(3, old.length);
+        let i = last == null ? 3 : now.length;
+        for (let j = 0; last != null && k && j < now.length; j++) if (old.slice(0, k).every((l, n) => now[j + n] === l)) { i = j; break; }
+        out = now.slice(0, i).filter(l => l.trim()).reverse().join('\n');
+      }
       if (out.trim()) console.log(stamp() + '  ' + out);
       last = v;
       if (until && until.test(out)) { console.log(stamp() + '  matched, stopping'); process.exit(0); }

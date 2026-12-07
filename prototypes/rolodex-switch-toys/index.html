@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rolodex Switch Toys</title>
+<meta name="claude:search" content="Three playable Rolodex prototypes for temporarily joining a friend's radio channel: push a card in, push a card in and turn a key, or pull a pin and roll the wheel. Choose which trackers come along and see what happens when one is out of range. Round three of Guest Pass Toys.">
+<style>
+/* VOICE a museum workbench, round three
+   IDEA one Rolodex, three ways to make a card take effect
+   PICTURE the radio with its trackers above the card wheel
+   COLOUR slate bench; orange circle home, teal square fast, gold triangle slow; TYPE system sans
+   LAYOUT tabs, trackers, toy, one line of result, buttons */
+:root{color-scheme:light dark;--bg:light-dark(#dfe3e1,#15191a);--pan:light-dark(#fff,#20272a);--ink:light-dark(#17201f,#eef2f0);--dim:light-dark(#4d5856,#a9b5b2);--line:light-dark(#75817e,#667376)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.3 system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;min-height:100%;margin:auto;padding:7px 12px;display:flex;flex-direction:column;gap:7px}
+button,label{font:inherit;font-size:14px;color:inherit;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--pan);cursor:pointer;touch-action:manipulation;padding:0 4px}
+button:active:not(:disabled){transform:translateY(2px)}
+button:focus-visible,label:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.6;cursor:default}
+label{display:flex;align-items:center;gap:8px;padding:0 10px;font-weight:600}
+label.lock{border-style:dashed;cursor:default}
+input{width:22px;height:22px;flex:none;accent-color:#0b6b3a}
+.row{display:flex;gap:7px;flex:none}.row>*{flex:1}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#how{margin:0;font-size:14px;min-height:37px;color:var(--dim)}
+#stage{flex:1 1 290px;min-height:290px;max-height:640px;position:relative;background:var(--pan);border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#msg{flex:none;min-height:60px;margin:0;font-size:15px;font-weight:600}
+[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style></head><body><main>
+<h1>Rolodex switch toys</h1>
+<div class="row" id="tabs"></div>
+<p id="how"></p>
+<div class="row" id="trs"></div>
+<div id="stage"><canvas id="c" role="img" aria-label="Toy. Use the Show me button if you can't drag."></canvas></div>
+<p id="msg" aria-live="polite"></p>
+<div class="row"><button id="scan">Scan</button><button id="far" aria-pressed="false">Rex far</button><button id="show">Show me</button><button id="reset">Reset</button></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),TAU=Math.PI*2,VW=340,VH=330;
+const still=matchMedia('(prefers-reduced-motion:reduce)'),darkQ=matchMedia('(prefers-color-scheme:dark)');
+const LIGHT={ink:'#17201f',dim:'#4d5856',line:'#75817e',pan:'#ffffff',soft:'#dde3e1',sp:['#e88744','#43b3bd','#e0b52f']};
+const DARK={ink:'#eef2f0',dim:'#a9b5b2',line:'#7d8a8d',pan:'#20272a',soft:'#364145',sp:['#f08a45','#43bcc7','#e2b93b']};
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':darkQ.matches};
+const ON='#10191a';
+class S{constructor(v){this.x=this.t=v;this.v=0}set(v){this.x=this.t=v;this.v=0}
+ step(dt,k=190,c=19){if(still.matches){this.x=this.t;this.v=0;return}this.v+=((this.t-this.x)*k-this.v*c)*dt;this.x+=this.v*dt}}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let P=LIGHT,cur=1,passes,tr,you,on,far,Q=[],qt=0,shake=0,T=0,note=null;
+const EXTRA=[['Ann',1],['Bartholomew',0],['Lou',2]];
+const say=m=>{if($('msg').textContent!==m)$('msg').textContent=m};
+
+// ---- the radio's rules, shared by every toy ----
+const and=a=>a.map(t=>t.n).join(' and ');
+const speed=i=>i<0?0:passes[i].sp;
+const movers=i=>speed(i)===you?[]:tr.filter(t=>t.sp===you&&t.come);
+const stuck=i=>i!==on&&far&&movers(i).includes(tr[0]);
+function report(){const lost=tr.filter(t=>t.sp!==you),p=passes[on];
+ if(on<0)say('Home again. '+(lost.length?'You can\'t hear '+and(lost)+'.':'Your own settings are back, and you can hear both trackers.'));
+ else if(p.sp===0)say(p.n+' is already on your speed, so nothing had to move.');
+ else say('You\'re with '+p.n+'. '+(lost.length?'You can\'t hear '+and(lost)+' until you go home.':'Both trackers came along.'))}
+function preview(i){if(stuck(i))return refuse();
+ if(speed(i)===you)return i<0?'Home is the speed you\'re on now.':passes[i].n+' is on your speed, so nothing will move.';
+ const m=movers(i),left=tr.filter(t=>!m.includes(t)&&t.sp!==speed(i));
+ return(m.length?and(m)+' will move first, then you.':'Only your radio will move.')+(left.length?' You\'ll stop hearing '+and(left)+'.':'')}
+function refuse(){return you===0?'Rex is too far away to come along. Bring him closer, or uncheck him.':'Rex is too far away to hear "come home". Walk closer first.'}
+function bump(x,y,s,m){shake=1;note={x,y,s,t:2.2};say(m)}
+function go(i,x,y){if(Q.length)return false;if(i===on)return true;
+ if(stuck(i)){bump(x,y,'Rex is too far',refuse());return false}
+ const to=speed(i),mv=movers(i);on=i;
+ mv.forEach(t=>Q.push([()=>{t.sp=to},'Moving '+t.n+' first...']));
+ if(to!==you)Q.push([()=>{you=to},'Now your radio...']);
+ if(Q.length){qt=0;say(Q[0][1])}else report();checks();return true}
+function runQ(dt){if(!Q.length)return;qt+=dt;if(qt>.7){qt=0;Q.shift()[0]();if(Q.length)say(Q[0][1]);else{report();checks()}}}
+function checks(){[...$('trs').children].forEach((l,i)=>{const b=l.firstChild;b.checked=tr[i].come;b.disabled=you!==0||Q.length>0;l.classList.toggle('lock',b.disabled)});$('scan').disabled=Q.length>0||passes.length>5;$('far').disabled=$('show').disabled=Q.length>0}
+
+// ---- drawing ----
+function txt(s,x,y,size=14,col=P.ink,al='center',mw=200){g.font='600 '+size+'px system-ui,sans-serif';g.textAlign=al;g.textBaseline='middle';g.fillStyle=col;g.fillText(s,x,y,mw)}
+function box(x,y,w,h,r,f,s,lw=2.5){g.beginPath();g.roundRect(x,y,w,h,r);if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=lw;g.stroke()}}
+function circ(x,y,r,f,s,w=2.5){g.beginPath();g.arc(x,y,r,0,TAU);if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=w;g.stroke()}}
+function line(a,b,c,d,s,w=3,dash){g.setLineDash(dash||[]);g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.strokeStyle=s;g.lineWidth=w;g.lineCap='round';g.stroke();g.setLineDash([])}
+function shape(sp,x,y,r){g.beginPath();if(sp===0)g.arc(x,y,r,0,TAU);else if(sp===1)g.roundRect(x-r*.9,y-r*.9,r*1.8,r*1.8,3);else{g.moveTo(x,y-r*1.1);g.lineTo(x+r*1.18,y+r*.82);g.lineTo(x-r*1.18,y+r*.82);g.closePath()}
+ g.lineJoin='round';g.fillStyle=P.sp[sp];g.fill();g.strokeStyle=P.ink;g.lineWidth=2.5;g.stroke()}
+function radio(slot){const k=still.matches?0:Math.sin(T*60)*4*shake;
+ tr.forEach((t,i)=>{const s=i?1:-1,x=170+s*(far&&!i?142:118),y=far&&!i?30:62,ok=t.sp===you;
+  if(ok)line(170+s*58,62,x-s*24,y,P.ink,4,far&&!i?[2,9]:null);else{const mx=(170+s*58+x-s*24)/2,my=(62+y)/2;line(170+s*58,62,mx-s*9,my+7,P.line,4);line(mx+s*9,my-7,x-s*24,y,P.line,4)}
+  shape(t.sp,x,y,18);txt(t.n,x,y+31);txt(!ok?'can\'t hear':far&&!i?'too far':'hears you',clamp(x,38,302),y+46,13,P.dim)});
+ g.save();g.translate(k,0);line(138,30,138,8,P.ink,7);box(112,26,116,84,12,P.soft,P.ink,3);shape(you,170,56,20);txt('You',170,92,14);
+ if(slot)box(106,106,128,12,5,P.ink);g.restore()}
+function face(p,x,y,w,h,q=1){box(x-w/2,y,w,h,6,P.sp[p.sp],P.ink);box(x-18,y-9,36,10,3,P.sp[p.sp],P.ink);
+ if(q>.45){g.save();g.beginPath();g.rect(x-w/2,y,w,h);g.clip();shape(p.sp,x-w*.32,y+h/2,14*Math.min(1,q));txt(p.n,x+w*.12,y+h/2,17,ON,'center',w*.56);g.restore()}}
+
+// ---- the Rolodex itself, shared by every toy ----
+const HY=292,CH=64,CW=150;
+function knobs(f){for(const x of[40,300]){circ(x,276,27,P.soft,P.ink,3);for(let k=-3;k<4;k++){const a=k*.42+((f*1.2)%.42);if(Math.abs(a)<1.35)line(x-12,276+Math.sin(a)*22,x+12,276+Math.sin(a)*22,P.ink,3)}}
+ line(67,HY,273,HY,P.ink,7)}
+function wheel(list,f,gone,lift,live){knobs(f);
+ for(let i=list.length-1;i>=0;i--){if(gone(i))continue;const d=i-f,w=CW-Math.max(0,d)*9;if(d>3.4||d<-1.3)continue;
+  if(d>=0){const y=HY-CH-d*15-(d<.5&&lift?lift:0);face(list[i],170,y,w,CH);if(live&&live(i))clip(170+w/2-14,y)}
+  else{const c=Math.cos(Math.min(1,-d)*Math.PI);if(c>=0){face(list[i],170,HY-CH*c,w,Math.max(3,CH*c),c)}else box(170-w/2,HY,w,Math.max(2,-CH*c*.4),5,P.soft,P.ink)}}
+ for(const x of[135,205]){g.beginPath();g.arc(x,HY,9,-Math.PI*.9,Math.PI*.4);g.strokeStyle=P.ink;g.lineWidth=4;g.stroke()}
+ box(84,308,172,19,6,P.soft,P.ink,3)}
+function clip(x,y){box(x-9,y-12,18,28,4,P.pan,P.ink);txt('on',x,y+3,12,P.ink)}
+class Spin{ // drag down: the front card falls toward you, like the real thing
+ constructor(v=0){this.f=new S(v);this.h=null}
+ at(n){return clamp(Math.round(this.f.t),0,Math.max(0,n-1))}
+ grab(p){this.h={y:p.y,f:this.f.x}}
+ drag(p,n){this.f.set(clamp(this.h.f+(p.y-this.h.y)/42,-.25,n-.75))}
+ drop(n){if(!this.h)return;this.h=null;this.f.t=clamp(Math.round(this.f.x),0,n-1)}}
+const onKnob=p=>Math.abs(p.x-170)>94&&p.y>240;
+
+// ---- card in the slot, used by toys A and B ----
+class Slot{
+ reset(){this.s=new Spin();this.seat=-1;this.y=new S(0);this.out=new S(0);this.d=null;this.k=new S(0);this.kd=null}
+ base(p){if(onKnob(p)){this.s.grab(p);return}
+  if(this.seat>=0&&Math.abs(p.x-170)<70&&p.y>104&&p.y<184){this.d={out:true,y:p.y};return}
+  const i=this.s.at(passes.length);if(i!==this.seat&&Math.abs(p.x-170)<90&&p.y>212)this.d={i,y:p.y}}
+ drag(p){if(this.s.h)return this.s.drag(p,passes.length);if(!this.d)return;const d=p.y-this.d.y;
+  if(this.d.out){if(d>60){this.d=null;this.out.t=0;this.pull()}else this.out.set(clamp(d*.3,-3,20))}else this.y.set(clamp(-d,-4,104))}
+ drop(){this.s.drop(passes.length);const D=this.d;this.d=null;this.out.t=0;if(D&&!D.out&&this.y.x>56){
+   if(this.seat>=0)bump(170,196,'Slot is full','Pull '+passes[this.seat].n+' out first.');else if(this.push(D.i))this.y.set(0)}this.y.t=0}
+ step(dt){this.s.f.step(dt);this.y.step(dt);this.out.step(dt)}
+ body(){if(this.seat>=0)face(passes[this.seat],170,122+this.out.x,118,50);radio(true);if(this.seat<0){g.setLineDash([4,5]);box(116,124,108,46,6,null,P.line,2);g.setLineDash([])}
+  wheel(passes,this.s.f.x,i=>i===this.seat,this.y.x)}
+ next(){const i=this.s.at(passes.length);return i}}
+
+// A: push in
+class PushIn extends Slot{tab='A. Push in';how='Turn a side knob to flip. Push the front card up into the radio to join. Pull it hard to go home.';
+ down(p){if(!Q.length)this.base(p)}move(p){this.drag(p)}up(){this.drop()}
+ push(i){if(!go(i,170,196))return false;this.seat=i;return true}
+ pull(){if(go(-1,170,196))this.seat=-1}
+ show(){if(this.seat>=0)this.pull();else this.push(this.next())}
+ draw(){this.body()}}
+
+// B: push in, then turn the key
+const KX=280,KY=176;
+class TurnKey extends Slot{tab='B. Turn key';how='Push a card in; nothing changes yet. Turn the key to join, and turn it back to go home.';
+ want(){return on<0?this.seat:-1}
+ locked(){return this.seat<0||stuck(this.want())}
+ down(p){if(Q.length)return;if(Math.hypot(p.x-KX,p.y-KY)<42){if(this.seat<0)return bump(KX-52,KY+52,'Push a card in','The key needs a card. Push one up into the radio.');
+   if(this.locked())return bump(KX-52,KY+52,'Rex is too far',refuse());this.kd={a:Math.atan2(p.y-KY,p.x-KX),raw:0,from:on<0?0:90}}else this.base(p)}
+ move(p){if(!this.kd)return this.drag(p);const a=Math.atan2(p.y-KY,p.x-KX);let d=(a-this.kd.a)*180/Math.PI;d=((d+540)%360)-180;this.kd.a=a;this.kd.raw+=d;
+  const s=this.kd.from?-1:1;let v=clamp(this.kd.raw*s,0,120);v=Math.min(90,v<=60?v:60+(v-60)/2);this.k.set(this.kd.from+s*v);
+  if(v>=88){this.kd=null;this.turn()}}
+ up(){if(this.kd){this.kd=null;this.k.t=on<0?0:90}this.drop()}
+ turn(){if(go(this.want(),KX-52,KY+52))this.k.t=on<0?0:90;else this.k.t=on<0?0:90}
+ push(i){this.seat=i;say(preview(i)+(stuck(i)?'':' Turn the key to join '+passes[i].n+'.'));return true}
+ pull(){if(on>=0)return bump(170,196,'Key holds it','The card is locked in. Turn the key back first.');this.seat=-1;say('Card is back on the wheel. Nothing changed.')}
+ show(){if(this.seat<0)this.push(this.next());else if(on<0&&this.done){this.done=false;this.pull()}else{this.done=on>=0;this.turn();if(on>=0)this.done=false}}
+ reset(){super.reset();this.done=false}
+ step(dt){super.step(dt);this.k.step(dt)}
+ draw(){this.body();const L=this.locked()&&!Q.length,k=still.matches?0:Math.sin(T*60)*3*shake;
+  circ(KX,KY,33,P.soft,P.ink,3);g.beginPath();g.arc(KX,KY,27,-Math.PI/2,0);g.strokeStyle=P.line;g.lineWidth=4;g.stroke();
+  g.save();g.translate(KX+(L?k:0),KY);g.rotate(this.k.x*Math.PI/180);g.globalAlpha=L?.45:1;box(-8,-27,16,54,8,P.sp[1],P.ink);circ(0,-16,4,P.pan,P.ink,2);g.restore();
+  if(L){box(KX-40,KY-5,44,10,4,P.ink)}
+  txt('off',KX,KY-43,13,on<0?P.ink:P.dim);txt('on',KX+42,KY+26,13,on>=0?P.ink:P.dim)}}
+
+// C: pull the pin, roll, push the pin
+const PX=268,PY=200;
+class Pin{tab='C. Pull pin';how='Pull the pin out, roll to a card, push the pin in to join. Your own Home card is on the wheel too.';
+ reset(){this.s=new Spin();this.p=new S(0);this.open=false;this.d=null}
+ list(){return[{n:'Home',sp:0},...passes]}
+ down(p){if(Q.length)return;const px=PX+this.p.x;if(Math.abs(p.y-PY)<28&&p.x>PX-30&&p.x<VW){this.d={x:p.x,o:this.p.x};return}
+  if(p.y>210){if(this.open)this.s.grab(p);else bump(170,190,'Pin holds it','The pin is in, so the wheel can\'t turn. Pull it out first.')}}
+ move(p){if(this.s.h)return this.s.drag(p,this.list().length);if(this.d)this.p.set(clamp(this.d.o+p.x-this.d.x,-2,40))}
+ up(){const was=this.s.h;this.s.drop(this.list().length);if(was)this.tell();if(this.d){this.d=null;if(!this.open&&this.p.x>24)this.pull();else if(this.open&&this.p.x<14)this.push();this.p.t=this.open?36:0}}
+ tell(){const i=this.s.at(this.list().length)-1;say(i===on?'Pin is out. You\'re still on '+(on<0?'Home':passes[on].n)+'.':preview(i)+(stuck(i)?'':' Push the pin to '+(i<0?'go home.':'join '+passes[i].n+'.')))}
+ pull(){this.open=true;say('Pin is out. Roll the wheel; nothing changes until the pin goes back in.')}
+ push(){const i=this.s.at(this.list().length)-1,same=i===on;if(go(i,200,172)){this.open=false;if(same)report()}}
+ show(){const n=this.list().length,i=this.s.at(n)-1;if(!this.open){this.pull();this.was=on}else if(i===on){this.s.f.t=on<0?1:0;this.tell()}else this.push();this.p.t=this.open?36:0}
+ step(dt){this.s.f.step(dt);this.p.step(dt)}
+ draw(){radio(false);const l=this.list();wheel(l,this.s.f.x,()=>false,0,i=>i-1===on);
+  const x=PX+this.p.x,k=still.matches?0:Math.sin(T*60)*3*shake;
+  circ(268,PY,11,P.pan,P.ink,3);line(268,PY+12,268,HY,P.line,6);
+  line(x-36,PY,x+14,PY,P.ink,9);line(x-34,PY,x+12,PY,P.line,4);circ(x+20+k,PY,13,P.sp[1],P.ink,3);
+  txt(this.open?'pin out':'pin in',282,PY-28,13,P.ink)}}
+
+const toys=[new PushIn,new TurnKey,new Pin];
+function bubble(dt){if(!note)return;note.t-=dt;if(note.t<=0){note=null;return}g.font='600 14px system-ui,sans-serif';const w=g.measureText(note.s).width+22,x=clamp(note.x-w/2,6,VW-6-w);box(x,note.y-15,w,30,9,P.ink);txt(note.s,x+w/2,note.y,14,P.pan)}
+function reset(){Q=[];you=0;on=-1;far=false;shake=0;note=null;passes=[{n:'Sam',sp:1},{n:'Jo',sp:0},{n:'Crew',sp:2}];tr=[{n:'Rex',sp:0,come:true},{n:'Scout',sp:0,come:true}];$('far').setAttribute('aria-pressed',false);toys[cur].reset();checks();say('Same shape means same speed. Sam is a square, and you\'re a circle.')}
+function pick(i){cur=i;$('how').textContent=toys[i].how;[...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));reset()}
+['Rex','Scout'].forEach((n,i)=>{const l=document.createElement('label'),b=document.createElement('input');b.type='checkbox';b.id='tr'+i;l.append(b,n+' comes');l.onclick=()=>{if(b.disabled&&!Q.length)say('Go home first. Trackers are picked before you join.')};b.onchange=()=>{tr[i].come=b.checked;say(b.checked?n+' will come along.':n+' will stay on your own speed.')};$('trs').append(l)});
+toys.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.tab;b.onclick=()=>pick(i);$('tabs').append(b)});
+$('reset').onclick=reset;$('show').onclick=()=>{if(!Q.length)toys[cur].show()};
+$('far').onclick=()=>{far=!far;$('far').setAttribute('aria-pressed',far);say(far?'Rex ran out of range. Try joining Sam, or going home.':'Rex is close again.')};
+$('scan').onclick=()=>{const e=EXTRA[passes.length-3];if(!e)return;passes.push({n:e[0],sp:e[1]});const t=toys[cur];if(t.seat!==undefined||t.open)t.s.f.t=passes.length-1+(t.seat===undefined?1:0);say('Scanned. '+e[0]+'\'s card is on the wheel, and nothing on your radio changed.');checks()};
+let W=1,H=1,sc=1,pid=null;
+const fit=()=>{const r=cv.getBoundingClientRect(),q=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*q;cv.height=H*q;sc=Math.min(W/VW,H/VH)};
+const ro=new ResizeObserver(fit);ro.observe(cv);
+const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left-(W-VW*sc)/2)/sc,y:(e.clientY-r.top-(H-VH*sc)/2)/sc}};
+cv.onpointerdown=e=>{if(pid!=null)return;note=null;pid=e.pointerId;try{cv.setPointerCapture(pid)}catch(_){}toys[cur].down(pt(e))};
+cv.onpointermove=e=>{if(e.pointerId===pid)toys[cur].move(pt(e))};
+cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId===pid){pid=null;toys[cur].up()}};
+let last=0;
+function frame(now){const dt=Math.min(.033,(now-last)/1000||0);last=now;T+=dt;P=dark()?DARK:LIGHT;shake=Math.max(0,shake-dt*2);runQ(dt);toys[cur].step(dt/2);toys[cur].step(dt/2);
+ const q=devicePixelRatio||1;g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,W,H);g.translate((W-VW*sc)/2,(H-VH*sc)/2);g.scale(sc,sc);g.save();g.beginPath();g.rect(-400,-400,1200,400+VH);g.clip();toys[cur].draw();g.restore();bubble(dt);requestAnimationFrame(frame)}
+fit();pick(1);requestAnimationFrame(frame);
+}
+</script></body></html>

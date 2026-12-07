@@ -282,3 +282,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 ## Milestones / M6 / First setup for a new radio (2026-12-06 checkpoint, v79)
 
 - [x] Join: show "I’m the first" chosen; style the group name field. v79.
+
+## Milestones / M6 (2026-12-06 checkpoint, v80.2)
+
+- [x] Hunting lock: key greyed with "Finish the search first"; recovery plate still allowed. Seen on the Pixel with Doggie (v80.2: an open key now greys or clears as following starts or stops).

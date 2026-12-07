@@ -1230,7 +1230,7 @@ function update() {
   if (any('settings') || menu.open) syncSettingsUI();
   render();
   if (any('target')) { demoTrackerSpeed(); wantSpeeds(); }
-  if (any('target', 'nodes')) syncTracking();
+  if (any('target', 'nodes')) { syncTracking(); if (rs.bub && rs.bub.cfg.keyIdle) rs.bub.cfg.keyIdle(); }   /* an open key greys or clears as following starts or stops */
   if (!renderPage(d.has('all'))) setTimeout(() => changed('page'), 120);   /* mid page-turn or hold: try again shortly */
 }
 
@@ -4971,7 +4971,7 @@ function rsKey(cfg) {
     const ui = { bars, msg: fmsg, plates, hint, unturn };
     cfg.run ? cfg.run(ui) : rsApply(cfg, ui);
   }
-  draw(0); idle();
+  draw(0); idle(); cfg.keyIdle = () => { if (!drag && !locked) idle(); };
   return el('div', {}, wrap, hint, strip, fmsg, plates);
 }
 /* ---- M6 moving together (docs/milestone-6.md, "Moving together"): trackers first over the old settings, then your radio

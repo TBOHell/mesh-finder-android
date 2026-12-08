@@ -82,7 +82,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - [ ] Moving together: trackers first (stop if no answer), one-restart batch, 2 min listen, automatic switch-back, "Look for Rex on new settings"; no-tracker "Go back" plate for 10 min; save last working settings (region and speed; channels come with Back) before every key turn. v59, committed; owner ran it 2026-12-05.
   - [ ] QR: Show and Scan (camera plus paste); Add by default, a different speed or Replace all through the bubble. v71, v72 committed; v73 (Match, Replace all) committed; Match passed on 7498 with Doggie 2026-12-05. Not tried: the camera on a real code, Replace all's key. Owner to try.
   - [ ] Found 2026-12-05: 7498 lost "MF Trackers" (slot 3) with Doggie adopted; put back 17:09, exact Ping works. Likely cause (not proven): Adopt's failure cleanup on a re-adopt; v77 (`b7fec3f`) removes only a channel the attempt added; failure path not run (it would move the tag). Offering "Put the tracker channel back" is a studio call.
-  - [ ] Found 2026-12-07: Adopt with a different speed says "Set the same speed on both in the Meshtastic app", which breaks the no-Meshtastic-app rule; first setup already matches and says it. Studio call: Adopt should match too.
+  - [ ] Found 2026-12-07: Adopt on a different speed sends you to the Meshtastic app (Never list). Studio: match like setup?
   - [x] Advanced: Check my radio (read only), Back to last working settings, Reset radio to new (config reset, then setup, tracker channel added back).
     - [ ] Owner to try Check my radio and turn Back's key (v76 `ccbc7a3`; Check not yet at 360x640 or light).
   - [ ] First setup for a new radio: pair, check (firmware 2.7.1+, battery), region from the phone, name, join by QR / I'm the first / skip, done with your QR.
@@ -90,7 +90,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
     - Done so far: 1 item, in `docs/done-log.md`.
   - [ ] Guest pass. Spec: `docs/guest-pass.md` (settled; bench passed 2026-12-07). It also fixes two finds of 2026-12-07: same-speed friends deaf when primary names differ (the slot), and a second tracker's refusal after the first moved.
     - v81 (`f683683`): slot written, read back, saved with last working settings; every tag holds before any commits, a late refusal fetches moved tags back. Unit tests only; not yet run on radios.
-    - v81 on radios (2026-12-07): blocked. Doggie hears 7498 but its answers never arrive (CLI read timed out too; keys and admin key match); the app refused cleanly twice, nothing changed. Next: restart Doggie, retry.
+    - v81 on radios: blocked; Doggie's answers never reach 7498 (CLI too). Refused cleanly twice. Restart Doggie, retry.
     - [ ] Pass data model and home record; Friends' passes sheet (Rolodex, key, cover); acceptance tests.
   - [ ] Studio picks (owner, 2026-12-07): five small radio changes. Spec: `docs/small-specs.md` (Studio picks).
   - [ ] Run the M6 acceptance tests (in the spec).

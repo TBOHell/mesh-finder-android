@@ -89,8 +89,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
     - v78 works on 7498 (2026-12-06); untried: Pair, a speed change.
     - Done so far: 1 item, in `docs/done-log.md`.
   - [ ] Guest pass. Spec: `docs/guest-pass.md` (settled; bench passed 2026-12-07). It also fixes two finds of 2026-12-07: same-speed friends deaf when primary names differ (the slot), and a second tracker's refusal after the first moved.
-    - v81 (`f683683`): slot written, read back, saved with last working settings; every tag holds before any commits, a late refusal fetches moved tags back. Unit tests only; not yet run on radios.
-    - v81 on radios: blocked; Doggie's answers never reach 7498 (CLI too). Refused cleanly twice. Restart Doggie, retry.
+    - v81 (`f683683`): slot written, read back, saved with last working settings; every tag holds before any commits, a late refusal fetches moved tags back. Passed on radios 2026-12-07: Long Fast to Medium Fast and back with Doggie, each heard on the new speed; both radios match the backups after. Earlier block: 7498 routed to Doggie through a stranger's relay (Mesh_PicoLy, -20 dB); a traceroute from Doggie fixed it.
     - [ ] Pass data model and home record; Friends' passes sheet (Rolodex, key, cover); acceptance tests.
   - [ ] Studio picks (owner, 2026-12-07): five small radio changes. Spec: `docs/small-specs.md` (Studio picks).
   - [ ] Run the M6 acceptance tests (in the spec).

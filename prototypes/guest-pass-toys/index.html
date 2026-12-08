@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guest Pass Toys</title>
+<meta name="claude:search" content="Three playable prototypes for temporarily joining a friend's radio with a guest pass: a key ring, a Rolodex, and a rack and pinion slider. Choose which trackers come along, clip a pass on, and pull hard to take it off. Round two of Speed Match Toys.">
+<style>
+/* VOICE a museum workbench, round two
+   IDEA same shape = same speed = can hear each other
+   PICTURE the radio with its trackers, and whatever holds the passes
+   COLOUR slate bench; orange circle home, teal square fast, gold triangle slow; TYPE Archivo
+   LAYOUT trackers, toy, one line of result, buttons, tabs in thumb reach */
+:root{color-scheme:light dark;--bg:light-dark(#dfe3e1,#15191a);--pan:light-dark(#fff,#20272a);--ink:light-dark(#17201f,#eef2f0);--dim:light-dark(#4d5856,#a9b5b2);--line:light-dark(#75817e,#667376)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.3 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;min-height:100%;margin:auto;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+button,label{font:inherit;font-size:14px;color:inherit;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--pan);cursor:pointer;touch-action:manipulation;padding:0 4px}
+button:active:not(:disabled){transform:translateY(2px)}
+button:focus-visible,label:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.6;cursor:default}
+label{display:flex;align-items:center;gap:8px;padding:0 10px;font-weight:600}
+label.lock{border-style:dashed;cursor:default}
+input{width:22px;height:22px;flex:none;accent-color:#0b6b3a}
+.row{display:flex;gap:8px;flex:none}.row>*{flex:1}
+h1{font-size:20px;margin:0;line-height:1.1}
+#how{margin:2px 0 0;font-size:14px;color:var(--dim)}
+#stage{flex:1 1 270px;min-height:270px;max-height:620px;position:relative;background:var(--pan);border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#msg{flex:none;min-height:42px;margin:0;font-size:15px;font-weight:600}
+[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style></head><body><main>
+<div><h1 id="name"></h1><p id="how"></p></div>
+<div class="row" id="trs"></div>
+<div id="stage"><canvas id="c" role="img" aria-label="Toy. Use the Show me button if you can't drag."></canvas></div>
+<p id="msg" aria-live="polite"></p>
+<div class="row"><button id="scan">Scan code</button><button id="far" aria-pressed="false">Rex far</button><button id="show">Show me</button><button id="reset">Reset</button></div>
+<div class="row" id="tabs"></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),TAU=Math.PI*2;
+const still=matchMedia('(prefers-reduced-motion:reduce)'),darkQ=matchMedia('(prefers-color-scheme:dark)');
+const LIGHT={ink:'#17201f',dim:'#4d5856',line:'#75817e',pan:'#ffffff',soft:'#dde3e1',sp:['#e88744','#43b3bd','#e0b52f']};
+const DARK={ink:'#eef2f0',dim:'#a9b5b2',line:'#7d8a8d',pan:'#20272a',soft:'#364145',sp:['#f08a45','#43bcc7','#e2b93b']};
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':darkQ.matches};
+const ON='#10191a'; // text on any pass colour
+class S{constructor(v){this.x=this.t=v;this.v=0}set(v){this.x=this.t=v;this.v=0}
+ step(dt,k=170,c=17){if(still.matches){this.x=this.t;this.v=0;return}this.v+=((this.t-this.x)*k-this.v*c)*dt;this.x+=this.v*dt}}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(p,x,y)=>Math.hypot(p.x-x,p.y-y);
+let P=LIGHT,cur=0,passes,tr,you,on,far=false,Q=[],qt=0,shake=0,T=0;
+const EXTRA=[['Ann',1],['Max',0],['Lou',2]];
+const say=m=>{if($('msg').textContent!==m)$('msg').textContent=m};
+
+// ---- the radio's rules, shared by every toy ----
+const and=a=>a.map(t=>t.n).join(' and ');
+function report(){const lost=tr.filter(t=>t.sp!==you),p=passes[on];
+ if(on<0)say('Home again. '+(lost.length?'You can\'t hear '+and(lost)+'.':'Your own settings are back, and you can hear both trackers.'));
+ else if(p.sp===0)say(p.n+' is already on your speed, so nothing had to move.');
+ else say('You\'re with '+p.n+'. '+(lost.length?'You can\'t hear '+and(lost)+' until you go home.':'Both trackers came along.'))}
+// returns false (and says why) when the radio refuses
+function go(i){if(Q.length)return false;if(i===on)return true;
+ const to=i<0?0:passes[i].sp,mv=to===you?[]:tr.filter(t=>t.sp===you&&t.come);
+ if(far&&mv.includes(tr[0])){shake=1;say(you===0?'Rex is too far away to come along. Bring him closer, or uncheck him.':'Rex is too far away to hear "come home". Walk closer first.');return false}
+ on=i;mv.forEach(t=>Q.push([()=>{t.sp=to},'Moving '+t.n+' first...']));
+ if(to!==you)Q.push([()=>{you=to},'Now your radio...']);
+ if(Q.length){qt=0;say(Q[0][1])}else report();checks();return true}
+function runQ(dt){if(!Q.length)return;qt+=dt;if(qt>.7){qt=0;Q.shift()[0]();if(Q.length)say(Q[0][1]);else{report();checks()}}}
+function checks(){[...$('trs').children].forEach((l,i)=>{const b=l.firstChild;b.checked=tr[i].come;b.disabled=you!==0||Q.length>0;l.classList.toggle('lock',b.disabled)});$('scan').disabled=Q.length>0||passes.length>5;$('far').disabled=Q.length>0}
+
+// ---- drawing ----
+function txt(s,x,y,size=14,col=P.ink,al='center'){g.font='600 '+size+'px Archivo,system-ui,sans-serif';g.textAlign=al;g.textBaseline='middle';g.fillStyle=col;g.fillText(s,x,y)}
+function box(x,y,w,h,r,f,s,lw=3){g.beginPath();g.roundRect(x,y,w,h,r);if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=lw;g.stroke()}}
+function circ(x,y,r,f,s,w=3){g.beginPath();g.arc(x,y,r,0,TAU);if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=w;g.stroke()}}
+function line(a,b,c,d,s,w=3,dash){g.setLineDash(dash||[]);g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.strokeStyle=s;g.lineWidth=w;g.lineCap='round';g.stroke();g.setLineDash([])}
+// one signal, one meaning: outline shape = speed
+function shape(sp,x,y,r){g.beginPath();if(sp===0)g.arc(x,y,r,0,TAU);else if(sp===1)g.roundRect(x-r*.9,y-r*.9,r*1.8,r*1.8,3);else{g.moveTo(x,y-r*1.1);g.lineTo(x+r*1.18,y+r*.82);g.lineTo(x-r*1.18,y+r*.82);g.closePath()}
+ g.lineJoin='round';g.fillStyle=P.sp[sp];g.fill();g.strokeStyle=P.ink;g.lineWidth=2.5;g.stroke()}
+function tag(sp,x,y,r,n){shape(sp,x,y,r);txt(n,x,y+(sp===2?r*.36:0),sp===2?12:13,ON)}
+function radio(){const k=still.matches?0:Math.sin(T*60)*4*shake;
+ tr.forEach((t,i)=>{const s=i?1:-1,x=170+s*(far&&!i?142:118),y=far&&!i?38:76,ok=t.sp===you;
+  if(ok)line(170+s*58,76,x-s*24,y,P.ink,4,far&&!i?[2,9]:null);else{const mx=(170+s*58+x-s*24)/2,my=(76+y)/2;line(170+s*58,76,mx-s*9,my+7,P.line,4);line(mx+s*9,my-7,x-s*24,y,P.line,4)}
+  shape(t.sp,x,y,18);txt(t.n,x,y+32);txt(ok?'hears you':'can\'t hear',x,y+47,12,P.dim)});
+ g.save();g.translate(k,0);line(138,36,138,8,P.ink,7);box(112,34,116,82,12,P.soft,P.ink);shape(you,170,66,22);txt('You',170,102,14);circ(170,124,8,P.pan,P.ink,5);g.restore()}
+
+// ---- toy 1 ----
+const ring={name:'Key ring',tab:'Key ring',how:'Drag a pass up to your radio. Pull it hard to take it off.',
+ reset(){this.a=[];this.drag=null;this.sync()},
+ home(i){const n=passes.length,gap=Math.min(76,274/Math.max(1,n-1));return on===i?[170,158]:[170+(i-(n-1)/2)*gap,260]},
+ sync(){while(this.a.length<passes.length){const i=this.a.length;this.a.push({x:new S(170),y:new S(330)});const[h,k]=this.home(i);this.a[i].x.t=h;this.a[i].y.t=k}},
+ settle(){this.a.forEach((o,i)=>{if(this.drag&&this.drag.i===i)return;[o.x.t,o.y.t]=this.home(i)})},
+ down(p){if(Q.length)return;let b=-1,m=36;this.a.forEach((o,i)=>{const d=dist(p,o.x.x,o.y.x);if(d<m){m=d;b=i}});if(b>=0)this.drag={i:b,x:p.x,y:p.y,ox:this.a[b].x.x,oy:this.a[b].y.x}},
+ move(p){const D=this.drag;if(!D)return;const o=this.a[D.i];let dx=p.x-D.x,dy=p.y-D.y;
+  if(on===D.i){if(Math.hypot(dx,dy)>75){if(!go(-1)){this.drag=null;this.settle();return}}else{dx*=.3;dy*=.3}}
+  o.x.set(clamp(D.ox+dx,28,312));o.y.set(clamp(D.oy+dy,30,272))},
+ up(){const D=this.drag;if(!D)return;this.drag=null;const o=this.a[D.i];if(on!==D.i&&dist({x:o.x.x,y:o.y.x},170,145)<46)go(D.i);this.settle()},
+ show(){go(on<0?0:-1);this.settle()},
+ step(dt){this.sync();this.settle();this.a.forEach(o=>{o.x.step(dt);o.y.step(dt)})},
+ draw(){this.a.forEach((o,i)=>{if(on===i||this.drag&&this.drag.i===i)return;line(170,220,o.x.x,o.y.x-22,P.line,3)});
+  circ(170,206,15,null,P.ink,5);radio();
+  const order=this.a.map((_,i)=>i).sort((a,b)=>(this.drag&&this.drag.i===a)-(this.drag&&this.drag.i===b));
+  for(const i of order){const o=this.a[i],x=o.x.x,y=o.y.x;circ(x,y-28,7,null,P.ink,4);tag(passes[i].sp,x,y,24,passes[i].n)}}};
+
+// ---- toy 2 ----
+const rolo={name:'Rolodex',tab:'Rolodex',how:'Turn a side knob to flip cards. Push the front card up into your radio.',
+ reset(){Object.assign(this,{f:new S(0),y:new S(0),turn:null,drag:null})},
+ front(){return clamp(Math.round(this.f.t),0,passes.length-1)},
+ down(p){if(Q.length)return;if(Math.abs(p.x-170)>94&&p.y>165)this.turn={y:p.y,f:this.f.x};
+  else if(on>=0&&Math.abs(p.x-170)<60&&Math.abs(p.y-154)<32)this.drag={out:true,y:p.y};
+  else if(on!==this.front()&&Math.abs(p.x-170)<90&&p.y>205)this.drag={y:p.y,i:this.front()}},
+ move(p){if(this.turn)this.f.set(clamp(this.turn.f+(this.turn.y-p.y)/42,-.3,passes.length-.7));
+  else if(this.drag){const d=p.y-this.drag.y;if(this.drag.out){if(d>60){this.drag=null;go(-1);this.y.t=0}else this.y.set(clamp(d*.3,-3,20))}else this.y.set(clamp(d,-100,4))}},
+ up(){if(this.turn){this.turn=null;this.f.t=clamp(Math.round(this.f.x),0,passes.length-1)}if(this.drag){const D=this.drag;this.drag=null;if(!D.out&&this.y.x<-58&&go(D.i))this.y.set(0);this.y.t=0}},
+ show(){if(on>=0)go(-1);else{this.f.t=0;go(0)}},
+ step(dt){this.f.step(dt,200,20);this.y.step(dt,200,18)},
+ card(i,x,y,s,h=58){const p=passes[i],w=168*s;box(x-w/2,y-h/2,w,h,6,P.sp[p.sp],P.ink,2.5);if(h>40){shape(p.sp,x-w*.3,y,15*s);txt(p.n,x+w*.1,y,17*s,ON)}},
+ draw(){if(on>=0){const oy=this.drag&&this.drag.out?this.y.x:0;box(118,128+oy,104,50,6,P.sp[passes[on].sp],P.ink,2.5);txt(passes[on].n,170,160+oy,16,ON)}radio();
+  for(const x of[46,294]){circ(x,240,30,P.soft,P.ink);for(let k=-3;k<4;k++){const a=k*.42+((this.f.x*1.2)%.42);if(Math.abs(a)<1.4)line(x-14,240-Math.sin(a)*25,x+14,240-Math.sin(a)*25,P.ink,3)}}
+  line(76,252,264,252,P.ink,6);txt('turn',46,284,12,P.dim);txt('turn',294,284,12,P.dim);
+  for(let i=passes.length-1;i>=0;i--){if(on===i)continue;const d=i-this.f.x;if(d>3.2)continue;
+   if(d>=-.5){const e=Math.max(0,d),front=this.drag&&!this.drag.out&&this.drag.i===i;this.card(i,170,248-e*17+(front?this.y.x:0),1-.07*e)}else{const q=clamp((-d-.5)*2,0,1);this.card(i,170,272+q*8,1,58-46*q)}}}};
+
+// ---- toy 3: the rack turns the pinion, the pinion's wheel carries the passes ----
+const R=36,STEP=Math.PI/3,PX=R*STEP,X0=57;
+const rack={name:'Rack and pinion',tab:'Rack',how:'Slide the handle. Let go with a pass at the top to join.',
+ reset(){Object.assign(this,{d:new S(0),drag:null})},
+ down(p){if(Q.length)return;if(Math.abs(p.x-X0-this.d.x)<36&&p.y>225)this.drag=p.x-this.d.x},
+ move(p){if(this.drag!=null)this.d.set(clamp(p.x-this.drag,-5,passes.length*PX+5))},
+ up(){if(this.drag==null)return;this.drag=null;go(clamp(Math.round(this.d.x/PX),0,passes.length)-1);this.d.t=(on+1)*PX},
+ show(){go(on<0?0:-1)},
+ step(dt){if(this.drag==null){this.d.t=(on+1)*PX;this.d.step(dt,120,18)}},
+ draw(){const cx=170,cy=199,rot=-this.d.x/R;
+  g.save();g.beginPath();g.rect(0,0,340,238);g.clip();circ(cx,cy,68,P.soft,P.ink);
+  for(let i=0;i<=passes.length;i++){const a=i*STEP+rot;if(Math.abs(a)>1.9)continue;const x=cx+Math.sin(a)*54,y=cy-Math.cos(a)*54;shape(i?passes[i-1].sp:0,x,y,11)}
+  g.beginPath();for(let k=0;k<12;k++)for(const[f,o]of[[-.3,-6],[-.14,6],[.14,6],[.3,-6]]){const a=rot+(k+f)*TAU/12,r=R+o;g.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a))}g.closePath();g.fillStyle=P.line;g.fill();g.strokeStyle=P.ink;g.lineWidth=2;g.stroke();circ(cx,cy,7,P.pan,P.ink,3);g.restore();
+  radio();
+  const top=clamp(Math.round(this.d.x/PX),0,passes.length);txt(top?passes[top-1].n:'Home',cx+76,150,16,P.ink,'left');line(cx+70,150,cx+20,150,P.line,2);
+  g.save();g.beginPath();g.rect(18,222,304,78);g.clip();const pt=TAU*R/12;g.beginPath();g.moveTo(-200,262);
+  for(let k=-20;k<21;k++){const x=cx+(k+.5)*pt+this.d.x;for(const[o,y]of[[-.3,242],[-.14,230],[.14,230],[.3,242]])g.lineTo(x+o*pt,y)}g.lineTo(700,262);g.closePath();g.fillStyle=P.line;g.fill();g.strokeStyle=P.ink;g.lineWidth=2;g.stroke();g.restore();
+  box(18,252,304,44,10,P.soft,P.ink);line(X0,274,X0+passes.length*PX,274,P.ink,8);for(let i=0;i<=passes.length;i++)line(X0+i*PX,258,X0+i*PX,264,P.ink,3);
+  const x=X0+this.d.x;box(x-19,248,38,48,8,P.pan,P.ink);for(const o of[-6,0,6])line(x+o,262,x+o,282,P.dim,3)}};
+
+const toys=[ring,rolo,rack];
+function reset(){Q=[];you=0;on=-1;far=false;shake=0;passes=[{n:'Sam',sp:1},{n:'Jo',sp:0},{n:'Crew',sp:2}];tr=[{n:'Rex',sp:0,come:true},{n:'Scout',sp:0,come:true}];$('far').setAttribute('aria-pressed',false);toys[cur].reset();checks();say('Same shape means same speed. Sam is a square, and you\'re a circle.')}
+function pick(i){cur=i;$('name').textContent=toys[i].name;$('how').textContent=toys[i].how;[...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));reset()}
+['Rex','Scout'].forEach((n,i)=>{const l=document.createElement('label'),b=document.createElement('input');b.type='checkbox';b.id='tr'+i;l.append(b,n+' comes too');l.onclick=()=>{if(b.disabled&&!Q.length)say('Go home first. Trackers are picked before you join.')};b.onchange=()=>{tr[i].come=b.checked;say(b.checked?n+' will come along.':n+' will stay on your own speed.')};$('trs').append(l)});
+toys.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.tab;b.onclick=()=>pick(i);$('tabs').append(b)});
+$('reset').onclick=reset;$('show').onclick=()=>toys[cur].show();
+$('far').onclick=()=>{far=!far;$('far').setAttribute('aria-pressed',far);say(far?'Rex ran out of range. Try joining Sam, or going home.':'Rex is close again.')};
+$('scan').onclick=()=>{const e=EXTRA[passes.length-3];if(!e)return;passes.push({n:e[0],sp:e[1]});if(cur===1)rolo.f.t=passes.length-1;say('Scanned. '+e[0]+'\'s pass is made, and nothing on your radio changed.');checks()};
+let W=1,H=1,sc=1,pid=null;
+const fit=()=>{const r=cv.getBoundingClientRect(),q=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*q;cv.height=H*q;sc=Math.min(W/340,H/304)};
+const ro=new ResizeObserver(fit);ro.observe(cv);
+const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left-(W-340*sc)/2)/sc,y:(e.clientY-r.top-(H-304*sc)/2)/sc}};
+cv.onpointerdown=e=>{if(pid!=null)return;pid=e.pointerId;try{cv.setPointerCapture(pid)}catch(_){}toys[cur].down(pt(e))};
+cv.onpointermove=e=>{if(e.pointerId===pid)toys[cur].move(pt(e))};
+cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId===pid){pid=null;toys[cur].up()}};
+let last=0;
+function frame(now){const dt=Math.min(.033,(now-last)/1000||0);last=now;T+=dt;P=dark()?DARK:LIGHT;shake=Math.max(0,shake-dt*2);runQ(dt);toys[cur].step(dt/2);toys[cur].step(dt/2);
+ const q=devicePixelRatio||1;g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,W,H);g.translate((W-340*sc)/2,(H-304*sc)/2);g.scale(sc,sc);toys[cur].draw();requestAnimationFrame(frame)}
+fit();pick(0);requestAnimationFrame(frame);
+}
+</script></body></html>

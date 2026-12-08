@@ -86,6 +86,9 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - [ ] First setup for a new radio: pair, check (firmware 2.7.1+, battery), region from the phone, name, join by QR / I'm the first / skip, done with your QR.
     - v78 works on 7498 (2026-12-06); untried: Pair, a speed change.
     - Done so far: 1 item, in `docs/done-log.md`.
+  - [ ] Guest pass. Spec: `docs/guest-pass.md` (draft 2026-12-07; not ready: owner to answer G1 to G3).
+  - [ ] Found 2026-12-07 (studio, from the code): friends on the same speed may not hear each other when their primary channels' names differ, "I'm the first" groups included. Bench test first, with two radios: `docs/guest-pass.md`.
+  - [ ] Found 2026-12-07 (studio, from the code): with two trackers, if the second refuses a move the first has already moved, but the app says "Nothing was changed". `docs/guest-pass.md` (Safety).
   - [ ] Run the M6 acceptance tests (in the spec).
 
 Later milestones (M5, M7, M8) and the MeshTracker X1 tests: `docs/roadmap.md`. Parked ideas: `docs/parked.md`.

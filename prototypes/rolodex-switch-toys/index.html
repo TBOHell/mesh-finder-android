@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rolodex Switch Toys</title>
-<meta name="claude:search" content="Three playable Rolodex prototypes for temporarily joining a friend's radio channel: push a card in, push a card in and turn a key, or pull a pin and roll the wheel. Choose which trackers come along and see what happens when one is out of range. Round three of Guest Pass Toys.">
+<meta name="claude:search" content="Ten playable Rolodex prototypes for temporarily joining a friend's radio channel: push a card in, push a card in and turn a key, or pull a pin and roll the wheel. A fourth pushes a card in, then pops up a large key in a bubble to confirm. Four more show ways to leave behind a tracker that can't answer: unhook its lead, lift a cover (also as one big sign, a quieter box, or pictures), or lean on the key. Choose which trackers come along and see what happens when one is out of range.">
 <style>
 /* VOICE a museum workbench, round three
-   IDEA one Rolodex, three ways to make a card take effect
+   IDEA one Rolodex, four ways to make a card take effect
    PICTURE the radio with its trackers above the card wheel
    COLOUR slate bench; orange circle home, teal square fast, gold triangle slow; TYPE system sans
    LAYOUT tabs, trackers, toy, one line of result, buttons */
@@ -22,7 +22,7 @@ label{display:flex;align-items:center;gap:8px;padding:0 10px;font-weight:600}
 label.lock{border-style:dashed;cursor:default}
 input{width:22px;height:22px;flex:none;accent-color:#0b6b3a}
 .row{display:flex;gap:7px;flex:none}.row>*{flex:1}
-h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+h1,#msg.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #how{margin:0;font-size:14px;min-height:37px;color:var(--dim)}
 #stage{flex:1 1 290px;min-height:290px;max-height:640px;position:relative;background:var(--pan);border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
@@ -35,7 +35,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 <div class="row" id="trs"></div>
 <div id="stage"><canvas id="c" role="img" aria-label="Toy. Use the Show me button if you can't drag."></canvas></div>
 <p id="msg" aria-live="polite"></p>
-<div class="row"><button id="scan">Scan</button><button id="far" aria-pressed="false">Rex far</button><button id="show">Show me</button><button id="reset">Reset</button></div>
+<div class="row"><button id="scan">Scan</button><button id="far" aria-pressed="false">Rex far</button><button id="show">Show me</button><button id="reset">Reset</button><button id="mute" aria-pressed="false">Hide words</button></div>
 </main>
 <script>
 {
@@ -48,28 +48,30 @@ const ON='#10191a';
 class S{constructor(v){this.x=this.t=v;this.v=0}set(v){this.x=this.t=v;this.v=0}
  step(dt,k=190,c=19){if(still.matches){this.x=this.t;this.v=0;return}this.v+=((this.t-this.x)*k-this.v*c)*dt;this.x+=this.v*dt}}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-let P=LIGHT,cur=1,passes,tr,you,on,far,Q=[],qt=0,shake=0,T=0,note=null;
+let P=LIGHT,cur=1,passes,tr,you,on,far,Q=[],qt=0,shake=0,T=0,note=null,back=null,mute=false;
 const EXTRA=[['Ann',1],['Bartholomew',0],['Lou',2]];
 const say=m=>{if($('msg').textContent!==m)$('msg').textContent=m};
 
 // ---- the radio's rules, shared by every toy ----
 const and=a=>a.map(t=>t.n).join(' and ');
 const speed=i=>i<0?0:passes[i].sp;
-const movers=i=>speed(i)===you?[]:tr.filter(t=>t.sp===you&&t.come);
+const movers=i=>speed(i)===you?[]:tr.filter(t=>t.sp===you&&t.come&&!t.left);
 const stuck=i=>i!==on&&far&&movers(i).includes(tr[0]);
-function report(){const lost=tr.filter(t=>t.sp!==you),p=passes[on];
+function report(){const lost=tr.filter(t=>t.sp!==you),p=passes[on],gone=tr.find(t=>t.left);
+ if(back){back=null;return say('You\'re with '+p.n+' again. You\'ll hear Rex if his tracker is on and close.')}
+ if(gone)return say((on<0?'Home again. ':'You\'re with '+p.n+'. ')+'Rex was left with '+gone.left+'. Join '+gone.left+' again to hear him.');
  if(on<0)say('Home again. '+(lost.length?'You can\'t hear '+and(lost)+'.':'Your own settings are back, and you can hear both trackers.'));
  else if(p.sp===0)say(p.n+' is already on your speed, so nothing had to move.');
  else say('You\'re with '+p.n+'. '+(lost.length?'You can\'t hear '+and(lost)+' until you go home.':'Both trackers came along.'))}
 function preview(i){if(stuck(i))return refuse();
  if(speed(i)===you)return i<0?'Home is the speed you\'re on now.':passes[i].n+' is on your speed, so nothing will move.';
- const m=movers(i),left=tr.filter(t=>!m.includes(t)&&t.sp!==speed(i));
+ const m=movers(i),left=tr.filter(t=>!m.includes(t)&&t.sp===you&&t.sp!==speed(i));
  return(m.length?and(m)+' will move first, then you.':'Only your radio will move.')+(left.length?' You\'ll stop hearing '+and(left)+'.':'')}
-function refuse(){return you===0?'Rex is too far away to come along. Bring him closer, or uncheck him.':'Rex is too far away to hear "come home". Walk closer first.'}
+function refuse(){return you===0?'Rex is too far away to come along. Bring him closer, or uncheck him.':toys[cur].hint?'Rex is too far to hear "come home". Walk closer, or '+toys[cur].hint+'.':'Rex is too far away to hear "come home". Walk closer first.'}
 function bump(x,y,s,m){shake=1;note={x,y,s,t:2.2};say(m)}
 function go(i,x,y){if(Q.length)return false;if(i===on)return true;
  if(stuck(i)){bump(x,y,'Rex is too far',refuse());return false}
- const to=speed(i),mv=movers(i);on=i;
+ const to=speed(i),mv=movers(i);on=i;if(i>=0)tr.forEach(t=>{if(t.left&&t.sp===to){t.left=null;back=t}});
  mv.forEach(t=>Q.push([()=>{t.sp=to},'Moving '+t.n+' first...']));
  if(to!==you)Q.push([()=>{you=to},'Now your radio...']);
  if(Q.length){qt=0;say(Q[0][1])}else report();checks();return true}
@@ -77,7 +79,7 @@ function runQ(dt){if(!Q.length)return;qt+=dt;if(qt>.7){qt=0;Q.shift()[0]();if(Q.
 function checks(){[...$('trs').children].forEach((l,i)=>{const b=l.firstChild;b.checked=tr[i].come;b.disabled=you!==0||Q.length>0;l.classList.toggle('lock',b.disabled)});$('scan').disabled=Q.length>0||passes.length>5;$('far').disabled=$('show').disabled=Q.length>0}
 
 // ---- drawing ----
-function txt(s,x,y,size=14,col=P.ink,al='center',mw=200){g.font='600 '+size+'px system-ui,sans-serif';g.textAlign=al;g.textBaseline='middle';g.fillStyle=col;g.fillText(s,x,y,mw)}
+function txt(s,x,y,size=14,col=P.ink,al='center',mw=200){if(mute)return;g.font='600 '+size+'px system-ui,sans-serif';g.textAlign=al;g.textBaseline='middle';g.fillStyle=col;g.fillText(s,x,y,mw)}
 function box(x,y,w,h,r,f,s,lw=2.5){g.beginPath();g.roundRect(x,y,w,h,r);if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=lw;g.stroke()}}
 function circ(x,y,r,f,s,w=2.5){g.beginPath();g.arc(x,y,r,0,TAU);if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=w;g.stroke()}}
 function line(a,b,c,d,s,w=3,dash){g.setLineDash(dash||[]);g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.strokeStyle=s;g.lineWidth=w;g.lineCap='round';g.stroke();g.setLineDash([])}
@@ -85,10 +87,18 @@ function shape(sp,x,y,r){g.beginPath();if(sp===0)g.arc(x,y,r,0,TAU);else if(sp==
  g.lineJoin='round';g.fillStyle=P.sp[sp];g.fill();g.strokeStyle=P.ink;g.lineWidth=2.5;g.stroke()}
 function radio(slot){const k=still.matches?0:Math.sin(T*60)*4*shake;
  tr.forEach((t,i)=>{const s=i?1:-1,x=170+s*(far&&!i?142:118),y=far&&!i?30:62,ok=t.sp===you;
-  if(ok)line(170+s*58,62,x-s*24,y,P.ink,4,far&&!i?[2,9]:null);else{const mx=(170+s*58+x-s*24)/2,my=(62+y)/2;line(170+s*58,62,mx-s*9,my+7,P.line,4);line(mx+s*9,my-7,x-s*24,y,P.line,4)}
-  shape(t.sp,x,y,18);txt(t.n,x,y+31);txt(!ok?'can\'t hear':far&&!i?'too far':'hears you',clamp(x,38,302),y+46,13,P.dim)});
+  if(!i&&toys[cur].ownLead?.()){}else if(ok&&!t.left)line(170+s*58,62,x-s*24,y,P.ink,4,far&&!i?[2,9]:null);else{const mx=(170+s*58+x-s*24)/2,my=(62+y)/2;line(170+s*58,62,mx-s*9,my+7,P.line,4);line(mx+s*9,my-7,x-s*24,y,P.line,4)}
+  shape(t.sp,x,y,18);if(toys[cur].glyph||toys[cur].calm)mark(i,x,y,1);txt(t.n,x,y+31);if(!toys[cur].calm)txt(t.left&&!ok?'left with '+t.left:!ok?'can\'t hear':far&&!i?'too far':'hears you',t.left&&!ok?clamp(x,52,288):clamp(x,38,302),y+46,13,P.dim,'center',100)});
  g.save();g.translate(k,0);line(138,30,138,8,P.ink,7);box(112,26,116,84,12,P.soft,P.ink,3);shape(you,170,56,20);txt('You',170,92,14);
  if(slot)box(106,106,128,12,5,P.ink);g.restore()}
+// pictures in place of words: a paw for Rex, a star for Scout, a house, a friend's card
+function mark(i,x,y,z,c=ON){g.save();g.translate(x,y);g.scale(z,z);g.fillStyle=c;if(!i){g.beginPath();g.ellipse(0,4,6,5,0,0,TAU);g.fill();for(const[a,b]of[[-7,-2],[-2.6,-6],[2.6,-6],[7,-2]]){g.beginPath();g.arc(a,b,2.3,0,TAU);g.fill()}}
+ else{g.beginPath();for(let k=0;k<10;k++){const r=k%2?3.6:8.5,a=k*Math.PI/5-Math.PI/2;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.fill()}g.restore()}
+function house(x,y,f=P.sp[0]){g.beginPath();g.moveTo(x-12,y);g.lineTo(x,y-11);g.lineTo(x+12,y);g.lineTo(x+8,y);g.lineTo(x+8,y+10);g.lineTo(x-8,y+10);g.lineTo(x-8,y);g.closePath();g.lineJoin='round';g.fillStyle=f;g.fill();g.strokeStyle=P.ink;g.lineWidth=2.5;g.stroke()}
+function mini(sp,x,y){box(x-4,y-11,8,5,2,P.sp[sp],P.ink,2);box(x-12,y-7,24,15,3,P.sp[sp],P.ink,2)}
+function set(x,y,sp){line(x-6,y-9,x-6,y-15,P.ink,3);box(x-11,y-10,22,20,4,P.soft,P.ink,2.5);if(sp!=null){g.save();shape(sp,x,y,4.5);g.restore()}}
+function cut(a,b,y){const m=(a+b)/2;line(a,y,m-5,y+4,P.ink,3);line(m+5,y-4,b,y,P.ink,3)}
+function tiny(i,sp,x,y){shape(sp,x,y,11);mark(i,x,y,.72)}
 function face(p,x,y,w,h,q=1){box(x-w/2,y,w,h,6,P.sp[p.sp],P.ink);box(x-18,y-9,36,10,3,P.sp[p.sp],P.ink);
  if(q>.45){g.save();g.beginPath();g.rect(x-w/2,y,w,h);g.clip();shape(p.sp,x-w*.32,y+h/2,14*Math.min(1,q));txt(p.n,x+w*.12,y+h/2,17,ON,'center',w*.56);g.restore()}}
 
@@ -177,14 +187,119 @@ class Pin{tab='C. Pull pin';how='Pull the pin out, roll to a card, push the pin 
   line(x-36,PY,x+14,PY,P.ink,9);line(x-34,PY,x+12,PY,P.line,4);circ(x+20+k,PY,13,P.sp[1],P.ink,3);
   txt(this.open?'pin out':'pin in',282,PY-28,13,P.ink)}}
 
-const toys=[new PushIn,new TurnKey,new Pin];
-function bubble(dt){if(!note)return;note.t-=dt;if(note.t<=0){note=null;return}g.font='600 14px system-ui,sans-serif';const w=g.measureText(note.s).width+22,x=clamp(note.x-w/2,6,VW-6-w);box(x,note.y-15,w,30,9,P.ink);txt(note.s,x+w/2,note.y,14,P.pan)}
-function reset(){Q=[];you=0;on=-1;far=false;shake=0;note=null;passes=[{n:'Sam',sp:1},{n:'Jo',sp:0},{n:'Crew',sp:2}];tr=[{n:'Rex',sp:0,come:true},{n:'Scout',sp:0,come:true}];$('far').setAttribute('aria-pressed',false);toys[cur].reset();checks();say('Same shape means same speed. Sam is a square, and you\'re a circle.')}
-function pick(i){cur=i;$('how').textContent=toys[i].how;[...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));reset()}
+// D: A's Rolodex, with B's key in a bubble. Nothing changes until the key turns.
+const BX=84,BY=262,BR=54,BT=180;
+function wrap(s,w,size){g.font='600 '+size+'px system-ui,sans-serif';const o=[];let l='';for(const x of s.split(' ')){const t=l?l+' '+x:x;if(l&&g.measureText(t).width>w){o.push(l);l=x}else l=t}if(l)o.push(l);return o}
+class RollKey extends Slot{tab='D. Bubble';how='Push a card up into the radio, then turn the key in the bubble. Pull the card hard to go home.';
+ reset(){super.reset();this.ask=null;this.last=0;this.pop=new S(0);this.moving=false}
+ open(i){this.ask=this.last=i;this.pop.t=1;this.k.set(i<0?90:0);say('Nothing has changed yet. Turn the key, or touch outside the bubble to '+(i<0?'stay.':'put the card back.'))}
+ push(i){this.seat=i;this.open(i);return true}
+ pull(){this.open(-1)}
+ eject(){this.s.f.t=this.seat;this.seat=-1;this.y.set(100);this.y.t=0}
+ cancel(){const i=this.ask;this.ask=null;this.pop.t=0;if(i>=0){this.eject();say('The card went back to the wheel. Nothing changed.')}else say('Still with '+passes[on].n+'. Nothing changed.')}
+ finish(){this.moving=false;if(this.ask<0)this.eject();this.ask=null;this.pop.t=0}
+ turn(){const i=this.ask;if(go(i,BX+24,BT+14)){this.k.t=i<0?0:90;this.moving=true}else this.k.t=i<0?90:0}
+ down(p){if(Q.length||this.moving)return;if(this.ask===null)return this.base(p);
+  if(Math.hypot(p.x-BX,p.y-BY)<BR+10){if(stuck(this.ask))return bump(BX+24,BT+14,'Rex is too far',refuse());
+   this.kd={a:Math.atan2(p.y-BY,p.x-BX),raw:0,from:this.ask<0?90:0}}
+  else if(p.y<BT||p.y>326||p.x<8||p.x>332)this.cancel()}
+ move(p){if(!this.kd)return this.drag(p);const a=Math.atan2(p.y-BY,p.x-BX);let d=(a-this.kd.a)*180/Math.PI;d=((d+540)%360)-180;this.kd.a=a;this.kd.raw+=d;
+  const s=this.kd.from?-1:1;let v=clamp(this.kd.raw*s,0,120);v=Math.min(90,v<=60?v:60+(v-60)/2);this.k.set(this.kd.from+s*v);
+  if(v>=88){this.kd=null;this.turn()}}
+ up(){if(this.kd){this.k.t=this.kd.from;this.kd=null}this.drop()}
+ show(){if(this.ask!==null)this.turn();else if(this.seat>=0)this.pull();else this.push(this.next())}
+ step(dt){super.step(dt);this.k.step(dt);this.pop.step(dt);if(this.moving&&!Q.length&&Math.abs(this.k.x-this.k.t)<2)this.finish()}
+ draw(){this.body();const o=clamp(this.pop.x,0,1);if(o<.02)return;const i=this.last,L=this.ask!==null&&!this.moving&&stuck(i),k=still.matches?0:Math.sin(T*60)*3*shake;
+  g.save();g.globalAlpha=o*.6;g.fillStyle=P.pan;g.fillRect(-400,BT-6,1200,400);g.restore();
+  g.save();g.globalAlpha=Math.min(1,o*2);const z=.6+.4*this.pop.x;g.translate(170,174);g.scale(z,z);g.translate(-170,-174);
+  g.beginPath();g.roundRect(8,BT,324,146,14);g.fillStyle=P.pan;g.fill();g.strokeStyle=P.ink;g.lineWidth=3;g.stroke();
+  g.beginPath();g.moveTo(156,BT+2);g.lineTo(170,BT-10);g.lineTo(184,BT+2);g.fill();g.beginPath();g.moveTo(156,BT);g.lineTo(170,BT-11);g.lineTo(184,BT);g.lineJoin='round';g.stroke();
+  circ(BX,BY,BR,P.soft,P.ink,3);g.beginPath();g.arc(BX,BY,BR-8,-Math.PI/2,0);g.strokeStyle=P.line;g.lineWidth=6;g.stroke();
+  g.save();g.translate(BX+(L?k:0),BY);g.rotate(this.k.x*Math.PI/180);if(L)g.globalAlpha*=.45;box(-14,-45,28,90,14,P.sp[1],P.ink,3);circ(0,-27,7,P.pan,P.ink,2.5);g.restore();
+  if(L)box(BX-58,BY-7,64,14,5,P.ink);
+  if(this.sign){this.sign(i,L);g.restore();return}
+  const fs=passes[this.seat>=0?this.seat:Math.max(0,i)]?.sp??1;
+  if(this.glyph){house(BX,BT+15);mini(fs,BX+BR+18,BY)}else{txt('off',BX,BT+15,14,this.k.x<45?P.ink:P.dim);txt('on',BX+BR+15,BY,14,this.k.x>=45?P.ink:P.dim)}
+  const X=176,name=passes[i]?.n;txt(i<0?'Go home?':'Join '+name+'?',X,BT+22,18,P.ink,'left',148);
+  if(this.ask!==null)this.text=this.moving?$('msg').textContent:preview(i);
+  if(this.glyph){if(this.ask!==null&&!this.moving){const to=speed(i),mv=movers(i),ok=t=>(t.sp===to||mv.includes(t))&&!(far&&t===tr[0]);this.pic={to,list:tr.map((t,n)=>[n,t.sp,ok(t)])}}
+   const c=this.pic;if(c){let x=mute?190:188;const y=mute?BT+74:306;i<0?house(x,y):mini(c.to,x,y);x+=29;set(x,y,c.to);for(const[n,,o]of c.list)if(o){x+=29;tiny(n,c.to,x,y)}for(const[n,sp,o]of c.list)if(!o){cut(x+15,x+33,y);x+=48;tiny(n,sp,x,y)}}}
+  if(!mute)wrap(this.text||'',146,14).forEach((l,n)=>txt(l,X,BT+46+n*18,14,P.ink,'left',148));g.restore()}}
+
+// Round four: the way out when a tracker can't answer. Each starts with Sam, Rex silent.
+class WayOut extends RollKey{
+ reset(){super.reset();this.m=new S(0);this.md=null;this.ch=0}
+ scene(){on=0;you=1;far=true;tr.forEach(t=>t.sp=1);this.seat=0;this.s.f.set(1);$('far').setAttribute('aria-pressed',true);say('You\'re with Sam, and Rex\'s battery died. Pull Sam\'s card down hard to go home.')}
+ need(){return this.ask===-1&&!this.moving&&far&&tr[0].sp===you&&(!!tr[0].left||stuck(-1))}
+ free(){if(tr[0].left)return;tr[0].left=passes[on].n;say('Rex will stay with '+passes[on].n+'. Nothing has changed yet. Turn the key to go home without him.')}
+ hook(){if(tr[0].left&&tr[0].sp===you){tr[0].left=null;say('Rex is still with you. Nothing changed.')}}
+ open(i){super.open(i);if(stuck(i))say(refuse())}
+ cancel(){this.hook();super.cancel()}
+ down(p){if(!Q.length&&this.need()&&this.grab(p))return;super.down(p)}
+ move(p){if(this.md)this.work(p);else super.move(p)}
+ settle(at){this.md=null;if(this.m.x>at){this.m.t=1;this.free()}else{this.m.t=0;this.hook()}}
+ up(){if(this.md)this.settle(this.at);super.up()}
+ show(){if(this.need()&&!tr[0].left){this.m.t=1;this.free()}else super.show()}
+ step(dt){super.step(dt);if(!this.need()){this.m.set(0);this.md=null;this.ch=0}this.m.step(dt)}
+ draw(){super.draw();if(this.need())this.part()}}
+
+// 1: pull Rex's lead off the radio
+class Unhook extends WayOut{tab='Unhook';how='Rex can\'t answer, so the key is blocked. Pull his lead off the radio to leave him.';hint='unhook his lead up there';at=.85;
+ ownLead(){return this.need()}
+ pos(){return[100-52*this.m.x,62+52*this.m.x]}
+ grab(p){const[x,y]=this.pos();if(Math.hypot(p.x-x,p.y-y)<32){this.md={x:p.x,y:p.y,o:this.m.x};return true}return p.x<112&&p.y<165}
+ work(p){let t=this.md.o+(p.y-this.md.y-(p.x-this.md.x))/104;if(!this.md.o&&t>.6)t=.6+(t-.6)/2;this.m.set(clamp(t,0,1))}
+ part(){const[x,y]=this.pos(),l=!!tr[0].left;line(100,62,48,114,P.line,3,[1,8]);circ(48,114,15,null,P.line,2);
+  g.beginPath();g.moveTo(44,42);g.quadraticCurveTo(86,40+30*this.m.x,x,y);g.strokeStyle=P.ink;g.lineWidth=4;g.stroke();
+  circ(112,62,5,P.pan,P.ink,3);circ(x,y,14,P.sp[1],P.ink,3);circ(x,y,5,P.pan,P.ink,2);txt(l?'Unhooked':'Unhook Rex',54,144,14)}}
+
+// 2: lift the cover off the key
+class Cover extends WayOut{tab='Cover';how='Rex can\'t answer, so a cover drops over the key. Lift it to leave him.';hint='lift the cover';at=.6;
+ grab(p){const o=this.m.x>.5;if(Math.abs(p.x-BX)<66&&(o?p.y>158&&p.y<208:p.y>196)){this.md={y:p.y,o:this.m.x};return true}return false}
+ work(p){this.m.set(clamp(this.md.o+(this.md.y-p.y)/90,0,1))}
+ part(){const c=Math.cos(clamp(this.m.x,0,1.1)*Math.PI*.8),h=c>=0?Math.max(5,120*c):Math.max(5,-c*42),y=c>=0?BY-60:BY-60-h;
+  g.save();g.beginPath();g.roundRect(BX-57,y,114,h,10);g.clip();g.globalAlpha=.72;g.fillStyle=P.soft;g.fillRect(BX-57,y,114,h);g.globalAlpha=1;
+  g.strokeStyle=P.ink;g.lineWidth=7;for(let k=-1;k<10;k++){g.beginPath();g.moveTo(BX-57+k*18,y+12);g.lineTo(BX-50+k*18,y);g.stroke()}g.restore();
+  box(BX-57,y,114,h,10,null,P.ink,3);if(this.glyph&&c>.05){g.save();g.translate(0,y);g.scale(1,c);set(BX-36,36,you);cut(BX-21,BX+18,36);tiny(0,tr[0].sp,BX+34,36);for(let k=0;k<4;k++)line(BX-30,94+k*6,BX+30,94+k*6,P.ink,3);g.beginPath();g.moveTo(BX-9,87);g.lineTo(BX,79);g.lineTo(BX+9,87);g.strokeStyle=P.ink;g.lineWidth=3.5;g.stroke();g.restore()}
+  else if(c>.3&&this.bare){const q=y+h-20;box(BX-32,q-14,64,28,8,P.pan,P.ink);g.beginPath();g.moveTo(BX-11,q+5);g.lineTo(BX,q-6);g.lineTo(BX+11,q+5);g.strokeStyle=P.ink;g.lineWidth=4;g.stroke()}
+  else if(c>.3){box(BX-32,y+h-30,64,24,7,P.pan,P.ink);txt('Lift ^',BX,y+h-18,14)}
+  for(const x of[BX-40,BX+40])box(x-9,BY-64,18,8,3,P.ink)}}
+
+// 4: the same cover, told without words
+class Plain extends Cover{tab='No words';how='Same cover, told in pictures. Press Hide words and see if it still makes sense.';glyph=true}
+
+// 3: lean on the blocked key until it gives
+class Lean extends WayOut{tab='Lean';how='Rex can\'t answer, so the key is blocked. Turn it back and keep leaning until it gives.';hint='lean on the key';at=2;
+ grab(p){if(tr[0].left||Math.hypot(p.x-BX,p.y-BY)>BR+10)return false;this.kd={a:Math.atan2(p.y-BY,p.x-BX),raw:0,from:90,lean:true,v:0};say('Turn it back and keep leaning.');return true}
+ move(p){const K=this.kd;if(!K?.lean)return super.move(p);const a=Math.atan2(p.y-BY,p.x-BX);let d=(a-K.a)*180/Math.PI;d=((d+540)%360)-180;K.a=a;K.raw=clamp(K.raw+d,-120,30);K.v=-K.raw;this.k.set(90-clamp(K.v*.4,0,12))}
+ step(dt){super.step(dt);if(tr[0].left){if(this.need())this.ch=1;return}const on=this.kd?.lean&&this.kd.v>25;this.ch=clamp(this.ch+(on?dt/2.5:-dt*1.2),0,1);
+  if(on)say('Keep leaning to leave Rex with '+passes[0+Math.max(0,this.seat)].n+'...');if(this.ch>=1){this.kd.lean=false;this.kd.raw=-12;shake=1;this.free()}}
+ up(){const was=this.kd?.lean;super.up();if(was)say('The key sprang back. Nothing changed.')}
+ show(){super.show()}
+ part(){const r=BR-4;g.beginPath();g.arc(BX,BY,r,-Math.PI/2,-Math.PI/2+TAU*this.ch);g.strokeStyle=P.ink;g.lineWidth=8;g.lineCap='round';if(this.ch>.01)g.stroke();g.lineCap='butt';}}
+
+// Round five: say one thing at a time, like an airport sign
+class Sign extends Cover{tab='One sign';how='Rex can\'t hear you. Pull Sam\'s card down to go home anyway.';calm=true;bare=true;
+ sign(i,L){if(this.ask!==null)this.sg=[i,L,passes[i]?.sp??0];const[j,b,sp]=this.sg||[i,L,0];
+  box(180,BT+15,136,116,12,ON,P.ink,3);g.save();g.translate(248,BT+73);
+  if(b){line(-54,0,-28,8,'#fff',7);line(-18,-8,4,0,'#fff',7);mark(0,32,0,2.4,'#fff')}
+  else{g.scale(3,3);if(j<0)house(0,1,'#fff');else mini(sp,0,1)}g.restore()}}
+class Quiet extends Cover{tab='Quiet box';how='Rex can\'t hear you. Pull Sam\'s card down to go home anyway.';calm=true;
+ sign(i,L){if(this.ask!==null&&!this.moving)this.sg=[i,L?'Rex can\'t hear you.':i<0&&tr[0].left?'Rex stays with '+tr[0].left+'.':'',passes[i]?.sp??0];const[j,s,sp]=this.sg||[i,'',0];
+  txt('off',BX,BT+15,14,this.k.x<45?P.ink:P.dim);txt('on',BX+BR+15,BY,14,this.k.x>=45?P.ink:P.dim);
+  g.save();g.translate(200,BT+50);g.scale(1.4,1.4);if(j<0)house(0,0);else mini(sp,0,0);g.restore();
+  txt(j<0?'Go home?':'Join '+passes[j].n+'?',226,BT+50,18,P.ink,'left',98);
+  wrap(s,140,15).forEach((l,n)=>txt(l,184,BT+88+n*19,15,P.ink,'left',140))}}
+
+const toys=[new PushIn,new TurnKey,new Pin,new RollKey,new Unhook,new Cover,new Lean,new Plain,new Sign,new Quiet];
+function bubble(dt){if(!note)return;note.t-=dt;if(note.t<=0){note=null;return}if(mute||toys[cur].calm)return;g.font='600 14px system-ui,sans-serif';const w=g.measureText(note.s).width+22,x=clamp(note.x-w/2,6,VW-6-w);box(x,note.y-15,w,30,9,P.ink);txt(note.s,x+w/2,note.y,14,P.pan)}
+function reset(){Q=[];you=0;on=-1;far=false;shake=0;note=null;passes=[{n:'Sam',sp:1},{n:'Jo',sp:0},{n:'Crew',sp:2}];tr=[{n:'Rex',sp:0,come:true},{n:'Scout',sp:0,come:true}];$('far').setAttribute('aria-pressed',false);toys[cur].reset();back=null;say('Same shape means same speed. Sam is a square, and you\'re a circle.');toys[cur].scene?.();checks()}
+function pick(i){cur=i;$('mute').hidden=!toys[i].glyph;const q=!!toys[i].calm;$('trs').style.display=q?'none':'';$('scan').hidden=$('far').hidden=q;$('msg').classList.toggle('vh',q);hush(false);$('how').textContent=toys[i].how;tabs();reset()}
+function tabs(){const G=[[8,9,5],[7,4,6],[0,1,2,3]],n=G.findIndex(a=>a.includes(cur));$('tabs').replaceChildren(...G[n].map(i=>{const b=document.createElement('button');b.textContent=toys[i].tab;b.setAttribute('aria-pressed',i===cur);b.onclick=()=>{pick(i);$('tabs').querySelector('[aria-pressed=true]').focus()};return b}),(()=>{const b=document.createElement('button');b.textContent=n>1?'Newest':'Earlier';b.onclick=()=>pick(G[(n+1)%3][0]);return b})())}
 ['Rex','Scout'].forEach((n,i)=>{const l=document.createElement('label'),b=document.createElement('input');b.type='checkbox';b.id='tr'+i;l.append(b,n+' comes');l.onclick=()=>{if(b.disabled&&!Q.length)say('Go home first. Trackers are picked before you join.')};b.onchange=()=>{tr[i].come=b.checked;say(b.checked?n+' will come along.':n+' will stay on your own speed.')};$('trs').append(l)});
-toys.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.tab;b.onclick=()=>pick(i);$('tabs').append(b)});
+const hush=v=>{mute=v;$('mute').setAttribute('aria-pressed',v);$('mute').textContent=v?'Show words':'Hide words';$('msg').style.opacity=$('how').style.opacity=v?0:1};$('mute').onclick=()=>hush(!mute);
 $('reset').onclick=reset;$('show').onclick=()=>{if(!Q.length)toys[cur].show()};
-$('far').onclick=()=>{far=!far;$('far').setAttribute('aria-pressed',far);say(far?'Rex ran out of range. Try joining Sam, or going home.':'Rex is close again.')};
+$('far').onclick=()=>{far=!far;$('far').setAttribute('aria-pressed',far);if(!far&&tr[0].sp===you)tr[0].left=null;say(far?'Rex ran out of range. Try joining Sam, or going home.':'Rex is close again.')};
 $('scan').onclick=()=>{const e=EXTRA[passes.length-3];if(!e)return;passes.push({n:e[0],sp:e[1]});const t=toys[cur];if(t.seat!==undefined||t.open)t.s.f.t=passes.length-1+(t.seat===undefined?1:0);say('Scanned. '+e[0]+'\'s card is on the wheel, and nothing on your radio changed.');checks()};
 let W=1,H=1,sc=1,pid=null;
 const fit=()=>{const r=cv.getBoundingClientRect(),q=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*q;cv.height=H*q;sc=Math.min(W/VW,H/VH)};
@@ -196,6 +311,6 @@ cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId===pid){pid=null;toys[cur].u
 let last=0;
 function frame(now){const dt=Math.min(.033,(now-last)/1000||0);last=now;T+=dt;P=dark()?DARK:LIGHT;shake=Math.max(0,shake-dt*2);runQ(dt);toys[cur].step(dt/2);toys[cur].step(dt/2);
  const q=devicePixelRatio||1;g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,W,H);g.translate((W-VW*sc)/2,(H-VH*sc)/2);g.scale(sc,sc);g.save();g.beginPath();g.rect(-400,-400,1200,400+VH);g.clip();toys[cur].draw();g.restore();bubble(dt);requestAnimationFrame(frame)}
-fit();pick(1);requestAnimationFrame(frame);
+fit();pick(8);requestAnimationFrame(frame);
 }
 </script></body></html>

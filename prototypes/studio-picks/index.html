@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mesh Finder Studio Picks</title>
+<meta name="claude:search" content="Ten small playable design choices for an offline radio tracker app. Tap an option to see radios slide between lanes and lose or find each other, compare orange shades for light themes, and try three Bluetooth pairing screens. Choose one per card, then copy the answers.">
+<style>
+/* VOICE a museum workbench, same bench as the toy pages
+   IDEA lanes on a tuner: same lane, can hear
+   PICTURE the board in each card, pieces slide when you tap
+   COLOUR slate bench, orange you, teal friend, gold tracker; TYPE system sans
+   LAYOUT one card at a time, arrows in thumb reach */
+:root{color-scheme:light dark;--bg:light-dark(#dfe3e1,#15191a);--pan:light-dark(#fff,#20272a);--ink:light-dark(#17201f,#eef2f0);--dim:light-dark(#4d5856,#a9b5b2);--line:light-dark(#75817e,#667376);--soft:light-dark(#e8edeb,#2b3437)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;overflow-x:clip}
+main{max-width:600px;min-height:100%;margin:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+button{font:inherit;color:inherit;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--pan);cursor:pointer;padding:6px 12px;touch-action:manipulation}
+button:active:not(:disabled){transform:translateY(2px)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid #1c8a95;outline-offset:2px}
+h1{font-size:22px;line-height:1.15;margin:0;text-wrap:balance}p{margin:0}
+.dim{color:var(--dim);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+#dots{display:flex;gap:4px}#dots button{flex:1;min-height:44px;padding:0;font-size:14px;border-radius:8px}
+#dots .done{background:var(--soft);font-weight:700;border-bottom-width:5px}#dots [aria-current=true]{background:var(--ink);color:var(--bg)}
+</style>
+<nav id="dots" aria-label="Picks"></nav>
+<div><h1 id="q" tabindex="-1"></h1><p id="why" class="dim" style="margin-top:4px"></p></div>
+<style>
+#stage{position:sticky;top:0;z-index:2;height:176px;background:var(--pan);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;flex:none}
+.lane{position:absolute;left:0;right:0;height:33.34%;border-bottom:1.5px dashed var(--line);padding:5px 10px;font-size:13px;color:var(--dim)}
+.lane:nth-child(3){border:0}#stage.tall{height:262px}
+.pc{position:absolute;width:56px;height:40px;margin:-20px 0 0 -28px;border-radius:10px;border:2.5px solid #17201f;color:#10191a;font-weight:700;font-size:14px;display:grid;place-items:center;transition:left .7s cubic-bezier(.3,1.3,.5,1),top .7s cubic-bezier(.3,1.3,.5,1)}
+.pc.you{background:#e88744}.pc.pal{background:#43b3bd;border-radius:20px}.pc.tag{background:#e0b52f;border-radius:20px 20px 20px 4px}
+.pc.deaf{border-style:dashed;opacity:.8}
+.say{min-height:44px;font-weight:600;font-size:15px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{text-align:left;display:flex;gap:10px;align-items:center;padding:9px 12px;width:100%}
+.opt i{flex:none;width:22px;height:22px;border:2.5px solid var(--line);border-radius:50%}
+.opt[aria-checked=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}.opt[aria-checked=true] i{background:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 4px var(--pan)}
+.opt b{display:block}.opt small{display:block;font-size:14px;color:var(--dim)}
+.mine{font-size:13px;font-weight:600;border:1.5px solid var(--line);border-radius:6px;padding:0 6px;margin-left:6px;white-space:nowrap}
+.ph{position:absolute;inset:0;display:grid;place-items:center;padding:10px}.ph>div{width:min(100%,330px);background:var(--soft);border:2px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:8px}
+.ph .field{border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--pan)}
+.sw{display:grid;grid-template-columns:1fr 1fr;height:100%;color:#1d1d1b}.sw>div{padding:9px;font-size:14px;display:flex;flex-direction:column;gap:4px;align-items:start}
+.sw .pl{border:2px solid;border-radius:8px;padding:2px 9px;font-weight:600;background:#fff}.sw .fl{border-radius:8px;padding:2px 9px;color:#fff;font-weight:600}
+</style>
+<div id="stage"></div>
+<p id="say" class="say" aria-live="polite"></p>
+<div id="opts" class="opts" role="radiogroup" aria-labelledby="q"></div>
+<style>
+#foot{z-index:3;position:sticky;bottom:0;margin-top:auto;display:flex;gap:8px;background:var(--bg);padding:8px 0}#foot button{flex:1}
+#out{width:100%;min-height:260px;font:14px/1.45 ui-monospace,monospace;color:inherit;background:var(--pan);border:1.5px solid var(--line);border-radius:10px;padding:10px}
+</style>
+<div id="foot"><button id="prev">Back</button><button id="next">Next</button></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+// lanes: 0 top, 1 middle, 2 bottom. Pieces: [name, kind, start lane]. Options: {t,s,to:{name:lane},say}
+const SP=['Short Fast','Medium Fast','Long Fast'];
+const C=[
+{k:'Same speed, still deaf',q:'A friend is on your speed, but on another frequency. What then?',why:'New problem found in the code. A radio picks its frequency from its main channel\'s name, so matching speed is not always enough. Not yet tried on real radios.',
+ lanes:['Frequency 7','','Frequency 20'],p:[['Sam','pal',0],['You','you',2],['Rex','tag',2]],start:'You and Sam are both on Long Fast, but you can\'t hear each other.',
+ o:[{t:'Leave it',s:'Simplest, but the friend never shows up and nothing says why.',to:{},say:'Sam\'s channel is added. Still silent.'},
+ {t:'Make it a guest pass too',s:'One rule: if you can\'t hear them, it\'s a pass. Also fixes "I\'m the first" groups. More radio work to test.',mine:1,to:{You:0,Rex:0},say:'Sam becomes a card. Turn the key and Rex moves first, then you.'},
+ {t:'Just say so',s:'A plain line, no fix. Honest, but a dead end.',to:{},say:'"Sam is on another frequency. You won\'t hear each other."'}]},
+{k:'First in the group',q:'You\'re the first one in a new group. Do you pick a speed?',why:'First setup shows the speed slider here. Someone brand new can\'t judge it.',
+ lanes:SP,p:[['You','you',1]],start:'Setup is asking a new user to choose a lane.',
+ o:[{t:'Keep the slider',s:'Full control, at the moment you know least.',to:{You:0},say:'A new user slides to Short Fast because it sounds good, and loses range.'},
+ {t:'Remove it, use Long Fast',s:'One less place to go wrong. The slider stays in Advanced.',mine:1,to:{You:2},say:'Long Fast, what most radios use. Nothing to choose.'},
+ {t:'Ask "woods or town?"',s:'The odd one: a question people can answer. But friends in both places end up apart.',to:{You:1},say:'Town picks Medium Fast. Woods would pick Long Fast.'}]},
+{k:'Adopt a tag on another speed',q:'You adopt a tag that\'s on another speed. Who moves?',why:'Today Adopt stops and sends you to the Meshtastic app, which breaks the "never needs it" rule.',
+ lanes:SP,p:[['You','you',2],['Sam','pal',2],['Rex','tag',0]],start:'Rex\'s new tag is on Short Fast. You and Sam are on Long Fast.',
+ o:[{t:'Nobody (today)',s:'Safe, but a dead end.',to:{},say:'"Set the same speed in the Meshtastic app, then try again."'},
+ {t:'The tag moves to you',s:'You keep your friends. The tag is in your hand, so it\'s the safest one to move.',mine:1,to:{Rex:2},say:'Rex joins your lane. Nobody is lost.'},
+ {t:'You move to the tag',s:'The tag is untouched, but you lose your friends.',to:{You:0},say:'You can hear Rex, but not Sam.'}]},
+{k:'Tracker channel missing',q:'Check my radio finds Rex\'s channel gone. Then what?',why:'This happened on 7498. The key is saved on the phone, so it can be put back.',
+ lanes:['Has channel','','No channel'],p:[['You','you',2],['Rex','tag',0]],start:'Your radio lost Rex\'s private channel.',
+ o:[{t:'Only say so (today)',s:'Read-only stays pure, but you have no way to fix it.',to:{},say:'"Tracker channel: missing."'},
+ {t:'Say so, with a Put it back button',s:'The fix sits next to the problem. Check itself still changes nothing.',mine:1,to:{You:0},say:'One tap, and you can hear Rex exactly again.'},
+ {t:'Put it back by itself',s:'Nothing to do, but it changes your radio without asking.',to:{You:0},say:'Fixed, but you never knew.'}]},
+{k:'Replace all, with a tracker',q:'Replace all would move you off Rex\'s frequency. Allow it?',why:'Your main channel sets the frequency, and Rex\'s tag would stay behind.',
+ lanes:['Sam\'s','','Yours and Rex\'s'],p:[['Sam','pal',0],['You','you',2],['Rex','tag',2]],start:'You scanned Sam\'s code and chose Replace all.',
+ o:[{t:'Keep refusing, park the idea',s:'Never strands the dog. The guest pass may cover this anyway.',mine:1,to:{},say:'"Release the tracker first. Nothing changed."'},
+ {t:'Move the tag too',s:'Everyone arrives together, but it rewrites the tag\'s main channel from afar.',to:{You:0,Rex:0},say:'It works, if every step works. A slip leaves Rex silent.'}]},
+{k:'Channels with no name',q:'A code holds a channel with no name. Copy it?',why:'A blank name is the public default channel every new radio has.',
+ lanes:['Scan: Add','','Scan: Replace all'],p:[['blank','pal',1]],start:'Where should the blank channel go?',
+ o:[{t:'Add skips it, Replace all copies it',s:'Add avoids clutter. Replace all makes a true copy. (How it works today.)',mine:1,to:{blank:2},say:'Copied only when you asked for a full copy.'},
+ {t:'Always copy it',s:'One rule, but you\'d often get the public channel twice.',to:{blank:0},say:'Add fills one of your 8 slots with a copy.'}]},
+{k:'Who you\'d lose',q:'You change speed and Rex comes with you. Does the warning still name him?',why:'The bubble lists who won\'t hear you afterward.',
+ lanes:SP,p:[['You','you',2],['Rex','tag',2],['Sam','pal',2]],start:'"Sam and Rex won\'t hear you after this." Is that true?',
+ o:[{t:'Always name him',s:'Extra careful, but it\'s a false alarm.',to:{You:1,Rex:1},say:'It says you\'d lose Rex. He came along.'},
+ {t:'Only if he isn\'t coming',s:'The warning is always true, so you keep trusting it.',mine:1,to:{You:1,Rex:1},say:'"Sam won\'t hear you after this." Correct.'}]},
+{k:'Two trackers',q:'Rex can move, but Scout doesn\'t answer. Then what?',why:'Today Rex moves first, then Scout fails, and the app says "Nothing was changed". That isn\'t true.',
+ lanes:SP,p:[['You','you',2],['Rex','tag',2],['Scout','tag',2]],start:'All three on Long Fast. Scout\'s battery just died.',
+ o:[{t:'One at a time (today)',s:'Less waiting, but Rex ends up alone.',to:{Rex:1},say:'Rex moved. You didn\'t. You can\'t hear him.'},
+ {t:'Nobody moves until everyone\'s ready',s:'Like a trust fall: all hands up first. A little slower.',mine:1,to:{},say:'Scout never said ready, so nobody moved.'},
+ {t:'Leave Scout, take Rex',s:'Keeps going, but Scout is lost until you go back.',to:{You:1,Rex:1},say:'You hear Rex. Scout is left behind.'}]},
+{k:'Light-theme orange',q:'Which orange for light themes?',why:'Small orange text is too faint outdoors: about 3.2 to 3.6 to 1, and the goal is 4.5. Tap to compare on all four backgrounds.',orange:1,start:'Today\'s orange.',
+ o:[{t:'Keep today\'s',s:'Brightest, hardest to read.',c:['#d2691e','#d2691e'],say:'Text 3.2 to 3.6 to 1. Below the goal.'},
+ {t:'Darker words, same shapes',s:'Words and filled buttons get #a34d12. Rings, bars and the radar keep their orange.',mine:1,c:['#a34d12','#d2691e'],say:'Text 5.0 to 5.8 to 1. The instrument looks the same.'},
+ {t:'Darker everywhere',s:'One color, but it drifts toward the red that means north.',c:['#a34d12','#a34d12'],say:'Text 5.0 to 5.8 to 1. Shapes turn brown.'}]},
+{k:'Pairing PIN',q:'Pairing a new radio: who asks for the PIN?',why:'Android shows its own PIN box before setup can start, so a PIN page inside setup comes too late.',pin:1,start:'Tap each to see what a new user sees.',
+ o:[{t:'Our own PIN page',s:'Matches the old spec, but you\'d be asked twice.',v:0,say:'Android asks, then we ask again.'},
+ {t:'A hint first, then Android\'s box',s:'One line tells you the PIN before the box covers the screen.',mine:1,v:1,say:'You know the PIN before you\'re asked.'},
+ {t:'Only Android\'s box',s:'Nothing to build, but a radio with no screen leaves you guessing.',v:2,say:'"What PIN?"'}]}];
+const KEY='mf-studio-picks-1';let at=0,ans={};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');C.forEach((c,i)=>{if(c.o[s[i]])ans[i]=s[i]})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ans))}catch(e){}};
+const E=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
+function board(c){const st=$('stage');c.lanes.forEach((l,i)=>{const d=E('div','lane',l);d.style.top=i*33.34+'%';st.append(d)});
+ c.p.forEach(([n,k],i)=>{const d=E('div','pc '+k,n);d.dataset.n=n;d.style.left=(c.p.length===1?55:48+i*20)+'%';st.append(d)});place(c,{})}
+function place(c,to){const you=c.p.find(p=>p[0]==='You'),ly=you?(to.You??you[2]):null;
+ c.p.forEach(([n,k,l])=>{const d=$('stage').querySelector('[data-n="'+n+'"]'),q=to[n]??l;d.style.top=(q*33.34+16.7)+'%';d.classList.toggle('deaf',ly!=null&&q!==ly)})}
+function orange(c){const[t,s]=c,st=$('stage');st.textContent='';const g=E('div','sw');
+ for(const[n,b]of[['White','#ffffff'],['Earth','#f4f2ec'],['Stone','#f0f0f0'],['Slate','#ebf0f5']]){const d=E('div');d.style.background=b;
+  const w=E('b','',n+': Medium Fast');w.style.color=t;const p=E('span','pl','Add Hike crew');p.style.color=t;p.style.borderColor=s;const f=E('span','fl','Connect');f.style.background=t;
+  const r=E('span');r.style.cssText='width:70%;height:6px;border-radius:3px;background:'+s;d.append(w,p,f,r);g.append(d)}st.append(g)}
+function pin(v){const st=$('stage');st.textContent='';const o=E('div','ph'),d=E('div');o.append(d);
+ const T=[['Mesh Finder, step 1','Type the radio\'s PIN','......','Then Android\'s box asks for it again'],['Mesh Finder','Android will ask for a PIN next.','On the radio\'s screen, or 123456','Connect'],['Android','Pair with Meshtastic_7498?','PIN','']][v];
+ d.append(E('span','dim',T[0]),E('b','',T[1]),E('span','field',T[2]));if(T[3])d.append(E('span','dim',v===1?'[ '+T[3]+' ]':T[3]));st.append(o)}
+function show(c,o){if(c.orange)orange(o?o.c:C[8].o[0].c);else if(c.pin)pin(o?o.v:0);else place(c,o?o.to:{});$('say').textContent=o?o.say:c.start}
+function text(){return'Mesh Finder studio picks\n'+C.map((c,i)=>(i+1)+'. '+c.k+': '+(ans[i]==null?'(not picked)':c.o[ans[i]].t)).join('\n')}
+function dots(){$('dots').replaceChildren(...C.map((c,i)=>{const b=E('button',ans[i]!=null?'done':'',i+1);b.setAttribute('aria-label',(i+1)+': '+c.k+(ans[i]!=null?', picked':''));if(i===at)b.setAttribute('aria-current','true');b.onclick=()=>go(i,1);return b}))}
+function go(i,focus){at=Math.max(0,Math.min(C.length,i));dots();const st=$('stage'),O=$('opts');st.textContent='';st.classList.toggle('tall',!!C[at]?.orange);O.textContent='';$('prev').disabled=at===0;
+ if(at===C.length){const n=Object.keys(ans).length;$('q').textContent=n===C.length?'All ten picked':n+' of 10 picked';$('why').textContent='Copy this and paste it into the chat. Skipping some is fine.';st.hidden=true;$('say').textContent='';
+  O.removeAttribute('role');const t=E('textarea');t.id='out';t.readOnly=true;t.value=text();t.setAttribute('aria-label','Your picks');O.append(t);$('next').textContent='Copy';$('next').disabled=false}
+ else{const c=C[at];st.hidden=false;O.setAttribute('role','radiogroup');$('q').textContent=c.q;$('why').textContent=c.why;$('next').textContent=at===C.length-1?'Finish':'Next';
+  if(c.lanes)board(c);c.o.forEach((o,j)=>{const b=E('button','opt'),s=E('span'),h=E('b','',o.t);b.setAttribute('role','radio');b.setAttribute('aria-checked',ans[at]===j);if(o.mine)h.append(E('span','mine','Claude\'s pick'));s.append(h,E('small','',o.s));b.append(E('i'),s);
+   b.onclick=()=>{const off=ans[at]===j;if(off)delete ans[at];else ans[at]=j;save();dots();[...O.children].forEach((x,n)=>x.setAttribute('aria-checked',ans[at]===n));show(c,off?null:o)};O.append(b)});
+  show(c,null);if(ans[at]!=null){void st.offsetWidth;show(c,c.o[ans[at]])}}
+ scrollTo(0,0);if(focus)$('q').focus({preventScroll:true})}
+$('prev').onclick=()=>go(at-1,1);
+$('next').onclick=async()=>{if(at<C.length)return go(at+1,1);const o=$('out');o.focus();o.select();try{await navigator.clipboard.writeText(text());$('next').textContent='Copied'}catch(e){$('say').textContent='Couldn\'t copy by itself. The text is selected; copy it from there.'}};
+go(0);
+}
+</script></body></html>

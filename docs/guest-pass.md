@@ -1,0 +1,138 @@
+# Guest pass: visit a friend on another speed
+
+Written in the design studio, 2026-12-07, part of M6. **Draft: not ready to build** until the owner answers G1 to G3 below. Feel reference: `prototypes/rolodex-switch-toys/index.html`, tab **Quiet box** (D. Bubble shows the same switch without the cover).
+
+```
+   Rex o-----[ You ]-----o Scout        your radio, trackers on their leads
+               |___|                    the slot
+                 ^   push a card up: nothing changes yet
+            .---------.
+            |   Sam   |                 then turn the big key in the bubble
+        (=) '---------' (=)             side knobs flip the cards
+```
+
+## Goal
+
+Scan a friend on another speed, visit them for a while, and go home to exactly what you had, without losing a tracker.
+
+## Decided by the owner (2026-12-07)
+
+1. A friend's code becomes a pass **only on a different speed**. Same-speed friends stay in the channel list.
+2. Passes live on a **Rolodex**.
+3. Push the card in, then turn a **big key in a bubble**. Dragging is never confirmation.
+4. When joining, **check or uncheck which trackers come along**.
+5. A move that needs a tracker out of range is **refused**.
+6. Going home when a tracker can't answer: **lift a cover off the key** (Quiet box: one picture, a title, one line). Touching outside before the key turns hooks the tracker up again.
+7. **Home is the first friend's settings** for a new user. No movable house; Advanced covers it.
+8. In first setup, a different speed is matched and said in one line.
+9. A scanned code never changes region.
+
+## Needs the owner before building
+
+| # | Question | Studio's proposal |
+|---|---|---|
+| G1 | Two radios on the same speed can still be deaf to each other (next section). What counts as "different"? | A different speed **or frequency slot** makes a pass |
+| G2 | In first setup, whose main channel does a new radio use? | The friend's, as part of "home is your first friend's settings" |
+| G3 | With a pass on, may speed, region, Replace all, Back, Reset or Adopt be used? | No: "Go home first". Names and the channel list still work |
+
+## Found while writing this: same speed is not enough
+
+Radios hear each other only on the same speed **and** the same frequency slot. With the slot left at 0, the firmware picks it from the **primary channel's name**; a blank name uses the speed's name. Secondary channels don't count. ([Meshtastic channel docs](https://meshtastic.org/docs/configuration/radio/channels/), [finding your local mesh](https://meshtastic.org/blog/finding-your-local-mesh/))
+
+| In the app today (read from the v80.3 code, not yet tried on radios) | Likely result |
+|---|---|
+| Add a friend's channel: it goes in as a secondary (`qrAddChannels`) | Deaf if your primary names differ, with no message |
+| Match their speed: only speed is written (`applyLora`) | Same |
+| "I'm the first" renames the primary (`suApplyJoin`); the friend who scans it adds it as a secondary | **The group's two radios can't hear each other** |
+
+Blank primaries on both sides hide this, which may be why Match passed on 7498.
+
+**First bench job:** two radios on one speed, primaries named differently, one shared secondary. Confirm they are deaf, then set the same slot on both and confirm they hear. Everything marked [slot] waits for this.
+
+## What a pass holds
+
+| Field | Where it comes from |
+|---|---|
+| Name | The code's first named channel; "Friend" if none. Can repeat |
+| Speed | The code |
+| Slot [slot] | The code's slot (`lora.channel_num`, LoRaConfig field 11); if 0, worked out from the code's primary name |
+| Channels | The code's named channels |
+
+Never region, never a replacement for your primary channel. Passes and the home record are kept on the phone.
+
+- **[slot] The slot number is written, not the primary channel.** It moves only LoRa settings, which is what moving together already sends to a tag, so no tracker's channels are touched.
+- If the slot can't be worked out for this region (tested regions only; US first), no pass: "Mesh Finder can't match this radio yet. Nothing changed."
+- Custom (non-preset) speeds: no pass; today's plain line stays.
+- A code from another region: no pass; today's line pointing to Advanced.
+- Scanning the same friend again updates the card (same first channel name and key). If that pass is on: "Go home first".
+
+## Home
+
+Saved **when a pass goes on from home**: region, speed, slot (0 stays 0), the list of channels the pass added, and which trackers came. Going straight from one pass to another is not offered: the slot is full, so pull the card out first. Home is kept until every tracker that came is home or was deliberately left, so a crash or a flat phone can't lose it. At connect, a saved home with the radio already on it means finish cleaning up; on the pass, it shows as on; on anything else, keep the record and say "Your radio isn't on Sam's settings or home", with Go home.
+
+## The screen
+
+A tall sheet, **Friends' passes**, opened from a plate under Share in Your radio. The plate shows only when at least one pass exists and reads "With Sam" while one is on. A scan that makes a pass opens it with that card in front.
+
+- Outline shape as well as color means "same shape, can hear" (circle is home). Three shapes; past three, the card's speed name tells them apart.
+- Tracker check boxes: all start checked; locked once a pass is on. Hidden with no trackers.
+- Everything fits 360x640 without scrolling. Long names shrink, then end in an ellipsis.
+- Removing a pass: hold the card and pull, the channel lead snap with its 8 s Undo. Refused while it is on.
+
+## Joining
+
+1. Push the front card up past 56 of the toy's units: it seats. Nothing has changed.
+2. The bubble pops: title "Join Sam?", the who-you'd-lose line, the key. Touch outside: the card goes back.
+3. Key to 90 degrees (the M6 key, same numbers).
+4. Make room for the channels first: not enough free slots, refuse before anything moves.
+5. Checked trackers move, then your radio (moving together). Any refusal: the card springs back, plain line.
+6. Add Sam's channels as secondaries. If that fails after the move: "You're on Sam's speed, but the channel didn't go in." Try again, or go home.
+
+Unchecked trackers stay home; their row says "can't hear you until you go home".
+
+## Going home
+
+1. Pull the seated card down hard (60 units; it gives 0.3 as far before that). The bubble pops: "Go home?".
+2. The key turns back from 90 to 0.
+3. Trackers that came move first, then your radio, then Sam's channels come out (only those the pass added). The card returns to the wheel.
+
+**A tracker can't answer.** Known at once if not heard for 10 minutes (the app's "old"), otherwise when it fails to answer the first read. The key is blocked, the cover drops over it, and the line reads "Rex can't hear you." Walk closer and it lifts off by itself when Rex is heard. Or lift it (past 60%): "Rex stays with Sam." The key then goes home without him.
+
+**Rex left with Sam:** his row says so, and Sam's card can't be removed. Joining Sam again listens for Rex and picks him up; going home then brings him.
+
+## Safety
+
+- Locked while hunting, like every key ("Finish the search first"). "Look for Rex" still works.
+- No vibration. Reduce motion: everything instant, the cover simply on or off.
+- **Several trackers:** today `rsApply` finishes one tag before asking the next, so if the second refuses, the first has already moved while the app says "Nothing was changed". Passes must not ship on that. Proposed: hold and read back **every** tag, then commit them. If one fails after another has committed, your radio follows long enough to bring the moved one back, and the app says which tag is where.
+
+## First setup
+
+- **No tracker adopted:** the friend's code is copied: speed, slot [slot] and channels, main channel included (G2). One line: "Sam's radio is on Medium Fast, so yours is too." No pass, no key: there is nobody to lose.
+- **After a Reset with a tracker:** the tag's settings win, so setup starts on those and a friend elsewhere becomes a pass, left off.
+- **"I'm the first" [slot]:** keeps its private main channel, but pins the standard slot for its speed, so friends who add it can hear it.
+
+## Code notes
+
+- Reuse `rsTagHoldCommit`, `rsMoveRadio`, `rsListen` and the bubble and key. `applyLora` and `loraMatch` gain the slot; read-back must check it.
+- `qsc.match` (the Match plate) is replaced by making a pass. The pin slider in Advanced stays.
+- `rsSaveLastWorking` before each turn must not overwrite the home record: separate storage.
+- Port the toy's springs and thresholds; don't retune without asking.
+
+## Acceptance tests
+
+- [ ] Bench job above.
+- [ ] Same speed and slot: added to the channel list, no pass. Different: a pass, and nothing on the radio changes.
+- [ ] Join with no tracker, hear Sam, go home: region, speed, slot and channels read back exactly as before.
+- [ ] Join with Doggie checked: tag first, then radio, heard. Home the same way.
+- [ ] Doggie unchecked: stays home, says so, heard again after going home.
+- [ ] Doggie off before joining: refused, nothing changed.
+- [ ] Doggie off while visiting: cover drops; early let-go drops it back; lift, then touch outside re-hooks; lift and turn goes home; rejoin Sam finds him.
+- [ ] Two trackers, the second off: neither moves.
+- [ ] Radio off mid-join, app killed mid-join, channel add fails: home is still reachable.
+- [ ] Eight channels full; a code with 8; 0, 1 and 20 passes; names blank, 1 letter, 30 bytes, emoji; the same code twice; other region; custom speed.
+- [ ] Hunting lock; reduce motion; light and dark in every theme; 360x640, 390x844, 412x915.
+
+## Parked
+
+Key ring, rack and pinion, pull the pin, unhook, lean on the key, No words, One sign, a pass for every friend, the movable house: Design Brain's bible keeps why.

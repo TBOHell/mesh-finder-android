@@ -19,7 +19,7 @@ Change the few radio settings you need in the field without opening the Meshtast
 2026-12-02 (after prototypes v1 to v4):
 5. **Share comes first.** "Show my QR" and "Scan a friend's QR" are two big plates at the top of the sheet, and the last step of first setup shows your QR.
 6. **Main sheet: Share, Name, Channels, radio info.** Name stays on the main sheet: it doesn't affect channels, and changing it in groups is fun.
-7. **Advanced (folded): region, speed, check and reset.** Everything radio-wide lives here, each with a short plain explanation (owner: "exactly what I like to see"). A friend's QR normally sets region and speed; manual changes are the rare case.
+7. **Advanced (folded): region, speed, check and reset.** Everything radio-wide lives here, each with a short plain explanation (owner: "exactly what I like to see"). A friend's QR normally sets speed (never region: owner, 2026-12-05); manual changes are the rare case.
 8. **Speed control: the pin slider** (the dial is parked). The pin is sticky to pick up and drops with acceleration, then a hard stop (owner: "pushed it from good to great").
 9. **Change bubble.** Dropping the pin on a new speed (or picking a new region) opens a speech bubble under the control, pointing at the choice: "Change speed to Medium Fast, tap to change". Tapping it opens Now vs New, who you'd lose, and the key. Touching anything else snaps the control back to the current setting and closes the bubble. This replaces the staged tray. Speech bubbles are rare; see design rule 3.8.
 10. **Removing a channel uses the lead snap** (same language as stopping a follow). Fraying strands, slide-to-remove and two-tap arm were tried and parked.
@@ -38,7 +38,7 @@ Change the few radio settings you need in the field without opening the Meshtast
 | Speed preset | risky | Pin slider, bubble, key |
 | Region | risky | Picker, bubble, key |
 | Replace all (from a QR) | risky | Bubble, key |
-| Match a QR's different speed | risky | Bubble, key (the channel itself is added safely first) |
+| Match a QR's different speed | risky | Bubble, key (the channel itself is added safely first). To be replaced by the guest pass, `docs/guest-pass.md` (draft) |
 | Back to last working settings | risky | Bubble, key |
 | Reset radio to new | risky | Bubble, key, then first setup |
 
@@ -138,7 +138,7 @@ Starts when the app connects to a radio whose region is unset (a new radio won't
 2. **Check** (reads only): firmware and battery. Firmware older than 2.7.1: "This radio needs an update first" with the Meshtastic app pointer; Next becomes "Check again" and setup cannot continue. Battery under 50%: a note, setup continues.
 3. **Region**: "Your phone says United States" (from the phone's country, no network); Next reads "Use US"; "Choose another region" opens the list.
 4. **Name**: long and short with byte bars; blank or too long keeps Next disabled with the reason.
-5. **Join friends**: "Scan a friend's QR" (the usual way; their QR sets channels, speed and region in one go), "I'm the first" (group name plus the pin slider, default Long Fast; the app makes a private group channel), or "Skip for now".
+5. **Join friends**: "Scan a friend's QR" (the usual way; their QR sets channels and speed, never region (owner, 2026-12-05); a different speed is matched and said in one line (owner, 2026-12-07)), "I'm the first" (group name plus the pin slider, default Long Fast; the app makes a private group channel), or "Skip for now".
 6. **Done**: "Your radio is ready", a one-line summary, and your QR to show a friend. "Open Mesh Finder".
 
 ## Moving together (the safety net, unchanged)
@@ -181,7 +181,7 @@ The flow lives inside the bubble as a three-part strip (Trackers, Your radio, Li
 - [ ] Key: early release springs back; tap does nothing; no vibration; one-handed at all three widths.
 - [ ] Hunting: key greyed with the hint; recovery plate still works.
 - [ ] Remove a channel: hold, pull, let go early returns it; past 88% snaps it with Undo; primary and MF Trackers can't be removed and say why; a vertical scroll over the list never starts a hold.
-- [ ] QR: same-speed QR adds channels; different speed adds the channel and offers the speed bubble; Replace all needs the key. A Mesh Finder QR scans in the Meshtastic app.
+- [ ] QR: same-speed QR adds channels; different speed makes a guest pass and changes nothing yet (`docs/guest-pass.md`, draft; until it is built, the speed bubble); Replace all needs the key. A Mesh Finder QR scans in the Meshtastic app.
 - [ ] Check my radio changes nothing and flags a speed different from friends.
 - [ ] Back to last working settings restores the saved region, speed and channels.
 - [x] Reset radio to new: pairing kept, setup runs, tracker channel added back and Rex heard.

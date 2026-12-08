@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speed Match Toys</title>
+<style>
+/* VOICE a museum workbench: five toys, one at a time
+   IDEA a toy tray; two lamps tell the truth about every toy
+   PICTURE the toy itself, filling the screen
+   COLOUR slate bench, orange you, teal Sam, gold Rex
+   TYPE Archivo
+   LAYOUT lamps, toy, one line of result, buttons, tabs in thumb reach */
+:root{color-scheme:light dark;--bg:light-dark(#dfe3e1,#15191a);--pan:light-dark(#fff,#20272a);--ink:light-dark(#17201f,#eef2f0);--dim:light-dark(#4d5856,#a9b5b2);--line:light-dark(#8d9996,#4b5759);--you:light-dark(#a84b0c,#f08a45);--on:light-dark(#0b6b3a,#4fd58c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.35 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;min-height:min(100%,900px);height:100%;margin:auto;padding:10px 16px;display:flex;flex-direction:column;gap:8px}
+button{font:inherit;color:inherit;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--pan);cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid var(--you);outline-offset:2px}
+.row{display:flex;gap:8px;flex:none}.row>*{flex:1}
+.lamp{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.lamp i{width:16px;height:16px;flex:none;border:3px solid var(--dim);border-radius:50%}
+.lamp.on i{background:var(--on);border-color:var(--on)}
+h1{font-size:20px;margin:0;line-height:1.1}
+#how{margin:2px 0 0;font-size:14px;color:var(--dim)}
+#stage{flex:1 1 260px;min-height:230px;position:relative;background:var(--pan);border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#msg{flex:none;min-height:44px;margin:0;font-size:15px;font-weight:600}
+#tabs button{font-size:14px;padding:0 2px}
+#tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);transform:translateY(-3px)}
+#rex[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 3px 0 var(--ink)}
+@media(prefers-reduced-motion:reduce){button{transform:none!important}}
+</style></head><body><main>
+<div class="row"><div class="lamp" id="lsam"><i></i><span></span></div><div class="lamp" id="lrex"><i></i><span></span></div><button id="rex" aria-pressed="false">Add Rex</button></div>
+<div style="flex:none"><h1 id="name"></h1><p id="how"></p></div>
+<div id="stage"><canvas id="c" aria-label="Toy. Use the Show me button if you can't drag."></canvas></div>
+<p id="msg" aria-live="polite"></p>
+<div class="row"><button id="show">Show me</button><button id="reset">Start over</button></div>
+<div class="row" id="tabs"></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),TAU=Math.PI*2;
+const still=matchMedia('(prefers-reduced-motion:reduce)'),darkQ=matchMedia('(prefers-color-scheme:dark)');
+const LIGHT={ink:'#17201f',dim:'#4d5856',line:'#8d9996',pan:'#ffffff',soft:'#e6eae8',you:'#c65d14',sam:'#0f7c86',rex:'#a87b00',on:'#0b6b3a'};
+const DARK={ink:'#eef2f0',dim:'#a9b5b2',line:'#5d6a6c',pan:'#20272a',soft:'#313b3e',you:'#f08a45',sam:'#43bcc7',rex:'#e2b93b',on:'#4fd58c'};
+const pal=()=>{const t=document.documentElement.dataset.theme;return(t?t==='dark':darkQ.matches)?DARK:LIGHT};
+class S{constructor(v){this.x=this.t=v;this.v=0}set(v){this.x=this.t=v;this.v=0}
+ step(dt,k=150,c=17){if(still.matches){this.x=this.t;this.v=0;return}this.v+=((this.t-this.x)*k-this.v*c)*dt;this.x+=this.v*dt}}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(p,x,y)=>Math.hypot(p.x-x,p.y-y);
+let P=LIGHT,st={you:1,sam:3,rex:1},hasRex=false,cur=0,T=0;
+const say=m=>{if($('msg').textContent!==m)$('msg').textContent=m};
+function txt(s,x,y,size=14,col=P.ink,al='center'){g.font='600 '+size+'px Archivo,system-ui,sans-serif';g.textAlign=al;g.textBaseline='middle';g.fillStyle=col;g.fillText(s,x,y)}
+function circ(x,y,r,f,s,w=3){g.beginPath();g.arc(x,y,Math.max(0,r),0,TAU);if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=w;g.stroke()}}
+function box(x,y,w,h,r,f,s){g.beginPath();g.roundRect(x,y,w,h,r);if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=3;g.stroke()}}
+function line(a,b,c,d,s,w=3){g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.strokeStyle=s;g.lineWidth=w;g.lineCap='round';g.stroke()}
+function gear(x,y,R,n,ph,d,col){g.beginPath();for(let k=0;k<n;k++)for(const[f,o]of[[-.26,-1],[-.13,1],[.13,1],[.26,-1]]){const a=ph+(k+f)*TAU/n,r=R+o*6*d;g.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}g.closePath();g.fillStyle=col;g.fill();g.strokeStyle=P.ink;g.lineWidth=2;g.stroke();circ(x,y,R*.5,P.pan)}
+// phase that puts gear 2 (n2 teeth) in mesh with gear 1 along direction th
+const mesh=(p1,n1,th,n2)=>th+Math.PI-TAU*(.5-(th-p1)*n1/TAU)/n2;
+function samFace(x,y,quiet){circ(x,y,22,P.sam,P.ink,2);txt('Sam',x,y,13,P===DARK?'#10191a':'#fff');txt(quiet?'Quiet':'Talking',x,y+50,13,P.dim);if(!quiet)for(let i=0;i<2;i++){g.globalAlpha=still.matches?.6:1-((T*.7+i*.5)%1);circ(x,y,26+(still.matches?i*7:((T*.7+i*.5)%1)*16),null,P.sam,2);g.globalAlpha=1}}
+
+const gears={name:'Meshing gears',tab:'Gears',how:'Push your orange gear into Sam\'s.',
+ reset(){Object.assign(this,{x:new S(82),d:new S(1),dr:new S(1),n:10,nr:4,ph:0,w:0,mode:'apart',drag:null,shake:0})},
+ down(p){if(dist(p,this.x.x,165)<80){if(this.mode==='apart')this.drag=p.x-this.x.x;else if(this.mode==='mesh')this.spin=Math.atan2(p.y-165,p.x-this.x.x)}},
+ move(p){if(this.drag!=null)this.x.set(clamp(p.x-this.drag,74,114));if(this.spin!=null){const a=Math.atan2(p.y-165,p.x-this.x.x);let da=a-this.spin;da=Math.atan2(Math.sin(da),Math.cos(da));this.ph+=da;this.w=clamp(da*40,-6,6);this.spin=a}},
+ up(){this.drag=null;this.spin=null;if(this.mode==='apart')this.x.t=82},
+ show(){if(this.mode==='apart')this.x.t=116},
+ step(dt){this.x.step(dt,90,14);this.d.step(dt);this.dr.step(dt);this.shake=Math.max(0,this.shake-dt*2);
+  if(this.mode==='apart'&&this.x.x>=111){this.drag=null;this.x.t=111;this.shake=1;if(hasRex){this.mode='rexout';this.dr.t=0;say('The teeth clash. Rex changes first.')}else{this.mode='out';this.d.t=0;say('The teeth clash. Yours are changing.')}}
+  if(this.mode==='rexout'&&this.dr.x<.04){this.nr=6;st.rex=st.sam;this.dr.t=1;this.mode='rexin'}
+  if(this.mode==='rexin'&&this.dr.x>.96){this.mode='out';this.d.t=0}
+  if(this.mode==='out'&&this.d.x<.04){this.n=15;st.you=st.sam;this.d.t=1;this.x.t=120;this.mode='in'}
+  if(this.mode==='in'&&this.d.x>.96){this.mode='mesh';this.w=3;say(hasRex?'Joined Sam. Your radio and Rex now match Sam\'s.':'Joined Sam. Your radio now matches Sam\'s. Give it a spin.')}
+  if(this.mode==='mesh'&&this.spin==null){const idle=still.matches?0:.4;this.w+=(idle-this.w)*dt*1.2;this.ph+=this.w*dt}},
+ draw(){const y=165,sx=240,k=still.matches?0:Math.sin(T*70)*3*this.shake,x=this.x.x+k;line(40,245,300,245,P.line,4);
+  gear(sx,y,60,15,this.n===15?mesh(this.ph,15,0,15):Math.PI/15,1,P.sam);
+  if(hasRex){const rp=this.n===10&&this.nr===4||this.n===15?mesh(this.ph,this.n,-Math.PI/2,this.nr):0;gear(x,y-84,24,this.nr,rp,this.dr.x,P.rex);txt('Rex',x+36,y-92,14,P.ink,'left')}
+  gear(x,y,60,this.n,this.ph,this.d.x,P.you);txt('You',x,y);txt('Sam',sx,y)}};
+
+const clip={name:'Clip-on guest pass',tab:'Clip-on',how:'Drag Sam\'s clip onto your ring. Pull hard to unclip.',
+ reset(){Object.assign(this,{x:new S(240),y:new S(225),on:false,drag:null})},
+ attach(){this.on=true;this.drag=null;this.x.t=160;this.y.t=150;st.you=st.sam;say(hasRex?'You\'re with Sam, but Rex can\'t hear you until you unclip.':'You\'re with Sam. Unclip any time to get your own settings back.')},
+ free(){this.on=false;st.you=1;say('Unclipped. Your own settings are back.')},
+ down(p){if(Math.abs(p.x-this.x.x-32)<62&&Math.abs(p.y-this.y.x)<46)this.drag={x:p.x,y:p.y,ox:this.x.x,oy:this.y.x}},
+ move(p){const D=this.drag;if(!D)return;let dx=p.x-D.x,dy=p.y-D.y;if(this.on){if(Math.hypot(dx,dy)>75){this.free();D.ox=160;D.oy=150}else{dx*=.3;dy*=.3}}this.x.set(clamp(D.ox+dx,20,270));this.y.set(clamp(D.oy+dy,40,270))},
+ up(){if(!this.drag)return;this.drag=null;if(this.on){this.x.t=160;this.y.t=150}else if(Math.hypot(this.x.x-160,this.y.x-150)<42)this.attach();else{this.x.t=240;this.y.t=225}},
+ show(){if(this.on){this.free();this.x.t=240;this.y.t=225}else this.attach()},
+ step(dt){this.x.step(dt,220,15);this.y.step(dt,220,15)},
+ draw(){line(75,90,75,50,P.ink,7);box(40,90,90,130,12,P.you,P.ink);box(52,104,66,44,6,P.pan,P.ink);txt('You',85,126);circ(144,150,15,null,P.ink,6);
+  const x=this.x.x,y=this.y.x;g.save();g.translate(x,y);g.rotate(this.on?.06:0);box(-14,-22,28,44,14,null,P.sam);g.lineWidth=6;g.strokeStyle=P.sam;g.stroke();line(-13,-8,this.on||!this.drag?-13:-4,9,P.ink,4);box(18,-20,64,40,8,P.sam,P.ink);txt('Sam',50,0,15,P===DARK?'#10191a':'#fff');g.restore()}};
+
+const seek={name:'Seek button',tab:'Seek',how:'Press the big button. Tap Sam to make him quiet.',
+ reset(){Object.assign(this,{n:new S(1),run:-1,t:0,quiet:false,press:new S(0)})},
+ go(){if(this.run<0){this.run=0;this.t=0;this.press.x=1;this.press.t=0;say('Listening at each speed...')}},
+ down(p){if(dist(p,170,250)<46)this.go();else if(dist(p,170,52)<46){this.quiet=!this.quiet;say(this.quiet?'Sam is quiet now. Try Seek.':'Sam is talking.')}},
+ move(){},up(){},show(){this.go()},
+ step(dt){this.press.step(dt);if(this.run>=0){st.you=this.run;this.n.t=this.run;this.t+=dt;if(this.t>1.1){this.t=0;if(this.run===st.sam&&!this.quiet){this.run=-1;say(hasRex?'Found Sam. Rex is still on the old speed.':'Found Sam. You\'re joined.')}else if(++this.run>4){this.run=-1;st.you=1;this.n.t=1;say('Nobody heard. Went back to where you started.')}}}this.n.step(dt,90,15)},
+ draw(){samFace(170,36,this.quiet);box(30,110,280,76,12,P.soft,P.ink);for(let i=0;i<5;i++)line(60+i*55,128,60+i*55,156,P.dim,i===st.you?5:2);txt('slow',60,172,13,P.dim);txt('fast',280,172,13,P.dim);const x=60+this.n.x*55;line(x,116,x,164,P.you,6);
+  const o=this.press.x*5;circ(170,254,36,P.ink);circ(170,247+o,36,P.you,P.ink);txt('Seek',170,247+o,16,P===DARK?'#17201f':'#fff')}};
+
+const flip={name:'Flip it around',tab:'Flip',how:'Drag Sam\'s scanner over your code and hold it there.',
+ F:[[205,58],[255,42],[305,58]],
+ reset(){Object.assign(this,{x:new S(255),y:new S(170),drag:null,p:0,done:false,auto:false,fall:new S(0)})},
+ down(p){if(!this.done&&dist(p,this.x.x,this.y.x)<62)this.drag={x:p.x-this.x.x,y:p.y-this.y.x}},
+ move(p){if(this.drag){this.x.set(clamp(p.x-this.drag.x,40,300));this.y.set(clamp(p.y-this.drag.y,90,250))}},
+ up(){this.drag=null;if(!this.auto){this.x.t=255;this.y.t=170}},
+ show(){if(!this.done){this.auto=true;this.x.t=85;this.y.t=170}},
+ step(dt){this.x.step(dt);this.y.step(dt);this.fall.step(dt,40,9);if(this.done)return;if(Math.hypot(this.x.x-85,this.y.x-170)<26){this.p+=dt/.9;say('Scanning... keep holding.')}else this.p=Math.max(0,this.p-dt*2);
+  if(this.p>=1){this.done=true;this.auto=false;this.drag=null;st.sam=st.you;this.x.t=255;this.y.t=170;this.fall.t=1;say('You changed nothing, but Sam lost his three friends.')}},
+ draw(){for(const[fx,fy]of this.F){if(!this.done)line(255,130,fx,fy,P.sam,3);circ(fx,fy+this.fall.x*14,12,this.done?P.pan:P.sam,this.done?P.dim:P.ink)}txt(this.done?'Lost':'Sam\'s friends',255,14,13,P.dim);
+  box(43,128,84,84,8,P.pan,P.ink);let s=7;for(let i=0;i<49;i++){s=s*16807%2147483647;if(s%5<3)box(50+(i%7)*10,135+(i/7|0)*10,9,9,1,P.you)}txt('Your code',85,232);txt('Sam',255,232);
+  const x=this.x.x,y=this.y.x;for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){line(x+a*46,y+b*46,x+a*26,y+b*46,P.sam,6);line(x+a*46,y+b*46,x+a*46,y+b*26,P.sam,6)}if(this.p>0&&!this.done)box(x-40,y+52,80*clamp(this.p,0,1),7,3,P.on)}};
+
+const weld={name:'Weld the dial',tab:'Weld',how:'Turn the dial, then hold Weld. Tap Sam to change his speed.',
+ A:i=>(-210+i*60)*Math.PI/180,
+ reset(){Object.assign(this,{a:new S(this.A(1)),drag:false,hold:false,p:0,welded:false,shake:0,auto:false})},
+ down(p){if(dist(p,170,262)<44&&!this.welded)this.hold=true;else if(dist(p,300,48)<44){st.sam=st.sam===1?3:1;say(st.sam===1?'Sam is on the standard speed.':'Sam is on a faster speed.')}else if(dist(p,150,130)<92){if(this.welded){this.shake=1;say(st.sam===1?'It\'s welded, and Sam matches. Nothing to get wrong.':'It\'s welded. You can\'t ever reach Sam.')}else this.drag=true}},
+ move(p){if(!this.drag)return;const a=Math.atan2(p.y-130,p.x-150);let b=0,m=9;for(let i=0;i<5;i++){const q=Math.abs(Math.atan2(Math.sin(a-this.A(i)),Math.cos(a-this.A(i))));if(q<m){m=q;b=i}}this.a.t=this.A(b);st.you=b},
+ up(){this.drag=false;this.hold=false},show(){if(!this.welded)this.auto=true},
+ step(dt){this.a.step(dt,260,20);this.shake=Math.max(0,this.shake-dt*2.5);if(this.welded)return;if(this.hold||this.auto){this.p+=dt/1.4;this.a.t=this.A(1);st.you=1;say('Welding to the standard speed...')}else this.p=Math.max(0,this.p-dt*2);
+  if(this.p>=1){this.welded=true;this.hold=this.auto=false;say(st.sam===1?'Welded. Sam matches, so it just works.':'Welded. Sam is on another speed, so he\'s shut out. Try the dial.')}},
+ draw(){const k=still.matches?0:Math.sin(T*60)*4*this.shake,x=150+k,y=130;for(let i=0;i<5;i++){const a=this.A(i),c=Math.cos(a),s=Math.sin(a);line(150+c*76,y+s*76,150+c*88,y+s*88,i===st.sam?P.sam:P.dim,i===st.sam?8:4)}
+  circ(x,y+5,62,P.ink);circ(x,y,62,P.soft,P.ink);const a=this.a.x,c=Math.cos(a),s=Math.sin(a);line(x+c*14,y+s*14,x+c*54,y+s*54,P.you,10);
+  if(this.welded)for(let i=-3;i<4;i++){const b=a+i*.12;circ(150+Math.cos(b)*64,y+Math.sin(b)*64,7,P.dim,P.ink,2)}
+  if(this.p>0&&!this.welded&&!still.matches)for(let i=0;i<12;i++){const b=Math.random()*TAU,r=10+Math.random()*26,X=150+c*64,Y=y+s*64;line(X,Y,X+Math.cos(b)*r,Y+Math.sin(b)*r,P.you,2)}
+  samFace(300,48,false);box(110,240,120,44,10,P.soft,P.ink);if(this.p>0)box(113,243,114*clamp(this.p,0,1),38,8,P.you);txt(this.welded?'Welded':'Hold to weld',170,262)}};
+
+const toys=[gears,clip,seek,flip,weld];
+function lamps(){const a=st.you===st.sam,b=st.you===st.rex;$('lsam').className='lamp'+(a?' on':'');$('lsam').lastChild.textContent=a?'Hears Sam':'No Sam';$('lrex').style.visibility=hasRex?'':'hidden';$('lrex').className='lamp'+(b?' on':'');$('lrex').lastChild.textContent=b?'Hears Rex':'Rex lost'}
+function reset(){st={you:1,sam:3,rex:1};toys[cur].reset();say('Sam\'s radio is on a different speed from yours.')}
+function pick(i){cur=i;$('name').textContent=toys[i].name;$('how').textContent=toys[i].how;[...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));reset()}
+toys.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.tab;b.onclick=()=>pick(i);$('tabs').append(b)});
+$('rex').onclick=()=>{hasRex=!hasRex;$('rex').setAttribute('aria-pressed',hasRex);$('rex').textContent=hasRex?'Remove Rex':'Add Rex';reset()};
+$('reset').onclick=reset;$('show').onclick=()=>toys[cur].show();
+let W=1,H=1,sc=1,pid=null;
+const fit=()=>{const r=cv.getBoundingClientRect(),q=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*q;cv.height=H*q;sc=Math.min(W/340,H/300)};
+const ro=new ResizeObserver(fit);ro.observe(cv);
+const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left-(W-340*sc)/2)/sc,y:(e.clientY-r.top-(H-300*sc)/2)/sc}};
+cv.onpointerdown=e=>{if(pid!=null)return;pid=e.pointerId;try{cv.setPointerCapture(pid)}catch(_){}toys[cur].down(pt(e))};
+cv.onpointermove=e=>{if(e.pointerId===pid)toys[cur].move(pt(e))};
+cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId===pid){pid=null;toys[cur].up()}};
+let last=0;
+function frame(now){const dt=Math.min(.033,(now-last)/1000||0);last=now;T+=dt;P=pal();toys[cur].step(dt/2);toys[cur].step(dt/2);lamps();
+ const q=devicePixelRatio||1;g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,W,H);g.translate((W-340*sc)/2,(H-300*sc)/2);g.scale(sc,sc);toys[cur].draw();requestAnimationFrame(frame)}
+toys.forEach(t=>t.reset());pick(0);requestAnimationFrame(frame);
+}
+</script></body></html>

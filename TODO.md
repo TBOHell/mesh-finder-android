@@ -80,7 +80,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - [ ] Safeguard and hold, confirm, commit (owner, 2026-12-05): the tag's LoRa change is held, read back on the old settings, then committed; "may be on <new>" remembered until heard, Look plate in Advanced. v59, committed; the owner's key test worked, tag and radio both moved.
   - [ ] Channel removal with the lead snap (the follow slide's constants); primary and MF Trackers refuse with a reason; the slot stays empty while Undo shows, then the channels below move up (owner). v60, committed; owner to try: hold, pull, early let-go returns, snap with Undo, steel lead on primary, scrolling never starts a hold.
   - [ ] Moving together: trackers first (stop if no answer), one-restart batch, 2 min listen, automatic switch-back, "Look for Rex on new settings"; no-tracker "Go back" plate for 10 min; save last working settings (region and speed; channels come with Back) before every key turn. v59, committed; owner ran it 2026-12-05.
-  - [ ] QR: Show and Scan (camera plus paste); Add by default, a different speed or Replace all through the bubble. v71, v72 committed; v73 (Match, Replace all) committed; Match passed on 7498 with Doggie 2026-12-05. Not tried: the camera on a real code, Replace all's key. Owner to try.
+  - [ ] QR: Show and Scan (camera plus paste); Add by default, a different speed or Replace all through the bubble. v73; Match passed 2026-12-05. Not tried: the camera on a real code, Replace all's key.
   - [ ] Found 2026-12-05: 7498 lost "MF Trackers" (slot 3) with Doggie adopted; put back 17:09, exact Ping works. Likely cause (not proven): Adopt's failure cleanup on a re-adopt; v77 (`b7fec3f`) removes only a channel the attempt added; failure path not run (it would move the tag). Offering "Put the tracker channel back" is a studio call.
   - [ ] Found 2026-12-07: Adopt on a different speed sends you to the Meshtastic app (Never list). Studio: match like setup?
   - [x] Advanced: Check my radio (read only), Back to last working settings, Reset radio to new (config reset, then setup, tracker channel added back).
@@ -89,7 +89,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
     - v78 works on 7498 (2026-12-06); untried: Pair, a speed change.
     - Done so far: 1 item, in `docs/done-log.md`.
   - [ ] Guest pass. Spec: `docs/guest-pass.md` (settled; bench passed 2026-12-07). It also fixes two finds of 2026-12-07: same-speed friends deaf when primary names differ (the slot), and a second tracker's refusal after the first moved.
-    - v81 (`f683683`): slot written, read back, saved with last working settings; every tag holds before any commits, a late refusal fetches moved tags back. Passed on radios 2026-12-07: Long Fast to Medium Fast and back with Doggie, each heard on the new speed; both radios match the backups after. Earlier block: 7498 routed to Doggie through a stranger's relay (Mesh_PicoLy, -20 dB); a traceroute from Doggie fixed it.
+    - v81 (`f683683`): passed on radios 2026-12-07 (Long Fast to Medium Fast and back, Doggie heard each time). Details: `docs/done-log.md`.
     - [ ] Pass data model and home record; Friends' passes sheet (Rolodex, key, cover); acceptance tests.
   - [ ] Studio picks (owner, 2026-12-07): five small radio changes. Spec: `docs/small-specs.md` (Studio picks).
   - [ ] Run the M6 acceptance tests (in the spec).

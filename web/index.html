@@ -784,6 +784,13 @@ const MF = (() => {
     return { kind: 'pass', pass: { name: first ? first.name : 'Friend', preset: lo.preset, slot,
       key: first ? first.name + '|' + Array.from(first.psk || []).join(',') : '', channels: p.channels.filter(c => c.name).map(c => c.name) } };
   }
+  /* Guest pass: put a new pass on the wheel, or update the card of the same friend (same first channel name and key).
+     A pass with no named channel has no key and is always new. Returns { list, i, updated }; the list given is not changed. */
+  function passUpsert(list, pass) {
+    const out = (list || []).slice(), i = pass.key ? out.findIndex(q => q.key === pass.key) : -1;
+    if (i >= 0) { out[i] = { ...out[i], ...pass }; return { list: out, i, updated: true }; }
+    out.push(pass); return { list: out, i: out.length - 1, updated: false };
+  }
   function loraInfo(r) {
     const o = { raw: r, usePreset: !!uint(r, 1), preset: uint(r, 2) || 0, region: uint(r, 7) || 0, slot: uint(r, 11) || 0 };
     o.presetName = PRESETS[o.preset] || 'custom'; o.regionName = REGIONS[o.region] || 'unknown'; return o;
@@ -1042,7 +1049,7 @@ const MF = (() => {
     const a = Math.abs(lat).toFixed(5) + '° ' + hemi(lat, 'N', 'S'), b = Math.abs(lon).toFixed(5) + '° ' + hemi(lon, 'E', 'W');
     return { lines: [a + '  ' + b], copy: lat.toFixed(5) + ', ' + lon.toFixed(5) };
   }
-  return { trailStep, smoothTrail, speedOk, gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, adminFactoryResetConfig, REGIONS, applyLora, loraSlot, loraSlotOf, passFromCode, b64url, unb64, channelSet, channelUrl, parseChannelUrl, qrMatrix, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
+  return { trailStep, smoothTrail, speedOk, gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, adminFactoryResetConfig, REGIONS, applyLora, loraSlot, loraSlotOf, passFromCode, passUpsert, b64url, unb64, channelSet, channelUrl, parseChannelUrl, qrMatrix, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
     adminBeginEdit, adminCommitEdit, positionRequest, parseAdmin, applySpeed, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal, utm, mgrs, fmtCoord };
 })();
 if (typeof module !== 'undefined') module.exports = MF;
@@ -3669,10 +3676,11 @@ function qrScanResult(text, from) {
   else say('Adds ' + fresh.length + ' channel' + (fresh.length > 1 ? 's' : '') + ': ' + names(fresh) + '. Your channels are kept.', 'b');
   if (fresh.length > free) say('Only room for ' + free + ' more (a radio holds 8). Remove one first.', 'w');
   const lo = p.lora, myL = r && r.lora, rw = l => REGION_WORDS[l.regionName] || l.regionName;
+  const passed = !su.pendingScan && qrPassLine(p, text, say);   /* first setup copies a friend's settings instead (docs/guest-pass.md, First setup) */
   qsc.match = lo && myL && lo.usePreset && myL.usePreset && lo.preset !== myL.preset && SLIDER_PRESETS.includes(lo.presetName) ? lo : null;
   if (lo && myL) {
     if (!lo.usePreset) say('Their radio uses custom settings. Mesh Finder only matches the standard speeds, so yours stays ' + presetLabel(myL.presetName) + '.');
-    else if (lo.preset !== myL.preset) say('Their speed: ' + presetLabel(lo.presetName) + '. Yours: ' + presetLabel(myL.presetName) + '. Radios only hear each other on the same speed.');
+    else if (lo.preset !== myL.preset && !passed) say('Their speed: ' + presetLabel(lo.presetName) + '. Yours: ' + presetLabel(myL.presetName) + '. Radios only hear each other on the same speed.');
     /* region stays a deliberate choice (owner, 2026-12-05: a code matches speed only) */
     if (lo.region && lo.region !== myL.region) say('Their code is for ' + rw(lo) + '; yours stays ' + rw(myL) + '. Change region in Advanced if you are there.');
   }
@@ -3686,6 +3694,24 @@ function qrScanResult(text, from) {
   if (radioLive()) { const q = el('button', { class: 'rs-quiet', text: 'Replace all my channels instead' }), qh = el('div'); q.onclick = () => qrReplaceOffer(p, qh, q); res.append(q, qh); }
   if (from === 'camera') res.append(el('button', { class: 'rs-quiet', text: 'Scan another code', onclick: qrScanAgain }));
   sheetReveal(res);
+}
+/* Guest pass, step 1 (docs/guest-pass.md): a friend you couldn't hear becomes a pass, kept on the phone. Nothing on the radio changes.
+   Joining (the Rolodex, the key) is not built yet, so Add, Match and Replace all stay below for now. */
+const PASS_KEY = 'meshfinder.passes.v1';
+function passesLoad() { try { const d = JSON.parse(localStorage.getItem(PASS_KEY) || 'null'); return Array.isArray(d) ? d : []; } catch (e) { return []; } }
+function passesSave(list) { try { localStorage.setItem(PASS_KEY, JSON.stringify(list)); return true; } catch (e) { return false; } }
+function qrPassLine(p, url, say) {   /* true when it made a pass: its line says the speed, so the older speed line is skipped */
+  const r = state.radio, myL = r && r.lora; if (!myL) return false;
+  const prim = r.channels[0] ? r.channels[0].name || '' : '', res = MF.passFromCode(p, myL, prim);
+  if (res.kind === 'no' && res.why === 'slot') { say('Mesh Finder can’t match this radio yet. Nothing changed.', 'w'); return false; }
+  if (res.kind !== 'pass') return false;
+  const ps = res.pass, up = MF.passUpsert(passesLoad(), { ...ps, url, at: Date.now() });
+  const where = ps.preset !== myL.preset ? 'on ' + presetLabel(MF.PRESETS[ps.preset]) : 'on your speed but another frequency slot';
+  say('You can’t hear ' + ps.name + ' from here: their radio is ' + where + '.', 'b');
+  const saved = passesSave(up.list);
+  say(saved ? (up.updated ? 'Updated ' + ps.name + '’s pass. ' : 'Saved as a pass. ') + 'Nothing on your radio changed.' : 'The pass couldn’t be saved on this phone. Nothing changed.', saved ? '' : 'w');
+  if (saved) log('Guest pass ' + (up.updated ? 'updated' : 'saved') + ': ' + ps.name + ' (' + MF.PRESETS[ps.preset] + ', slot ' + ps.slot + ')');
+  return true;
 }
 async function qrAddChannels(list) {
   const r = state.radio, num = state.myNum, box = $('qsRes'), added = [];

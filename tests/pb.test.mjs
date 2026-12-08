@@ -193,6 +193,12 @@ eq('pass: code without LoRa is the channel list', kind(MF.parseChannelUrl('https
 const sam = MF.passFromCode(code(['', 'Sam', 'Hike'], { region: 1, preset: 4 }), usLF, '').pass;
 eq('pass: name is the first named channel, slot hashed from the blank main', [sam.name, sam.preset, sam.slot, sam.channels.join(',')], ['Sam', 4, MF.loraSlot(1, 4, ''), 'Sam,Hike']);
 eq('pass: no named channel is "Friend"', MF.passFromCode(code([''], { region: 1, preset: 4 }), usLF, '').pass.name, 'Friend');
+const up1 = MF.passUpsert([], { ...sam, at: 1 }), up2 = MF.passUpsert(up1.list, { ...sam, slot: 7, at: 2 });
+eq('pass: a new friend goes on the wheel', [up1.list.length, up1.i, up1.updated], [1, 0, false]);
+eq('pass: the same friend again updates the card', [up2.list.length, up2.updated, up2.list[0].slot, up1.list[0].slot], [1, true, 7, sam.slot]);
+const anon = MF.passFromCode(code([''], { region: 1, preset: 4 }), usLF, '').pass, up3 = MF.passUpsert(MF.passUpsert([], anon).list, anon);
+eq('pass: a code with no named channel is always a new card', [anon.key, up3.list.length], ['', 2]);
+eq('pass: another friend is a second card', MF.passUpsert(up2.list, MF.passFromCode(code(['', 'Ann'], { region: 1, preset: 4 }), usLF, '').pass).list.length, 2);
 
 console.log(`\n${n - fails}/${n} passed`);
 process.exit(fails ? 1 : 0);

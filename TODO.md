@@ -90,7 +90,8 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
     - Done so far: 1 item, in `docs/done-log.md`.
   - [ ] Guest pass. Spec: `docs/guest-pass.md` (settled; bench passed 2026-12-07). It also fixes two finds of 2026-12-07: same-speed friends deaf when primary names differ (the slot), and a second tracker's refusal after the first moved.
     - v81 (`f683683`): passed on radios 2026-12-07 (Long Fast to Medium Fast and back, Doggie heard each time). Details: `docs/done-log.md`.
-    - [ ] Pass data model and home record; Friends' passes sheet (Rolodex, key, cover); acceptance tests.
+    - Scan makes passes (v82, 2026-12-07, on the phone, nothing written to the radio): `passFromCode` and `passUpsert` in the scan result, kept in `meshfinder.passes.v1`; rescanning updates the card. Add, Match and Replace all stay until joining is built.
+    - [ ] Home record (own storage); Friends' passes plate and sheet (Rolodex, key, cover); acceptance tests.
   - [ ] Studio picks (owner, 2026-12-07): five small radio changes. Spec: `docs/small-specs.md` (Studio picks).
   - [ ] Run the M6 acceptance tests (in the spec).
 

@@ -167,5 +167,14 @@ eq('QR default link: modules match the reference', createHash('sha1').update(qr.
 eq('QR one letter: version 1', MF.qrMatrix('A').length, 21);
 eq('QR too long for any version', MF.qrMatrix('x'.repeat(2400)), null);
 
+// Guest pass [slot]: frequency slot as the firmware hashes it (bench, 2026-12-07: 7498 blank = 20 at 906.875 MHz, "Bench" = 62 at 917.375 MHz)
+eq('slot: US Long Fast, blank main', MF.loraSlot(1, 0, ''), 20);
+eq('slot: US Long Fast, "Bench"', MF.loraSlot(1, 0, 'Bench'), 62);
+eq('slot: untested region gives null', MF.loraSlot(3, 0, ''), null);
+eq('slot: custom speed gives null', MF.loraSlotOf({ usePreset: false, region: 1, preset: 0, slot: 0 }, ''), null);
+eq('slot: a set channel_num wins over the hash', MF.loraSlotOf({ usePreset: true, region: 1, preset: 0, slot: 20 }, 'Bench'), 20);
+eq('applyLora writes channel_num (field 11)', hex(MF.pbEncode(MF.applyLora({}, { region: 1, preset: 0, slot: 20 }))), '08 01 38 01 58 14');
+eq('applyLora slot 0 leaves field 11 off', hex(MF.pbEncode(MF.applyLora(MF.applyLora({}, { slot: 20 }), { slot: 0 }))), '08 01');
+
 console.log(`\n${n - fails}/${n} passed`);
 process.exit(fails ? 1 : 0);

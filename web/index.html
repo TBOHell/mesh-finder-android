@@ -743,14 +743,31 @@ const MF = (() => {
      Zero (LongFast, region unset) is left off the wire, as protobuf does. */
   const REGIONS = ['UNSET', 'US', 'EU_433', 'EU_868', 'CN', 'JP', 'ANZ', 'KR', 'TW', 'RU', 'IN', 'NZ_865', 'TH', 'LORA_24', 'UA_433', 'UA_868',
     'MY_433', 'MY_919', 'SG_923', 'PH_433', 'PH_868', 'PH_915', 'ANZ_433', 'KZ_433', 'KZ_863', 'NP_865', 'BR_902'];   /* config.proto RegionCode */
-  function applyLora(raw, { region, preset }) {
+  /* slot: LoRaConfig channel_num (field 11), the frequency slot; 0 lets the firmware hash it from the primary channel's name */
+  function applyLora(raw, { region, preset, slot }) {
     const ch = { 1: W.bool(true) };
     if (preset != null) ch[2] = preset ? W.varint(preset) : null;
     if (region != null) ch[7] = region ? W.varint(region) : null;
+    if (slot != null) ch[11] = slot ? W.varint(slot) : null;
     return withFields(raw || {}, ch);
   }
+  /* Guest pass [slot]: the slot (1-based) a radio uses when channel_num is 0, as the firmware works it out:
+     djb2(primary name, or the preset's name when blank) mod the region's slot count, plus 1.
+     Bench-tested on US Long Fast (2026-12-07: blank 20, "Bench" 62). Regions outside SLOT_BANDS, or a custom speed: null. */
+  const SLOT_BANDS = { 1: [902, 928, 0] };   /* region code: [start MHz, end MHz, spacing MHz]; US only until another is tested */
+  const PRESET_SLOT = { 0: ['LongFast', 0.25], 1: ['LongSlow', 0.125], 2: ['VLongSlow', 0.125], 3: ['MediumSlow', 0.25], 4: ['MediumFast', 0.25],
+    5: ['ShortSlow', 0.25], 6: ['ShortFast', 0.25], 7: ['LongMod', 0.25], 8: ['ShortTurbo', 0.5], 9: ['LongTurbo', 0.5] };   /* firmware display name, bandwidth MHz */
+  function djb2(text) { let h = 5381; for (const b of te.encode(text)) h = ((h << 5) + h + b) >>> 0; return h; }
+  function loraSlot(region, preset, primaryName) {
+    const band = SLOT_BANDS[region], p = PRESET_SLOT[preset];
+    if (!band || !p) return null;
+    const n = Math.floor((band[1] - band[0] + band[2]) / (band[2] + p[1]));
+    return djb2(primaryName || p[0]) % n + 1;
+  }
+  /* the slot a radio is really on: its own channel_num, or the hashed one; null when it can't be worked out */
+  const loraSlotOf = (l, primaryName) => l && (l.slot || (l.usePreset ? loraSlot(l.region, l.preset, primaryName) : null));
   function loraInfo(r) {
-    const o = { raw: r, usePreset: !!uint(r, 1), preset: uint(r, 2) || 0, region: uint(r, 7) || 0 };
+    const o = { raw: r, usePreset: !!uint(r, 1), preset: uint(r, 2) || 0, region: uint(r, 7) || 0, slot: uint(r, 11) || 0 };
     o.presetName = PRESETS[o.preset] || 'custom'; o.regionName = REGIONS[o.region] || 'unknown'; return o;
   }
   /* M6 QR link: https://meshtastic.org/e/#<ChannelSet>, base64url, padded or not. ChannelSet { repeated ChannelSettings 1, LoRaConfig 2 }
@@ -1007,7 +1024,7 @@ const MF = (() => {
     const a = Math.abs(lat).toFixed(5) + '° ' + hemi(lat, 'N', 'S'), b = Math.abs(lon).toFixed(5) + '° ' + hemi(lon, 'E', 'W');
     return { lines: [a + '  ' + b], copy: lat.toFixed(5) + ', ' + lon.toFixed(5) };
   }
-  return { trailStep, smoothTrail, speedOk, gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, adminFactoryResetConfig, REGIONS, applyLora, b64url, unb64, channelSet, channelUrl, parseChannelUrl, qrMatrix, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
+  return { trailStep, smoothTrail, speedOk, gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, adminFactoryResetConfig, REGIONS, applyLora, loraSlot, loraSlotOf, b64url, unb64, channelSet, channelUrl, parseChannelUrl, qrMatrix, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
     adminBeginEdit, adminCommitEdit, positionRequest, parseAdmin, applySpeed, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal, utm, mgrs, fmtCoord };
 })();
 if (typeof module !== 'undefined') module.exports = MF;
@@ -4706,6 +4723,7 @@ function rsBackPlate(box) {
   const lora = r.lora, change = {};
   if (lw.region !== lora.region) change.region = lw.region;
   if (lw.preset !== lora.preset || !lora.usePreset) change.preset = lw.preset;
+  if (lw.slot != null && lw.slot !== (lora.slot || 0)) change.slot = lw.slot;   /* saved before v81 have no slot: left as it is */
   const mine = r.channels.filter(c => c && c.role !== MF.CH_ROLE.DISABLED), saved = (lw.chs || []).map(c => ({ name: c.name, psk: unb64(c.psk), raw: { settings: b64ToMap(c.settings) } }));
   const chDiff = saved.length && (saved.length !== mine.length || saved.some((c, i) => !mine[i] || chKey(c) !== chKey(mine[i])));
   if (!Object.keys(change).length && !chDiff) { pl.disabled = true; pl.append(el('small', { text: 'You’re on them now (saved at ' + t + ')' })); return; }
@@ -4713,10 +4731,11 @@ function rsBackPlate(box) {
   pl.onclick = () => {
     if (rsMoving) return;
     host.textContent = '';
-    const rows = [], cur = { region: lora.region, preset: lora.preset }, to = Object.assign({}, cur, change);
+    const rows = [], cur = { region: lora.region, preset: lora.preset, slot: lora.slot || 0 }, to = Object.assign({}, cur, change);
     if (change.region != null) rows.push(['Region', MF.REGIONS[lora.region] || '?', MF.REGIONS[lw.region] || '?']);
     if (change.preset != null) rows.push(['Speed', presetLabel(lora.presetName), presetLabel(MF.PRESETS[lw.preset] || 'LongFast')]);
-    const warn = change.region != null || change.preset != null ? rsLoseLine(loraWords(cur)) : '';
+    if (change.slot != null) rows.push(['Slot', slotWords(lora.slot), slotWords(lw.slot)]);
+    const warn = change.region != null || change.preset != null || change.slot != null ? rsLoseLine(loraWords(cur)) : '';
     if (!chDiff) { rsOpenBubble(host, { pill: ['Back to ', loraWords(to)], rows, px: 50, change, warn }); return; }
     const plan = qrReplacePlan({ channels: saved });
     if (plan.no) { host.append(el('div', { class: 'rs-note w', text: plan.no.replace('Release the tracker first.', 'Release the tracker first, or change it back by hand.') })); return; }
@@ -4980,12 +4999,14 @@ function rsKey(cfg) {
    "Look for <tag> on new settings". No trackers: a Go back plate for 10 min or until a known node is heard. No vibration. ---- */
 const LASTWORK_KEY = 'meshfinder.lastworking.v1';
 const LISTEN_MS = 120000, RADIO_SLOW_MS = 60000, RADIO_GIVEUP_MS = 300000, GOBACK_MS = 600000, UNDO_MS = 8000;
-const loraWords = l => presetLabel(MF.PRESETS[l.preset] || 'LongFast') + ', ' + (MF.REGIONS[l.region] || '?');
+const loraWords = l => presetLabel(MF.PRESETS[l.preset] || 'LongFast') + ', ' + (MF.REGIONS[l.region] || '?') + (l.slot ? ', slot ' + l.slot : '');
+const slotWords = n => n ? 'slot ' + n : 'from the main channel’s name';
 function rsSaveLastWorking(lora) {   /* region, speed and channels before every key turn, for "Back to last working settings" */
   const r = state.radio, chs = r ? r.channels.filter(c => c && c.role !== MF.CH_ROLE.DISABLED).map(c => ({ index: c.index, role: c.role, name: c.name, psk: b64(c.psk || new Uint8Array(0)), settings: mapToB64(c.raw.settings) })) : [];
-  try { localStorage.setItem(LASTWORK_KEY, JSON.stringify({ region: lora.region, preset: lora.preset, chs, at: Date.now() })); } catch (e) {}
+  try { localStorage.setItem(LASTWORK_KEY, JSON.stringify({ region: lora.region, preset: lora.preset, slot: lora.slot || 0, chs, at: Date.now() })); } catch (e) {}
 }
-const loraMatch = (l, want) => l && l.usePreset && (want.preset == null || l.preset === want.preset) && (want.region == null || l.region === want.region);
+const loraMatch = (l, want) => l && l.usePreset && (want.preset == null || l.preset === want.preset) && (want.region == null || l.region === want.region)
+  && (want.slot == null || (l.slot || 0) === want.slot);   /* [slot] read-back checks the frequency slot too */
 /* your radio, one batch: begin edit, LoRa, commit; it restarts, the app reconnects and reads the settings back */
 async function rsMoveRadio(want, ui) {
   const r0 = state.radio, me = state.myNum, t0 = Date.now();
@@ -5024,13 +5045,21 @@ async function rsListen(tags, since, ui) {
   heardNow();
   return [...left];
 }
-/* one tag: 'moved' (held change confirmed by read-back, committed, then silent on the old settings),
-   'unread' (never answered: nothing sent), or 'refused' (didn't confirm or apply: any held change is put back). */
+/* one tag, in two halves so several tags can all hold before any commits (owner, 2026-12-07: nobody moves until every tracker is ready).
+   Hold: { r: 'held', old } (change confirmed by read-back, not applied yet), 'unread' (never answered: nothing sent),
+   or 'refused' (didn't confirm: any held change is put back). Commit: 'moved' (silent on the old settings) or 'refused' (put back). */
 async function rsTagHoldCommit(t, to, ui, nm, fromWords) {
-  const n = t.num, getL = () => adminGet(n, k => MF.adminGetConfig(MF.CFG.LORA, k), true).then(a => a.lora);
+  const h = await rsTagHold(t, to, nm, fromWords);
+  if (h.r !== 'held') return h.r;
+  ui.msg.textContent = nm + '’s tag has the new settings. Telling it to switch.';
+  return rsTagCommit(t, h.old, nm, fromWords);
+}
+const rsGetLora = n => adminGet(n, k => MF.adminGetConfig(MF.CFG.LORA, k), true).then(a => a.lora);
+async function rsTagHold(t, to, nm, fromWords) {
+  const n = t.num, getL = () => rsGetLora(n);
   let old = null;
-  try { old = await retry(getL, 3, 2000); } catch (e) { log(nm + '’s tag didn’t answer the read (' + e.message + ')'); return 'unread'; }
-  const want = { region: to.region, preset: to.preset };
+  try { old = await retry(getL, 3, 2000); } catch (e) { log(nm + '’s tag didn’t answer the read (' + e.message + ')'); return { r: 'unread' }; }
+  const want = { region: to.region, preset: to.preset, slot: to.slot };
   let held = false;
   try {
     for (let i = 0; i < 3 && !held; i++) {
@@ -5040,12 +5069,16 @@ async function rsTagHoldCommit(t, to, ui, nm, fromWords) {
       try { held = loraMatch(await getL(), want); } catch (e) {}
     }
   } catch (e) {}
-  if (!held) { log(nm + ' didn’t confirm the held change'); await rsTagPutBack(n, old, nm); return 'refused'; }
-  log(nm + ' holds ' + loraWords(want) + ' (read back on ' + fromWords + '); committing');
-  ui.msg.textContent = nm + '’s tag has the new settings. Telling it to switch.';
+  if (!held) { log(nm + ' didn’t confirm the held change'); await rsTagPutBack(n, old, nm); return { r: 'refused' }; }
+  log(nm + ' holds ' + loraWords(want) + ' (read back on ' + fromWords + ')');
+  return { r: 'held', old };
+}
+async function rsTagCommit(t, old, nm, fromWords) {
+  const n = t.num;
+  log(nm + ': committing');
   for (let i = 0; i < 3; i++) {
     const at = Date.now();
-    await adminSet(n, k => MF.adminCommitEdit(k), true);
+    try { await adminSet(n, k => MF.adminCommitEdit(k), true); } catch (e) { log(nm + ': commit send failed (' + e.message + ')'); }
     await sleep(15000);
     /* still answering on the old settings? then the commit didn't arrive: send it again */
     let answers = false;
@@ -5078,9 +5111,43 @@ function rsPlate(ui, text, ms, onTap) {
   p.onclick = () => { clearTimeout(p._t); clearInterval(p._w); ui.plates.textContent = ''; onTap(); };
   ui.plates.append(p); return p;
 }
+/* one tag refused its commit after others had moved: your radio follows them long enough to bring them back, then returns,
+   and the line says which tag is where (owner, 2026-12-07) */
+async function rsFetchBack(moved, refused, from, to, ui) {
+  const name = t => nodeName(getNode(t.num)), fromWords = loraWords(from), toWords = loraWords(to);
+  log(name(refused) + ' refused after ' + moved.map(name).join(' and ') + ' moved; fetching them back');
+  rsBar(ui, 0, 'bad');
+  ui.msg.textContent = name(refused) + '’s tag didn’t take the change. Your radio is going to fetch ' + listNames(moved.map(name)) + ' back.';
+  const stay = [];
+  try {
+    rsBar(ui, 1, 'run', 25000);
+    const back = await rsMoveRadio(to, ui); rsBar(ui, 1, 'ok');
+    rsBar(ui, 2, 'run', LISTEN_MS);
+    const missed = await rsListen(moved, back, ui);
+    for (const t of moved) {
+      if (missed.includes(t.num)) { stay.push(t); continue; }
+      ui.msg.textContent = 'Bringing ' + name(t) + ' back to ' + fromWords + '.';
+      const r = await rsTagHoldCommit(t, from, ui, name(t), toWords);
+      if (r === 'moved') { t.loraMaybe = { to: from, from: to, at: Date.now() }; } else stay.push(t);
+    }
+    saveTrackers(); changed('nodes');
+    rsBar(ui, 1, 'run', 25000);
+    await rsMoveRadio(from, ui); rsBar(ui, 1, 'ok');
+  } catch (e) {
+    log('Fetch back: ' + e.message);
+    ui.msg.textContent = e.message + ' ' + listNames(moved.map(name)) + (moved.length > 1 ? ' are' : ' is') + ' on ' + toWords + '; ' + name(refused) + ' is on ' + fromWords + '.';
+    return;
+  }
+  rsBar(ui, 2, stay.length ? 'bad' : 'ok');
+  ui.msg.textContent = stay.length
+    ? listNames(stay.map(name)) + (stay.length > 1 ? ' are' : ' is') + ' still on ' + toWords + '. Everyone else, and your radio, is on ' + fromWords + '.'
+    : name(refused) + '’s tag didn’t take the change. Everyone is back on ' + fromWords + '.';
+  ui.hint.textContent = 'Back on ' + fromWords;
+  if (stay.length) rsPlate(ui, 'Look for ' + listNames(stay.map(name)) + ' on ' + toWords, 0, () => rsApply({ change: to }, ui, { radioOnly: true, look: stay }));
+}
 async function rsApply(cfg, ui, opts = {}) {
   const r = state.radio; if (!r || !r.lora || !radioLive()) { ui.msg.textContent = 'Your radio isn’t connected. Nothing was changed.'; ui.unturn && ui.unturn('Still on the old settings'); return; }
-  const from = { region: r.lora.region, preset: r.lora.preset }, to = Object.assign({}, from, cfg.change);
+  const from = { region: r.lora.region, preset: r.lora.preset, slot: r.lora.slot || 0 }, to = Object.assign({}, from, cfg.change);
   const toWords = loraWords(to), fromWords = loraWords(from);
   const tags = opts.radioOnly ? [] : [...state.trackers.values()].filter(t => !t.demo && !t.broken);
   const watching = opts.look ? opts.look : tags;
@@ -5094,21 +5161,38 @@ async function rsApply(cfg, ui, opts = {}) {
     while (speedSync.busy) await sleep(500);
     /* 1 trackers first, over the old settings */
     if (tags.length) {
+      /* hold, confirm, commit (owner, 2026-12-05): a tag applies new LoRa settings at once and its acknowledgement then goes
+         out on the new settings, where your radio can't hear it. So the change is held in an edit, read back on the old
+         settings, and only then committed. Silence after the commit is the expected sign that it moved.
+         Several tags (owner, 2026-12-07): every tag holds and reads back before any commits; one refusal puts them all back. */
+      const held = [], fail = (t, r) => {
+        rsBar(ui, 0, 'bad');
+        const ago = (Date.now() - (getNode(t.num).heard || 0)) / 60000;
+        ui.msg.textContent = (r === 'unread' ? name(t) + '’s tag didn’t answer.' : name(t) + '’s tag didn’t take the change.') + ' Nothing was changed.'
+          + (r === 'unread' && ago >= 5 && ago < 600 ? ' It was last heard ' + Math.round(ago) + ' min ago: is it on and close by?' : '');
+        ui.unturn ? ui.unturn('Still on ' + fromWords + '. Turn again to retry.') : (ui.hint.textContent = 'Still on ' + fromWords);
+        if (b) b.applied = false;   /* nothing moved: touching elsewhere snaps the control back as before */
+      };
       for (const t of tags) {
         ui.msg.textContent = 'Telling ' + name(t) + '’s tag first, on the old settings.'; rsBar(ui, 0, 'run', 60000);
-        /* hold, confirm, commit (owner, 2026-12-05): a tag applies new LoRa settings at once and its acknowledgement then goes
-           out on the new settings, where your radio can't hear it. So the change is held in an edit, read back on the old
-           settings, and only then committed. Silence after the commit is the expected sign that it moved. */
-        const r = await rsTagHoldCommit(t, to, ui, name(t), fromWords);
-        if (r !== 'moved') {
-          rsBar(ui, 0, 'bad');
-          const ago = (Date.now() - (getNode(t.num).heard || 0)) / 60000;
-          ui.msg.textContent = (r === 'unread' ? name(t) + '’s tag didn’t answer.' : name(t) + '’s tag didn’t take the change.') + ' Nothing was changed.'
-            + (r === 'unread' && ago >= 5 && ago < 600 ? ' It was last heard ' + Math.round(ago) + ' min ago: is it on and close by?' : '');
-          ui.unturn ? ui.unturn('Still on ' + fromWords + '. Turn again to retry.') : (ui.hint.textContent = 'Still on ' + fromWords);
-          if (b) b.applied = false;   /* nothing moved: touching elsewhere snaps the control back as before */
-          return;
+        const h = await rsTagHold(t, to, name(t), fromWords);
+        if (h.r !== 'held') {
+          for (const x of held) await rsTagPutBack(x.t.num, x.old, name(x.t));
+          fail(t, h.r); return;
         }
+        held.push({ t, old: h.old });
+      }
+      const moved = [];
+      for (let i = 0; i < held.length; i++) {
+        const { t, old } = held[i];
+        ui.msg.textContent = (held.length > 1 ? 'Every tag has the new settings. ' : name(t) + '’s tag has the new settings. ') + 'Telling ' + name(t) + ' to switch.';
+        const r = await rsTagCommit(t, old, name(t), fromWords);
+        if (r !== 'moved') {
+          for (const x of held.slice(i + 1)) await rsTagPutBack(x.t.num, x.old, name(x.t));
+          if (!moved.length) { fail(t, r); return; }
+          await rsFetchBack(moved, t, from, to, ui); return;
+        }
+        moved.push(t);
         t.loraMaybe = { to, from, at: Date.now() }; saveTrackers(); changed('nodes');   /* until heard on the new settings */
         log(name(t) + ' confirmed ' + toWords + ' and went quiet on ' + fromWords + ': it moved');
       }

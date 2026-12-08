@@ -71,7 +71,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - [ ] Direction arc: outlined capsule on the bezel's outer lip, fixing the arc cut off by the screen edge (v64, committed; B = 4, outline in the background colour; checked at 360, 390, 412 wide, all themes, light and dark; owner to try). Spec: `docs/small-specs.md` (Direction arc capsule).
   - [ ] Run the M4 acceptance tests (in the spec).
 - [ ] M6: your radio (field-kit settings and first setup). Spec: `docs/milestone-6.md` (final 2026-12-02), feel reference `prototypes/radio-sheet-v4.html`. Build next (owner, 2026-12-05: ahead of M4's remaining items and M5; reuses M3's encoder and adopted trackers).
-  - Done so far: 3 items, in `docs/done-log.md`.
+  - Done so far: 4 items, in `docs/done-log.md`.
   - [ ] Encoder additions: set_owner, set_config (LoRa), set_channel, begin/commit edit, factory_reset_config (never factory_reset_device), ChannelSet for the QR link, with round-trip tests.
     - Done so far: 2 items, in `docs/done-log.md`.
   - [ ] (step 1 v56: read-only sheet, name Save/Undo, checked with 7498) "Your radio" sheet: Share plates first, name (byte bars), channel list with "only here" names, read-only info, folded Advanced with plain explanations.
@@ -83,8 +83,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - [ ] QR: Show and Scan (camera plus paste); Add by default, a different speed or Replace all through the bubble. v73; Match passed 2026-12-05. Not tried: the camera on a real code, Replace all's key.
   - [ ] Found 2026-12-05: 7498 lost "MF Trackers" (slot 3) with Doggie adopted; put back 17:09, exact Ping works. Likely cause (not proven): Adopt's failure cleanup on a re-adopt; v77 (`b7fec3f`) removes only a channel the attempt added; failure path not run (it would move the tag). Offering "Put the tracker channel back" is a studio call.
   - [ ] Found 2026-12-07: Adopt on a different speed sends you to the Meshtastic app (Never list). Studio: match like setup?
-  - [x] Advanced: Check my radio (read only), Back to last working settings, Reset radio to new (config reset, then setup, tracker channel added back).
-    - [ ] Owner to try Check my radio and turn Back's key (v76 `ccbc7a3`; Check not yet at 360x640 or light).
+  - [ ] Owner to try Check my radio and turn Back's key (v76 `ccbc7a3`; Check not yet at 360x640 or light).
   - [ ] First setup for a new radio: pair, check (firmware 2.7.1+, battery), region from the phone, name, join by QR / I'm the first / skip, done with your QR.
     - v78 works on 7498 (2026-12-06); untried: Pair, a speed change.
     - Done so far: 1 item, in `docs/done-log.md`.

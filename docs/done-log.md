@@ -291,3 +291,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 
 - v81 (`f683683`): slot written, read back, saved with last working settings; every tag holds before any commits, a late refusal fetches moved tags back. Passed on radios 2026-12-07: Long Fast to Medium Fast and back with Doggie, each heard on the new speed; both radios match the backups after. Earlier block: 7498 routed to Doggie through a stranger's relay (Mesh_PicoLy, -20 dB); a traceroute from Doggie fixed it.
 - QR (was): QR: Show and Scan (camera plus paste); Add by default, a different speed or Replace all through the bubble. v71, v72 committed; v73 (Match, Replace all) committed; Match passed on 7498 with Doggie 2026-12-05. Not tried: the camera on a real code, Replace all's key. Owner to try.
+
+## Milestones / M6 (2026-12-08 checkpoint)
+
+- [x] Advanced: Check my radio (read only), Back to last working settings, Reset radio to new (config reset, then setup, tracker channel added back).

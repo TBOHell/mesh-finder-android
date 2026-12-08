@@ -766,6 +766,24 @@ const MF = (() => {
   }
   /* the slot a radio is really on: its own channel_num, or the hashed one; null when it can't be worked out */
   const loraSlotOf = (l, primaryName) => l && (l.slot || (l.usePreset ? loraSlot(l.region, l.preset, primaryName) : null));
+  /* Guest pass (docs/guest-pass.md, What a pass holds): what a scanned code is to your radio.
+     { kind: 'same' } on your speed and slot (the channel list), { kind: 'pass', pass } when you couldn't hear them,
+     { kind: 'no', why } when no pass can be made: 'custom' speed, 'region' (another region's code), 'slot' (can't be worked out yet).
+     A code without LoRa settings, or no radio to compare with, is 'same': today's channel list path. Never region, never your primary. */
+  function passFromCode(p, my, myPrimaryName) {
+    if (!p || !p.lora || !my) return { kind: 'same' };
+    const lo = p.lora;
+    if (!lo.usePreset || !my.usePreset) return { kind: 'no', why: 'custom' };
+    if (lo.region && lo.region !== my.region) return { kind: 'no', why: 'region' };
+    const primary = p.channels[0] ? p.channels[0].name : '';
+    if (lo.preset === my.preset && (lo.slot || 0) === (my.slot || 0) && primary === (myPrimaryName || '')) return { kind: 'same' };
+    const slot = lo.slot || loraSlot(my.region, lo.preset, primary), mySlot = loraSlotOf(my, myPrimaryName);
+    if (slot == null || mySlot == null) return { kind: 'no', why: 'slot' };
+    if (lo.preset === my.preset && slot === mySlot) return { kind: 'same' };
+    const first = p.channels.find(c => c.name);
+    return { kind: 'pass', pass: { name: first ? first.name : 'Friend', preset: lo.preset, slot,
+      key: first ? first.name + '|' + Array.from(first.psk || []).join(',') : '', channels: p.channels.filter(c => c.name).map(c => c.name) } };
+  }
   function loraInfo(r) {
     const o = { raw: r, usePreset: !!uint(r, 1), preset: uint(r, 2) || 0, region: uint(r, 7) || 0, slot: uint(r, 11) || 0 };
     o.presetName = PRESETS[o.preset] || 'custom'; o.regionName = REGIONS[o.region] || 'unknown'; return o;
@@ -1024,7 +1042,7 @@ const MF = (() => {
     const a = Math.abs(lat).toFixed(5) + '° ' + hemi(lat, 'N', 'S'), b = Math.abs(lon).toFixed(5) + '° ' + hemi(lon, 'E', 'W');
     return { lines: [a + '  ' + b], copy: lat.toFixed(5) + ', ' + lon.toFixed(5) };
   }
-  return { trailStep, smoothTrail, speedOk, gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, adminFactoryResetConfig, REGIONS, applyLora, loraSlot, loraSlotOf, b64url, unb64, channelSet, channelUrl, parseChannelUrl, qrMatrix, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
+  return { trailStep, smoothTrail, speedOk, gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, adminFactoryResetConfig, REGIONS, applyLora, loraSlot, loraSlotOf, passFromCode, b64url, unb64, channelSet, channelUrl, parseChannelUrl, qrMatrix, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
     adminBeginEdit, adminCommitEdit, positionRequest, parseAdmin, applySpeed, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal, utm, mgrs, fmtCoord };
 })();
 if (typeof module !== 'undefined') module.exports = MF;

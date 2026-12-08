@@ -176,5 +176,23 @@ eq('slot: a set channel_num wins over the hash', MF.loraSlotOf({ usePreset: true
 eq('applyLora writes channel_num (field 11)', hex(MF.pbEncode(MF.applyLora({}, { region: 1, preset: 0, slot: 20 }))), '08 01 38 01 58 14');
 eq('applyLora slot 0 leaves field 11 off', hex(MF.pbEncode(MF.applyLora(MF.applyLora({}, { slot: 20 }), { slot: 0 }))), '08 01');
 
+// Guest pass: what a scanned code becomes (docs/guest-pass.md, What a pass holds)
+const chs = (...names) => names.map(nm => ({ 3: [MF.W.str(nm)], 2: [MF.W.bytes(Uint8Array.from([1]))] }));
+const code = (names, lora) => MF.parseChannelUrl(MF.channelUrl(chs(...names), MF.applyLora({}, lora)));
+const usLF = { usePreset: true, region: 1, preset: 0, slot: 0 };
+const kind = (p, my = usLF, prim = '') => { const r = MF.passFromCode(p, my, prim); return r.kind + (r.why ? ':' + r.why : ''); };
+eq('pass: same speed, same blank main is the channel list', kind(code(['', 'Sam'], { region: 1, preset: 0 })), 'same');
+eq('pass: Medium Fast friend makes a pass', kind(code(['', 'Sam'], { region: 1, preset: 4 })), 'pass');
+eq('pass: same speed, other main name is a pass (the bench find)', kind(code(['Bench', 'Sam'], { region: 1, preset: 0 })), 'pass');
+eq('pass: other main name but the same set slot is the channel list', kind(code(['Bench'], { region: 1, preset: 0, slot: 20 })), 'same');
+eq('pass: a code with no region is read as yours', kind(code(['Sam'], { preset: 4 })), 'pass');
+eq('pass: another region gives no pass', kind(code(['Sam'], { region: 3, preset: 4 })), 'no:region');
+eq('pass: custom speed gives no pass', kind(MF.parseChannelUrl(MF.channelUrl(chs('Sam'), { 1: [MF.W.bool(false)], 7: [MF.W.varint(1)] }))), 'no:custom');
+eq('pass: untested region gives no pass', kind(code(['Sam'], { region: 3, preset: 4 }), { ...usLF, region: 3 }), 'no:slot');
+eq('pass: code without LoRa is the channel list', kind(MF.parseChannelUrl('https://meshtastic.org/e/#' + MF.b64url(MF.channelSet(chs('Sam'))))), 'same');
+const sam = MF.passFromCode(code(['', 'Sam', 'Hike'], { region: 1, preset: 4 }), usLF, '').pass;
+eq('pass: name is the first named channel, slot hashed from the blank main', [sam.name, sam.preset, sam.slot, sam.channels.join(',')], ['Sam', 4, MF.loraSlot(1, 4, ''), 'Sam,Hike']);
+eq('pass: no named channel is "Friend"', MF.passFromCode(code([''], { region: 1, preset: 4 }), usLF, '').pass.name, 'Friend');
+
 console.log(`\n${n - fails}/${n} passed`);
 process.exit(fails ? 1 : 0);

@@ -1,6 +1,6 @@
 # Guest pass: visit a friend on another speed
 
-Written in the design studio, 2026-12-07, part of M6. **Design settled (owner answered G1 to G3, 2026-12-07). Run the first bench job before building**: everything marked [slot] depends on it. Feel reference: `prototypes/rolodex-switch-toys/index.html`, tab **Quiet box** (D. Bubble shows the same switch without the cover).
+Written in the design studio, 2026-12-07, part of M6. **Design settled (owner answered G1 to G3, 2026-12-07). Bench job passed 2026-12-07**: the [slot] parts hold. Feel reference: `prototypes/rolodex-switch-toys/index.html`, tab **Quiet box** (D. Bubble shows the same switch without the cover).
 
 ```
    Rex o-----[ You ]-----o Scout        your radio, trackers on their leads
@@ -46,7 +46,17 @@ Radios hear each other only on the same speed **and** the same frequency slot. W
 
 Blank primaries on both sides hide this, which may be why Match passed on 7498.
 
-**First bench job:** two radios on one speed, primaries named differently, one shared secondary. Confirm they are deaf, then set the same slot on both and confirm they hear. Everything marked [slot] waits for this.
+**First bench job:** two radios on one speed, primaries named differently, one shared secondary. Confirm they are deaf, then set the same slot on both and confirm they hear.
+
+**Result (workshop, 2026-12-07): confirmed.** 7498 (Heltec V3) and Doggie (T1000-E, fw 2.7.15), both US Long Fast, slot 0, sharing MF Trackers; only 7498 was written, over USB, and put back exactly (exported settings identical).
+
+| 7498 main channel | 7498 slot | Doggie (blank main, slot 0) |
+|---|---|---|
+| blank | 0 (hashed from "LongFast": 20, 906.875 MHz) | heard |
+| "Bench" | 0 (hashed: 62, 917.375 MHz) | deaf: 3 requests, Doggie received nothing |
+| "Bench" | 20 | heard both ways on the first try |
+
+The slot is djb2(name) mod 104 (US, 250 kHz), plus 1; a blank name hashes the preset name. Writing the slot number alone, with the names left different, is enough. The [slot] parts are unblocked.
 
 ## What a pass holds
 
@@ -120,7 +130,7 @@ Unchecked trackers stay home; their row says "can't hear you until you go home".
 
 ## Acceptance tests
 
-- [ ] Bench job above.
+- [x] Bench job above (2026-12-07, 7498 and Doggie).
 - [ ] Same speed and slot: added to the channel list, no pass. Different: a pass, and nothing on the radio changes.
 - [ ] Join with no tracker, hear Sam, go home: region, speed, slot and channels read back exactly as before.
 - [ ] Join with Doggie checked: tag first, then radio, heard. Home the same way.

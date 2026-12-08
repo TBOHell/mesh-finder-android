@@ -40,6 +40,8 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
 - [ ] Test 2026-12-05: Undo after a partly failed Replace all (it rewrites the saved list); needs a test hook for an early adopt failure.
 - [ ] Owner request (2026-12-05): drop the bearing and heard line under the follow plate (kept only in Last spot) and sit the plate low by the tabs. v63, committed.
 
+- [ ] Light-theme orange: words and filled buttons #b25000, shapes keep #d2691e (owner, 2026-12-07). Spec: `docs/small-specs.md` (Light-theme orange).
+
 ## Milestones
 
 - [ ] M2: tracking while the phone is in your pocket. Spec: `docs/milestone-2.md` (defined 2026-12-01). Ready for Claude Code.
@@ -86,9 +88,10 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - [ ] First setup for a new radio: pair, check (firmware 2.7.1+, battery), region from the phone, name, join by QR / I'm the first / skip, done with your QR.
     - v78 works on 7498 (2026-12-06); untried: Pair, a speed change.
     - Done so far: 1 item, in `docs/done-log.md`.
-  - [ ] Guest pass. Spec: `docs/guest-pass.md` (draft 2026-12-07; not ready: owner to answer G1 to G3).
+  - [ ] Guest pass. Spec: `docs/guest-pass.md` (owner answered G1 to G3, 2026-12-07). Bench test first (next item).
   - [ ] Found 2026-12-07 (studio, from the code): friends on the same speed may not hear each other when their primary channels' names differ, "I'm the first" groups included. Bench test first, with two radios: `docs/guest-pass.md`.
-  - [ ] Found 2026-12-07 (studio, from the code): with two trackers, if the second refuses a move the first has already moved, but the app says "Nothing was changed". `docs/guest-pass.md` (Safety).
+  - [ ] Found 2026-12-07 (studio, from the code): with two trackers, if the second refuses a move the first has already moved, but the app says "Nothing was changed". `docs/guest-pass.md` (Safety). Decided (owner, 2026-12-07): nobody moves until every tracker is ready.
+  - [ ] Studio picks (owner, 2026-12-07): five small radio changes. Spec: `docs/small-specs.md` (Studio picks).
   - [ ] Run the M6 acceptance tests (in the spec).
 
 Later milestones (M5, M7, M8) and the MeshTracker X1 tests: `docs/roadmap.md`. Parked ideas: `docs/parked.md`.

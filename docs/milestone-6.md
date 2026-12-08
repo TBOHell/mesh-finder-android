@@ -38,7 +38,7 @@ Change the few radio settings you need in the field without opening the Meshtast
 | Speed preset | risky | Pin slider, bubble, key |
 | Region | risky | Picker, bubble, key |
 | Replace all (from a QR) | risky | Bubble, key |
-| Match a QR's different speed | risky | Bubble, key (the channel itself is added safely first). To be replaced by the guest pass, `docs/guest-pass.md` (draft) |
+| Match a QR's different speed | risky | Bubble, key (the channel itself is added safely first). To be replaced by the guest pass, `docs/guest-pass.md` |
 | Back to last working settings | risky | Bubble, key |
 | Reset radio to new | risky | Bubble, key, then first setup |
 
@@ -87,7 +87,7 @@ ADVANCED  region, speed, check, reset      folded
 | Vibration | **None** (vibration means tracking only) |
 | Reduce motion | All moves are instant; the readout and colors still change |
 
-The same slider is used in first setup ("I'm the first"), where no bubble or key is needed because there is nobody to lose yet.
+First setup no longer shows the slider (owner, 2026-12-07): "I'm the first" uses Long Fast.
 
 ## The change bubble (design rule 3.8)
 
@@ -134,11 +134,11 @@ The same slider is used in first setup ("I'm the first"), where no bubble or key
 
 Starts when the app connects to a radio whose region is unset (a new radio won't transmit until it is set), or after Reset. One step per page, pages slide sideways with weight, a five-part progress bar on top, Back and a big Next plate in the thumb zone. No key anywhere: there is nobody to lose yet.
 
-1. **Pair**: "New radio found" with name and signal; 6-digit PIN field (digits only), hint "Shown on the radio's screen. Radios without a screen use 123456."
+1. **Pair**: "New radio found" with name and signal, and one line before Connect: "Android will ask for a PIN next. It's on the radio's screen, or 123456." Android's own box takes the PIN; Mesh Finder has no PIN field (owner, 2026-12-07).
 2. **Check** (reads only): firmware and battery. Firmware older than 2.7.1: "This radio needs an update first" with the Meshtastic app pointer; Next becomes "Check again" and setup cannot continue. Battery under 50%: a note, setup continues.
 3. **Region**: "Your phone says United States" (from the phone's country, no network); Next reads "Use US"; "Choose another region" opens the list.
 4. **Name**: long and short with byte bars; blank or too long keeps Next disabled with the reason.
-5. **Join friends**: "Scan a friend's QR" (the usual way; their QR sets channels and speed, never region (owner, 2026-12-05); a different speed is matched and said in one line (owner, 2026-12-07)), "I'm the first" (group name plus the pin slider, default Long Fast; the app makes a private group channel), or "Skip for now".
+5. **Join friends**: "Scan a friend's QR" (the usual way; their QR sets channels and speed, never region (owner, 2026-12-05); a different speed is matched and said in one line (owner, 2026-12-07)), "I'm the first" (group name; speed is Long Fast, no slider (owner, 2026-12-07); the app makes a private group channel), or "Skip for now".
 6. **Done**: "Your radio is ready", a one-line summary, and your QR to show a friend. "Open Mesh Finder".
 
 ## Moving together (the safety net, unchanged)
@@ -181,12 +181,12 @@ The flow lives inside the bubble as a three-part strip (Trackers, Your radio, Li
 - [ ] Key: early release springs back; tap does nothing; no vibration; one-handed at all three widths.
 - [ ] Hunting: key greyed with the hint; recovery plate still works.
 - [ ] Remove a channel: hold, pull, let go early returns it; past 88% snaps it with Undo; primary and MF Trackers can't be removed and say why; a vertical scroll over the list never starts a hold.
-- [ ] QR: same-speed QR adds channels; different speed makes a guest pass and changes nothing yet (`docs/guest-pass.md`, draft; until it is built, the speed bubble); Replace all needs the key. A Mesh Finder QR scans in the Meshtastic app.
+- [ ] QR: same-speed QR adds channels; different speed or frequency slot makes a guest pass and changes nothing yet (`docs/guest-pass.md`; until it is built, the speed bubble); Replace all needs the key. A Mesh Finder QR scans in the Meshtastic app.
 - [ ] Check my radio changes nothing and flags a speed different from friends.
 - [ ] Back to last working settings restores the saved region, speed and channels.
 - [x] Reset radio to new: pairing kept, setup runs, tracker channel added back and Rex heard.
 - [ ] First setup on a new radio: PIN, check, region, name, join by QR, done with QR. Old firmware stops at Check. Low battery shows the note.
-- [ ] Extreme values: 24-byte name, 25-byte name (refused), emoji name, blank, PIN with letters, 8 channels, a non-Meshtastic QR, a broken link, a QR from another region.
+- [ ] Extreme values: 24-byte name, 25-byte name (refused), emoji name, blank, 8 channels, a non-Meshtastic QR, a broken link, a QR from another region.
 - [ ] Light and dark; 360x640, 390x844, 412x915; reduce motion.
 
 ## Parked

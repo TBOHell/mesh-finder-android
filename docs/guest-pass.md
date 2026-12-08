@@ -1,6 +1,6 @@
 # Guest pass: visit a friend on another speed
 
-Written in the design studio, 2026-12-07, part of M6. **Draft: not ready to build** until the owner answers G1 to G3 below. Feel reference: `prototypes/rolodex-switch-toys/index.html`, tab **Quiet box** (D. Bubble shows the same switch without the cover).
+Written in the design studio, 2026-12-07, part of M6. **Design settled (owner answered G1 to G3, 2026-12-07). Run the first bench job before building**: everything marked [slot] depends on it. Feel reference: `prototypes/rolodex-switch-toys/index.html`, tab **Quiet box** (D. Bubble shows the same switch without the cover).
 
 ```
    Rex o-----[ You ]-----o Scout        your radio, trackers on their leads
@@ -13,11 +13,11 @@ Written in the design studio, 2026-12-07, part of M6. **Draft: not ready to buil
 
 ## Goal
 
-Scan a friend on another speed, visit them for a while, and go home to exactly what you had, without losing a tracker.
+Scan a friend you can't hear (another speed or frequency), visit them for a while, and go home to exactly what you had, without losing a tracker.
 
 ## Decided by the owner (2026-12-07)
 
-1. A friend's code becomes a pass **only on a different speed**. Same-speed friends stay in the channel list.
+1. A friend's code becomes a pass when you **couldn't hear them: a different speed or frequency slot** (G1). Friends on the same speed and slot stay in the channel list.
 2. Passes live on a **Rolodex**.
 3. Push the card in, then turn a **big key in a bubble**. Dragging is never confirmation.
 4. When joining, **check or uncheck which trackers come along**.
@@ -26,14 +26,13 @@ Scan a friend on another speed, visit them for a while, and go home to exactly w
 7. **Home is the first friend's settings** for a new user. No movable house; Advanced covers it.
 8. In first setup, a different speed is matched and said in one line.
 9. A scanned code never changes region.
+10. In first setup a new radio uses **the friend's main channel** (G2).
+11. With a pass on, radio-wide changes say **"Go home first"** (G3).
+12. Several trackers: **nobody moves until every tracker is ready**.
 
-## Needs the owner before building
+## Blocked while a pass is on
 
-| # | Question | Studio's proposal |
-|---|---|---|
-| G1 | Two radios on the same speed can still be deaf to each other (next section). What counts as "different"? | A different speed **or frequency slot** makes a pass |
-| G2 | In first setup, whose main channel does a new radio use? | The friend's, as part of "home is your first friend's settings" |
-| G3 | With a pass on, may speed, region, Replace all, Back, Reset or Adopt be used? | No: "Go home first". Names and the channel list still work |
+Speed, region, Replace all, Back, Reset and Adopt (and the pin slider that leads to them): "Go home first", and nothing changes. Names, the channel list, Check my radio and "Look for Rex" still work.
 
 ## Found while writing this: same speed is not enough
 
@@ -58,7 +57,7 @@ Blank primaries on both sides hide this, which may be why Match passed on 7498.
 | Slot [slot] | The code's slot (`lora.channel_num`, LoRaConfig field 11); if 0, worked out from the code's primary name |
 | Channels | The code's named channels |
 
-Never region, never a replacement for your primary channel. Passes and the home record are kept on the phone.
+Never region, never a replacement for your primary channel (first setup with no tracker is not a pass). Passes and the home record are kept on the phone.
 
 - **[slot] The slot number is written, not the primary channel.** It moves only LoRa settings, which is what moving together already sends to a tag, so no tracker's channels are touched.
 - If the slot can't be worked out for this region (tested regions only; US first), no pass: "Mesh Finder can't match this radio yet. Nothing changed."
@@ -82,7 +81,7 @@ A tall sheet, **Friends' passes**, opened from a plate under Share in Your radio
 ## Joining
 
 1. Push the front card up past 56 of the toy's units: it seats. Nothing has changed.
-2. The bubble pops: title "Join Sam?", the who-you'd-lose line, the key. Touch outside: the card goes back.
+2. The bubble pops: title "Join Sam?", the who-you'd-lose line (never a tracker that is coming along), the key. Touch outside: the card goes back.
 3. Key to 90 degrees (the M6 key, same numbers).
 4. Make room for the channels first: not enough free slots, refuse before anything moves.
 5. Checked trackers move, then your radio (moving together). Any refusal: the card springs back, plain line.
@@ -104,13 +103,13 @@ Unchecked trackers stay home; their row says "can't hear you until you go home".
 
 - Locked while hunting, like every key ("Finish the search first"). "Look for Rex" still works.
 - No vibration. Reduce motion: everything instant, the cover simply on or off.
-- **Several trackers:** today `rsApply` finishes one tag before asking the next, so if the second refuses, the first has already moved while the app says "Nothing was changed". Passes must not ship on that. Proposed: hold and read back **every** tag, then commit them. If one fails after another has committed, your radio follows long enough to bring the moved one back, and the app says which tag is where.
+- **Several trackers:** today `rsApply` finishes one tag before asking the next, so if the second refuses, the first has already moved while the app says "Nothing was changed". Passes must not ship on that. Decided (owner, 2026-12-07): hold and read back **every** tag, then commit them. If one fails after another has committed, your radio follows long enough to bring the moved one back, and the app says which tag is where.
 
 ## First setup
 
 - **No tracker adopted:** the friend's code is copied: speed, slot [slot] and channels, main channel included (G2). One line: "Sam's radio is on Medium Fast, so yours is too." No pass, no key: there is nobody to lose.
 - **After a Reset with a tracker:** the tag's settings win, so setup starts on those and a friend elsewhere becomes a pass, left off.
-- **"I'm the first" [slot]:** keeps its private main channel, but pins the standard slot for its speed, so friends who add it can hear it.
+- **"I'm the first":** no speed slider; Long Fast (the slider stays in Advanced). [slot] It keeps its private main channel, but pins the standard slot for its speed, so friends who add it can hear it.
 
 ## Code notes
 

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mesh Finder Orange Picks</title>
+<style>
+/* Paint chips on a wall: three oranges side by side, change the wall under them. Always light: these are the light themes. */
+:root{color-scheme:light;--wall:#f4f2ec}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--wall);color:#1d1d1b;font:16px/1.4 system-ui,sans-serif;transition:background .4s}
+main{max-width:640px;margin:auto;padding:12px 10px}
+h1{font-size:20px;margin:0 0 10px}
+.walls{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+.walls button{font:inherit;font-size:14px;min-height:46px;border:1.5px solid #75817e;border-radius:10px;color:#1d1d1b;padding:0}
+.walls [aria-pressed=true]{border:3px solid #1d1d1b;font-weight:700}
+button:focus-visible{outline:3px solid #1c8a95;outline-offset:2px}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.col{display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}
+.col h2{font-size:16px;margin:0}
+.chip{width:100%;height:56px;border-radius:10px;background:var(--o)}
+.t{color:var(--o);font-size:13px}.b{color:var(--o);font-weight:600;font-size:16px}
+.tag{color:var(--o);border:1px solid;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:600}
+.plate{width:100%;background:#fff;color:var(--o);border:2px solid #d2691e;border-radius:10px;padding:8px 2px;font-size:14px;font-weight:600}
+.fill{width:100%;background:var(--o);color:#fff;border-radius:10px;padding:9px 2px;font-size:15px;font-weight:600}
+.ring{width:62px;height:62px;border-radius:50%;border:7px solid #d2691e;display:grid;place-items:center;color:var(--o);font-weight:600;font-size:13px}
+.r{font-size:14px;font-weight:600}.r small{display:block;font-size:13px;font-weight:400;color:#4a4a46}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<h1>Three oranges. Tap a background.</h1>
+<div class="walls" id="w"></div><div class="cols" id="c"></div>
+</main><script>
+{
+const W=[['Earth','#f4f2ec'],['White','#ffffff'],['Stone','#f0f0f0'],['Slate','#ebf0f5']],O=[['Light','#d2691e'],['Medium','#b25000'],['Dark','#a34d12']];
+const lum=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+const con=(a,b)=>{const[x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return(x+.05)/(y+.05)};
+const w=document.getElementById('w'),c=document.getElementById('c');
+c.innerHTML=O.map(([n,h])=>`<section class="col" style="--o:${h}"><h2>${n}</h2><div class="chip"></div><span class="b">Medium Fast</span><span class="t">Heard 2 min ago</span><span class="tag">TRACKER</span><div class="plate">Add Hike crew</div><div class="fill">Connect</div><div class="ring">Rex</div><div class="r"></div></section>`).join('');
+const set=i=>{document.documentElement.style.setProperty('--wall',W[i][1]);[...w.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ c.querySelectorAll('.r').forEach((e,j)=>{const v=con(O[j][1],W[i][1]);e.innerHTML=v>=4.5?'Reads well':'Too faint';const s=document.createElement('small');s.textContent=(Math.floor(v*10)/10).toFixed(1)+' (goal 4.5)';e.append(s)})};
+W.forEach(([n,h],i)=>{const b=document.createElement('button');b.textContent=n;b.style.background=h;b.onclick=()=>set(i);w.append(b)});set(0);
+}
+</script></body></html>

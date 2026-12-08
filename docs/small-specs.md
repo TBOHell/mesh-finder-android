@@ -51,3 +51,32 @@ From `TODO.md`: Direction arc: outlined capsule on the bezel's outer lip (design
 - **Rule (owner, 2026-12-05):** look-alike shades side by side get a thick contrasting outline plus a physical bump; a hairline is not enough. The thin groove line was tried and parked (`docs/parked.md`).
 - **Open (owner):** hide the arc below a minimum distance (for example 30 m)? It sits near its widest at close range (drift capped at 98% of distance; about 88 degrees across at 9 ft).
 - **Check:** 360x640, 390x844, 412x915, every theme light and dark, arc widths 2 and 85 degrees, near mode with a full-ring gate; nothing clipped at any edge; the bead drag-off distance (`Ro + 10` in `web/index.html`) still feels right with the smaller bezel.
+
+## Light-theme orange
+
+From `TODO.md`: Light-theme orange (owner, 2026-12-07). Reference: `prototypes/orange-picks/index.html`, Medium.
+
+- **Words and filled buttons: `#b25000`.** Rings, bars, outlines, the radar and the arc keep `#d2691e`. Dark themes and Navy keep `#ff8c3a` everywhere.
+- **How:** a second variable, `--accent-ink`: `#b25000` in the light `:root`, `var(--accent)` in dark and Navy. Use it wherever `--accent` colors text, and as the fill (and its border) under white words: `button.primary`, `.seg button[aria-pressed=true]`. White on `#ff8c3a` in dark themes is unchanged here.
+- **Chosen plate (`.rs-plate.chosen`), light themes:** no 10% orange tint. With it the words drop to about 4.1:1; the 2 px border already says "chosen".
+- **Orange swatches, all kept (owner, 2026-12-07: "I like that orange"):**
+
+  | Name | Hex | Use |
+  |---|---|---|
+  | Medium | `#b25000` | Light themes: words, filled buttons |
+  | Light | `#d2691e` | Light themes: shapes |
+  | Bright | `#ff8c3a` | Dark themes and Navy |
+  | Dark | `#a34d12` | Parked, not used |
+
+- **Why:** 4.5 to 5.2:1 on the light page and paper colors (goal 4.5; `#d2691e` is 3.2 to 3.6). Lost: `#a34d12`, too dark.
+- **Check:** every light theme at 360x640, 390x844, 412x915; dark themes look the same as before.
+
+## Studio picks
+
+From `TODO.md`: Studio picks (owner, 2026-12-07; `prototypes/studio-picks/`). The M6 spec has the two first-setup changes; the guest pass spec has the rest.
+
+- **First setup:** no speed slider under "I'm the first"; a PIN hint before Android's box (`docs/milestone-6.md`, First setup).
+- **Adopt, tag on another speed:** the tag moves to your speed; your radio never moves. It replaces "Set the same speed on both in the Meshtastic app". Speed only: a different region still refuses. The tag's old speed is saved with its other original settings.
+- **Check my radio, tracker channel missing:** a "Put it back" button on that row, using the key saved on the phone. Check itself still writes nothing. No free slot: say so, change nothing.
+- **Who you'd lose:** leave out a tracker that is moving with you; name one that isn't.
+- **No change (confirmed):** Replace all keeps refusing when it would move you off a tracker's frequency; Add skips channels with no name, Replace all copies them.

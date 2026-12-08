@@ -49,7 +49,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - [ ] Lock screen: the Pixel shows notifications there as small icons only (phone setting, not the app). Owner to decide whether to change it: Settings > Notifications > Notifications on lock screen.
   - [ ] Run the M2 acceptance tests (in the spec).
     - Done so far: 18 items, in `docs/done-log.md`.
-    - [ ] B3 as written (tag off during rows 5-7) takes about a second, too fast to time by hand; covered by the late-failure run; a forced early failure needs a test hook (owner's call).
+    - [ ] B3 (tag off during rows 5-7) is too fast to time by hand; the late-failure run covers it; a forced early failure needs a test hook (owner's call).
     - Moved to the second-radio batch (owner, 2026-12-01): leash walk (H), dog gone silent (G), 1 h battery drop (I).
 - [ ] M3: your tracker, fast when it counts. Spec: `docs/milestone-3.md` (defined 2026-12-01). Build after M2 and the lead snap.
   - Done so far: 8 items, in `docs/done-log.md`.
@@ -65,9 +65,9 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - [ ] Found 2026-12-05 (design studio): the All nodes sheet covers the radar on the phone, so "the radar shows everyone while this is open" can't be seen. Shorter sheet, see-through like the menu settings, or drop the line?
   - [ ] Part 0c (defined 2026-12-05, design studio; Part 0b committed; ready to build): notebook depth, menu tab, index tab, two-stop All nodes sheet. Spec: `docs/notebook-depth.md`, feel reference `prototypes/notebook-depth.html` (After phone, B. Index tab, Menu tab) and `prototypes/all-nodes-two-stops.html`.
     - Done so far: 1 item (the acceptance tests), in `docs/done-log.md`.
-    - [ ] Tabs (v65, committed, checked on the Pixel at 360 and 412 wide in all themes; owner to try and to confirm solid inactive tabs; --cover picks for Stone, Slate, Navy for the owner): menu tab pinned left replaces the square; index tab "All" pinned right opens All nodes; menu plate removed.
-    - [ ] Sheets (v66, committed, checked at 412 wide; not yet at 360x640 or in Earth dark; owner to try): notebook sinks (stops above the Pixel's 48 px button bar); sheet runs behind the tab row with the tabs' shadow; text fades above the tabs; page stack on both sides.
-    - [ ] All nodes two stops (v67, committed, checked by simulated touches; ripples and row pulse not yet watched by eye; owner to feel it): half under the radar, full at the top, mini radar hand-over, ripples, row pulse, search filters both radars.
+    - [ ] Tabs (v65; owner to try, confirm solid inactive tabs, pick --cover for Stone, Slate, Navy): menu tab left, index tab "All" right, menu plate removed.
+    - [ ] Sheets (v66, checked at 412 wide only, not 360x640 or Earth dark; owner to try): notebook sinks, sheet behind the tab row, text fades above the tabs, page stack.
+    - [ ] All nodes two stops (v67, simulated touches only; owner to feel it): half and full stops, mini radar hand-over, ripples, row pulse, search filters both radars.
   - [ ] Direction arc: outlined capsule on the bezel's outer lip, fixing the arc cut off by the screen edge (v64, committed; B = 4, outline in the background colour; checked at 360, 390, 412 wide, all themes, light and dark; owner to try). Spec: `docs/small-specs.md` (Direction arc capsule).
   - [ ] Run the M4 acceptance tests (in the spec).
 - [ ] M6: your radio (field-kit settings and first setup). Spec: `docs/milestone-6.md` (final 2026-12-02), feel reference `prototypes/radio-sheet-v4.html`. Build next (owner, 2026-12-05: ahead of M4's remaining items and M5; reuses M3's encoder and adopted trackers).
@@ -83,14 +83,13 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - [ ] QR: Show and Scan (camera plus paste); Add by default, a different speed or Replace all through the bubble. v71, v72 committed; v73 (Match, Replace all) committed; Match passed on 7498 with Doggie 2026-12-05. Not tried: the camera on a real code, Replace all's key. Owner to try.
   - [ ] Found 2026-12-05: 7498 lost "MF Trackers" (slot 3) with Doggie adopted; put back 17:09, exact Ping works. Likely cause (not proven): Adopt's failure cleanup on a re-adopt; v77 (`b7fec3f`) removes only a channel the attempt added; failure path not run (it would move the tag). Offering "Put the tracker channel back" is a studio call.
   - [x] Advanced: Check my radio (read only), Back to last working settings, Reset radio to new (config reset, then setup, tracker channel added back).
-    - [ ] Check my radio (v76 `ccbc7a3`; checked on the Pixel with 7498 and Doggie; not yet at 360x640 or light). Owner to try.
-    - [ ] Back to last working settings (v76 `ccbc7a3`; bubbles checked on the Pixel, key not turned). Owner to turn the key.
+    - [ ] Owner to try Check my radio and turn Back's key (v76 `ccbc7a3`; Check not yet at 360x640 or light).
   - [ ] First setup for a new radio: pair, check (firmware 2.7.1+, battery), region from the phone, name, join by QR / I'm the first / skip, done with your QR.
     - v78 works on 7498 (2026-12-06); untried: Pair, a speed change.
     - Done so far: 1 item, in `docs/done-log.md`.
-  - [ ] Guest pass. Spec: `docs/guest-pass.md` (owner answered G1 to G3, 2026-12-07). Bench test passed 2026-12-07; ready to build.
-  - [ ] Found 2026-12-07 (studio, from the code): friends on the same speed may not hear each other when their primary channels' names differ, "I'm the first" groups included. Confirmed on the bench 2026-12-07 (7498 and Doggie: different names deaf, same slot number hears); the fix is the guest pass's slot: `docs/guest-pass.md`.
-  - [ ] Found 2026-12-07 (studio, from the code): with two trackers, if the second refuses a move the first has already moved, but the app says "Nothing was changed". `docs/guest-pass.md` (Safety). Decided (owner, 2026-12-07): nobody moves until every tracker is ready.
+  - [ ] Guest pass. Spec: `docs/guest-pass.md` (settled; bench passed 2026-12-07). It also fixes two finds of 2026-12-07: same-speed friends deaf when primary names differ (the slot), and a second tracker's refusal after the first moved.
+    - v81 (`f683683`): slot written, read back, saved with last working settings; every tag holds before any commits, a late refusal fetches moved tags back. Unit tests only; not yet run on radios.
+    - [ ] Pass data model and home record; Friends' passes sheet (Rolodex, key, cover); acceptance tests.
   - [ ] Studio picks (owner, 2026-12-07): five small radio changes. Spec: `docs/small-specs.md` (Studio picks).
   - [ ] Run the M6 acceptance tests (in the spec).
 

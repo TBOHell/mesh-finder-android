@@ -23,7 +23,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
 
 - [ ] App icon (owner OK, 2026-12-01). Files in `assets/logo/`. Spec: `docs/small-specs.md` (App icon).
   - Done so far: 2 items, in `docs/done-log.md`.
-- [ ] Owner request (2026-12-05): theme picker in the menu (Earth, Stone, Slate, Navy; Navy = #00263A, always dark); each recolours the whole app, widening M7's "tint only the map" (owner chose one picker). Built; owner to try on the phone, then the design studio fits M7's map tints to it.
+- [ ] Owner request (2026-12-05): theme picker in the menu (Earth, Stone, Slate, Navy; Navy = #00263A, always dark); each recolours the whole app, widening M7's "tint only the map" (owner chose one picker). Built; owner to try, then the studio fits M7's map tints to it.
 - [ ] Owner request (2026-12-01, out on a walk with the dog): impossible jumps reset the trail. Seen: after the tag loses and regains GPS, the first fix can land far off and the trail draws a long straight line to it. Spec: `docs/small-specs.md` (Impossible jumps reset the trail).
   - Done so far: 1 item, in `docs/done-log.md`.
 - [ ] Owner request (2026-12-01, on a walk): trail smoothing. **Decided: Thin + avg + round.** Spec: `docs/small-specs.md` (Trail smoothing).
@@ -40,7 +40,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
 - [ ] Test 2026-12-05: Undo after a partly failed Replace all (it rewrites the saved list); needs a test hook for an early adopt failure.
 - [ ] Owner request (2026-12-05): drop the bearing and heard line under the follow plate (kept only in Last spot) and sit the plate low by the tabs. v63, committed.
 
-- [ ] Light-theme orange: words and filled buttons #b25000, shapes keep #d2691e (owner, 2026-12-07). Spec: `docs/small-specs.md` (Light-theme orange). v84: `--accent-ink`; read on the phone in Earth, Stone, Slate light (#b25000) and Navy (#ff8c3a); 4.53 to 5.2:1. Owner to look; screen sizes not yet checked.
+- [ ] Light-theme orange: words and filled buttons #b25000, shapes keep #d2691e (owner, 2026-12-07). Spec: `docs/small-specs.md` (Light-theme orange). v84 built, read on the phone; owner to look.
 
 ## Milestones
 

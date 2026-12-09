@@ -50,6 +50,7 @@ Defined in the design studio, 2026-12-05. Feel references: `prototypes/notebook-
 
 ## 4. All nodes: two stops and the radar that rides along
 
+- **Short screens skip the half stop (owner, 2026-12-09, studio round C):** when the half stop would leave less than 300 px between the sheet top and the tab row (360x640 leaves about 234; 390x844 about 408), All nodes opens at full with the mini radar; flick down from full closes, and the handle tap does nothing. Small screens drop a step rather than squeeze. 300 px is Claude's pick.
 - Stops: **half** = sheet top 8 px below the radar (`6 + radar width + 8` from the top); **full** = 8 px from the top. Opens at half. Radar width is unchanged: `max(200, min(width - 12, 560, height - 286))`.
 - At half the radar is fully visible, not dimmed, and shows everyone. Nodes that weren't shown before ripple in once (ring from 0.4x to 3.2x, fading, 0.9 s). No hint line: the ripples replace "the radar shows everyone".
 - Hand-over, driven continuously by t = 0 at half to 1 at full, following the finger: big radar scale 1 -> 0.94 and brightness 1 -> 0.75; scrim (`--bg`) 0 -> 0.5; mini radar (56 px, in the sheet header left of the title) width 0 -> 56, scale 0.4 -> 1, opacity 0 -> 1. Mini radar: bezel line, a north dot, the same dots and selection ring.

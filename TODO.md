@@ -42,11 +42,13 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
 
 - [ ] Light-theme orange: words and filled buttons #b25000, shapes keep #d2691e (owner, 2026-12-07). Spec: `docs/small-specs.md` (Light-theme orange). v84 built, read on the phone; owner to look.
 
+- [ ] Studio round 2026-12-09 (`prototypes/studio-round-2026-12-09/meta.md`), small builds, no radio needed: "Tracking stopped" warning in the title (`docs/milestone-3.md` part 5); long name 39 bytes (`docs/milestone-6.md` Names; confirm on 7498); arc asin (`docs/milestone-4.md`); short screens skip the half stop (`docs/notebook-depth.md` section 4); Check says plainly when answers never come back (`docs/milestone-6.md`). Navy map palette and the map following the theme wait for M7.
+
 ## Milestones
 
 - [ ] M2: tracking while the phone is in your pocket. Spec: `docs/milestone-2.md` (defined 2026-12-01). Ready for Claude Code.
   - Done so far: 17 items, in `docs/done-log.md`.
-  - [ ] Lock screen: the Pixel shows notifications there as small icons only (phone setting, not the app). Owner to decide whether to change it: Settings > Notifications > Notifications on lock screen.
+  - [x] Lock screen: the Pixel shows notifications there as small icons only (phone setting, not the app). Decided 2026-12-09: M8's welcome teaches it (`docs/milestone-8.md`).
   - [ ] Run the M2 acceptance tests (in the spec).
     - Done so far: 18 items, in `docs/done-log.md`.
     - [ ] B3 (tag off during rows 5-7) is too fast to time by hand; the late-failure run covers it; a forced early failure needs a test hook (owner's call).
@@ -55,7 +57,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - Done so far: 8 items, in `docs/done-log.md`.
   - [ ] Adopt a tracker: firmware and speed checks, find, pair, set up (save original settings first) including the private tracker channel on your radio and the tag, handshake with an exact Ping; "your tracker" mark only after the handshake; Release tracker restores.
     - Done so far: 4 items, in `docs/done-log.md`.
-    - [ ] Found: indoors the tag sent about every 20 s, not 60 s: GPS drift over Hunt's 10 m minimum distance triggers smart position (about 130 to 180 sends an hour against the spec's 60). Design studio: fine, or raise Hunt's minimum distance?
+    - [ ] Found: indoors the tag sent about every 20 s, not 60 s. Decided 2026-12-09: Hunt's minimum distance 25 m (`docs/milestone-3.md`). Build it.
   - [ ] The way back to Calm: line plus notification until confirmed; after a swipe-away, notification hint and Calm first thing on next start.
     - Done so far: 3 items, in `docs/done-log.md`.
   - [ ] Run the M3 acceptance tests (in the spec).
@@ -82,7 +84,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - [ ] Moving together: trackers first (stop if no answer), one-restart batch, 2 min listen, automatic switch-back, "Look for Rex on new settings"; no-tracker "Go back" plate for 10 min; save last working settings (region and speed; channels come with Back) before every key turn. v59, committed; owner ran it 2026-12-05.
   - [ ] QR: Show and Scan (camera plus paste); Add by default, a different speed or Replace all through the bubble. v73; Match passed 2026-12-05. Not tried: the camera on a real code, Replace all's key.
   - [ ] Found 2026-12-05: 7498 lost "MF Trackers" (slot 3) with Doggie adopted; put back 17:09, exact Ping works. Likely cause (not proven): Adopt's failure cleanup on a re-adopt; v77 (`b7fec3f`) removes only a channel the attempt added; failure path not run (it would move the tag). Offering "Put the tracker channel back" is a studio call.
-  - [ ] Found 2026-12-07: Adopt on a different speed sends you to the Meshtastic app (Never list). Studio: match like setup?
+  - [ ] Found 2026-12-07: Adopt on a different speed sends you to the Meshtastic app (Never list). Decided 2026-12-09: match over Bluetooth and say so on the row; region stops with a button (`docs/milestone-3.md`, Adopt table). Build it.
   - [ ] Owner to try Check my radio and turn Back's key (v76 `ccbc7a3`; Check not yet at 360x640 or light).
   - [ ] First setup for a new radio: pair, check (firmware 2.7.1+, battery), region from the phone, name, join by QR / I'm the first / skip, done with your QR.
     - v78 works on 7498 (2026-12-06); untried: Pair, a speed change.

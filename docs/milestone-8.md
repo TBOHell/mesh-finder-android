@@ -16,6 +16,7 @@ The first radio setup in the M6 prototype (`prototypes/radio-sheet-v2.html` and 
 - Setup: permissions (Bluetooth, location, notifications) with a one-line reason each; then the M6 radio setup if a new radio is found.
 - Test: a real check that the phone hears the radio and the radio hears someone (a friend, the tag, or the public mesh), with plain results.
 - Walk-through: the dial, the notebook tabs, following a node, the lead snap, Share. Short, skippable, learn by doing (the user does each gesture once), not slides to read.
+- **Decided (owner, 2026-12-09):** the welcome teaches Android's lock-screen notification setting (Settings > Notifications > Notifications on lock screen), so the armed sign shows there; no plate elsewhere.
 - Design rules that apply: small plain explanations for anything scary (owner praised these in M6), one signal one meaning (the walk-through never buzzes except to demo tracking, and says so), safest default.
 
 ## Build order

@@ -37,7 +37,7 @@ Real topo lines on the map view and honest heights ("Dog +40 m"), from elevation
 ### Decided 2026-12-02 (owner, after `prototypes/terrain-lines.html`)
 
 - **Line spacing: Adaptive, the default and only mode.** Pick the smallest of 2, 5, 10, 20, 50 m whose lines sit at least **12 px apart on screen** (from the average slope of what is in view). Owner checked: 2 m reads well at 800 m wide and 5 m at 1.5 km, even shaking; the muted lines let it carry this much detail. Never finer than 2 m (the grid is 30 m; finer lines would be invented). Index line every 5th line.
-- **Line color: three choices, one warm, one neutral, one cool:** Earth, Stone, Slate. They tint only the map base and lines, not the rest of the UI. Earth is the default. Values (light / dark):
+- **Line color: three choices, one warm, one neutral, one cool:** Earth, Stone, Slate. They tint only the map base and lines, not the rest of the UI. Earth is the default. **Replaced 2026-12-09 (owner, studio round A): one picker; the map follows the app theme (Earth, Stone, Slate, Navy).** Navy map palette on #00263a (check on the phone): thin #254c60 (1.70:1), index #3b6377 (2.42:1), labels #456d81 (2.81:1). Values (light / dark):
 
 | | Background | Thin lines | Index lines | Height labels |
 |---|---|---|---|---|

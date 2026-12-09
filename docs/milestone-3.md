@@ -14,7 +14,7 @@ Five parts: **Adopt a tracker**, **two speeds**, **Ping now**, **the way back to
 2. **Hunt starts automatically** when you follow one of your own trackers; Calm returns when you stop following.
 3. **A fast tag shows itself**: the node's dot "breathes" (slow for Calm, quick for Hunt) and its row says "Hunt".
 4. **Ping now** on every node's row and sheet, friends' nodes included. Ring fills while waiting, then a cooldown arc. No buzz.
-5. **App closed while the tag is in Hunt** (swipe-away, M2 option B): the "Tracking stopped" notification adds "Dog's tag may still be fast - open Mesh Finder to reset", and the next app start sets it back to Calm first thing.
+5. **App closed while the tag is in Hunt** (swipe-away, M2 option B): the warning is the "Tracking stopped" notification's title, "Rex's tag may still be fast", text "Tracking stopped: app was closed. Tap to set it back." (owner, 2026-12-09: a collapsed notification shows one line; check a long name never cuts "fast"), and the next app start sets it back to Calm first thing.
 6. **Field kit, not full Meshtastic**: only the settings this needs. No fork. Wi-Fi, MQTT, display and extra modules stay out (offline rule). Full parity and chat are parked for a far-later "Lab" build.
 7. **Last spot** (added 2026-12-01): you can follow a node with no radio connected. The app is honest that it is following a memory, not the dog: hollow dot at the last heard spot, leash off and shown as off, gate still guides you there.
 
@@ -64,6 +64,7 @@ Why: positions on LongFast can be rounded (the second radio saw a grid about 700
 | Your radio's own position | unchanged |
 | Free slot | if your radio or the tag has all 8 channels in use: plain message ("No free channel on your radio - remove one in the Meshtastic app"), stop, nothing changed |
 | Already there | a second tracker reuses the existing channel and key |
+| Tag on another speed (owner, 2026-12-09) | the tag is matched to your speed and frequency slot over Bluetooth (it is in your hand, so it cannot be stranded) and the row says so: "Rex's tag was on Medium Fast; set to Long Fast like your radio". The old speed and slot are saved with its other original settings, so Release puts them back. Your radio never moves. A different region stops with a plain button to set the tag to yours. The Test row proves they hear each other |
 | Sharing | not shared by default. M6 "Show QR" leaves it out unless you tick it; a friend you share it with sees the dog exactly |
 | Ping | always sent on the tracker channel (a position sent back directly is clamped to the channel it was asked on) |
 
@@ -86,7 +87,7 @@ Any failure: the plain reason, the saved settings go back on the tag, and a chan
 |---|---|---|
 | Smart position | on | on |
 | Minimum interval | 60 s | 15 s (firmware floor) |
-| Minimum distance | 25 m | 10 m |
+| Minimum distance | 25 m | 25 m (was 10 m; owner, 2026-12-09: GPS drift indoors sent about 130 an hour; near mode does the close work) |
 | Heartbeat (broadcast every, even when still) | 15 min | **1 min (default) or 2 min** (setting) |
 | GPS update | to match | to match |
 | Hop limit | unchanged (3) | unchanged (3) |
@@ -138,7 +139,7 @@ row:   (o) Dog - your tracker
 
 - After you stop following your tracker, until the tag confirms Calm: the calm summary line says "Setting Dog back to Calm..." with a small progress mark, and the M2 notification stays (it says the same) so the state is visible on the lock screen too.
 - Confirmed: the line and notification go away.
-- App swiped away while in Hunt: the "Tracking stopped" notification adds "Dog's tag may still be fast - open Mesh Finder to reset". Next app start: send Calm first, show the same line until confirmed.
+- App swiped away while in Hunt: the notification's title is "Rex's tag may still be fast" (the tag's name; shorten the name, never the word "fast"), text "Tracking stopped: app was closed. Tap to set it back." Next app start: send Calm first, show the same line until confirmed.
 
 ## 6. Last spot (following with no radio connected)
 
@@ -191,7 +192,7 @@ When: following a node while your own radio is not connected (never connected th
 - [ ] Tracker channel: after Adopt, the T1000-E's position arrives exact on "MF Trackers"; a node on LongFast only (the second radio, without the channel) no longer sees the dog's position.
 - [x] Ping your tracker: answer is exact (not on a grid). Some firmware versions use the primary channel's precision instead; if the answer is rounded, report the firmware version to the owner. Pass (2026-12-01: 32 bits, 21 m, on MF Trackers; 2026-12-02 re-adopt ping exact).
 - [ ] Adopt with all 8 channel slots full on your radio: plain message, nothing changed. Adopt a second tracker: reuses the channel. Release the last tracker: channel removed from your radio.
-- [ ] Adopt with a tag on a different speed preset (for example LongTurbo, the new US default in firmware 2.8): plain message, nothing changed.
+- [ ] Adopt with a tag on a different speed preset (for example LongTurbo, the new US default in firmware 2.8): the tag is matched to your speed and frequency slot over Bluetooth, the row says so, Test passes, Release restores the old speed (owner, 2026-12-09). A different region: plain stop with a button to set the tag to yours.
 - [x] Heartbeat 1 min: follow the T1000-E lying still for 15 min: a fresh position about every minute, no knock. Turn the tag off: knock about 5 min after the last position. Pass (2026-12-01 19:16-19:31, longest gap 64 s; M3 A2 knock 5 min 30 s after the last position).
 - [x] Heartbeat 2 min: same, positions about every 2 min, no knock while still; tag off: knock about 10 min after the last position. Switch back to 1 min while hunting: confirmed, knock wait back to 5 min. Pass (2026-12-01, M3 A3 parts 1-3: knock exactly 10 min; switch back confirmed).
 - [x] Reduce motion: no breathing, static ring. Pass (2026-12-01, v42 with Remove animations on).

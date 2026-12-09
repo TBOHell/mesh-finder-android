@@ -126,7 +126,7 @@ First setup no longer shows the slider (owner, 2026-12-07): "I'm the first" uses
 
 ## Advanced: check, restore, reset
 
-- **Check my radio** (read only, says so): region; speed vs the friends you hear ("Long Fast, same as Sam, Jo and Ann", orange if different); tracker channel present and when the tag was last heard; channel count of 8; firmware; battery.
+- **Check my radio** (read only, says so): region; speed vs the friends you hear ("Long Fast, same as Sam, Jo and Ann", orange if different); tracker channel present and when the tag was last heard (a tag that hears you but whose answers never come back is said plainly, with the relay's name when known, and no fix: owner, 2026-12-09); channel count of 8; firmware; battery.
 - **Back to last working settings**: Mesh Finder saves the radio's region, speed and channels before every key turn. The plate says when ("Saved automatically at 09:12, before your last change") and is disabled when you're already on them. Applies through the bubble, key and move-together flow.
 - **Reset radio to new**: bubble text says what is erased (name, region, speed, channels), what is kept (Bluetooth pairing; the tracker key, saved in Mesh Finder), and to try Check and Back first. After the key: save the tracker key in the app, send a **config factory reset** (keeps Bluetooth bonds; never the full device reset), then first setup opens at its Check step. At the end of setup the tracker channel is added back and Rex is listened for. Locked while hunting like every key action.
 
@@ -156,7 +156,7 @@ The flow lives inside the bubble as a three-part strip (Trackers, Your radio, Li
 
 ## Names
 
-- Long name up to 24 bytes, short name up to 4 characters. Fields count bytes; a filling bar under each field shows the room left ("13 bytes left"; "Long name is 2 bytes too long (an emoji takes 4)").
+- Long name up to 39 bytes (the radio's limit; owner, 2026-12-09), short name up to 4 bytes. Fields count bytes; a filling bar under each field shows the room left ("13 bytes left"; "Long name is 2 bytes too long (an emoji takes 4)").
 - Blank is not allowed: Save stays disabled with the reason.
 
 ## Code notes (for Claude Code)
@@ -186,7 +186,7 @@ The flow lives inside the bubble as a three-part strip (Trackers, Your radio, Li
 - [ ] Back to last working settings restores the saved region, speed and channels.
 - [x] Reset radio to new: pairing kept, setup runs, tracker channel added back and Rex heard.
 - [ ] First setup on a new radio: PIN, check, region, name, join by QR, done with QR. Old firmware stops at Check. Low battery shows the note.
-- [ ] Extreme values: 24-byte name, 25-byte name (refused), emoji name, blank, 8 channels, a non-Meshtastic QR, a broken link, a QR from another region.
+- [ ] Extreme values: 39-byte name, 40-byte name (refused), emoji name, blank, 8 channels, a non-Meshtastic QR, a broken link, a QR from another region.
 - [ ] Light and dark; 360x640, 390x844, 412x915; reduce motion.
 
 ## Parked

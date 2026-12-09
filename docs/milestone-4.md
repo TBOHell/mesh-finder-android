@@ -31,7 +31,7 @@ Owner: old nodes and nodes that are too far away show only their bead on the bez
 
 | Part | Rule |
 |---|---|
-| Old | more than 10 min since heard (the same point the age text turns gray: one cue, one meaning) |
+| Old | more than 10 min since heard (the same point the age text turns gray: one cue, one meaning). One clock for everyone: your tracker does not gray sooner (owner, 2026-12-09) |
 | Too far | outside the current view: past the radar ring on the dial, off the map when unrolled |
 | What shows for them | too far: the bezel bead only. Old but in view (10 min to 1 h): faded dot with no name (0.4) plus the faded bezel bead; past 1 h: nothing, except the followed node. No trail and no edge pin for either |
 | Auto range | fits fresh nodes only (an old node can never zoom you out), with a **ceiling of 3 mi** (an existing auto step, about 5 km). Fresh nodes past it are bezel-only too. The leash still stays in view: the range is never smaller than leash x 1.08 |
@@ -68,13 +68,15 @@ Details:
 
 ```
 drift   = min(fix age x speed, 0.98 x distance)
-spread  = atan(drift / distance)          (degrees each side, capped at 85)
+spread  = asin(drift / distance)          (degrees each side, capped at 85)
 speed   = 3 m/s for your own trackers (the dog), 1.5 m/s (walking) for other nodes
 ```
 
 - Only for the followed node.
 - Nothing is drawn while the spread is 1 degree or less (a fresh fix).
 - The same old fix matters more when the node is close; that is intended.
+- **asin, not atan (owner, 2026-12-09, studio round B):** asin is the true half angle of the circle the node may be in; atan stopped at 44 degrees at the 98% cap (78 true). The 85 degree cap is reached near 99.6%.
+- Open (studio): what shows up close. Direction: once Bluetooth is heard, near mode (M5) hands over from fix age to Bluetooth distance; what friends' nodes (no Bluetooth) show is undecided.
 
 ## The band
 

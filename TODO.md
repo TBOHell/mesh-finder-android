@@ -42,7 +42,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
 
 - [ ] Light-theme orange: words and filled buttons #b25000, shapes keep #d2691e (owner, 2026-12-07). Spec: `docs/small-specs.md` (Light-theme orange). v84 built, read on the phone; owner to look.
 
-- [ ] Studio round 2026-12-09 (`prototypes/studio-round-2026-12-09/meta.md`), small builds, no radio needed: "Tracking stopped" warning in the title (`docs/milestone-3.md` part 5); long name 39 bytes (`docs/milestone-6.md` Names; confirm on 7498); arc asin (`docs/milestone-4.md`); short screens skip the half stop (`docs/notebook-depth.md` section 4); Check says plainly when answers never come back (`docs/milestone-6.md`). Navy map palette and the map following the theme wait for M7.
+- [ ] Studio round 2026-12-09 small builds (`prototypes/studio-round-2026-12-09/meta.md` lists each spec): title warning, 39-byte name (confirm on 7498), asin arc, half-stop skip, Check's plain line. Map palette waits for M7.
 
 ## Milestones
 

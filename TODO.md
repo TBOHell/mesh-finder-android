@@ -90,7 +90,8 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - [ ] Guest pass. Spec: `docs/guest-pass.md` (settled; bench passed 2026-12-07). It also fixes two finds of 2026-12-07: same-speed friends deaf when primary names differ (the slot), and a second tracker's refusal after the first moved.
     - v81 speed move passed on radios (`docs/done-log.md`).
     - v82: a scan makes or updates a pass (`meshfinder.passes.v1`), tried on the phone. Match stays until joining is built.
-    - [ ] Home record (own storage); Friends' passes plate and sheet (Rolodex, key, cover); acceptance tests.
+    - v83: home record (`meshfinder.home.v1`, homeFrom, homeWhere, homeSettled) and the connect-time check, tried on the phone; writes nothing to the radio.
+    - [ ] Friends' passes plate and sheet (Rolodex, key, cover); acceptance tests.
   - [ ] Studio picks (owner, 2026-12-07): five small radio changes. Spec: `docs/small-specs.md` (Studio picks).
   - [ ] Run the M6 acceptance tests (in the spec).
 

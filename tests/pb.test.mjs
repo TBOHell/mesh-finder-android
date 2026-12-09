@@ -200,5 +200,16 @@ const anon = MF.passFromCode(code([''], { region: 1, preset: 4 }), usLF, '').pas
 eq('pass: a code with no named channel is always a new card', [anon.key, up3.list.length], ['', 2]);
 eq('pass: another friend is a second card', MF.passUpsert(up2.list, MF.passFromCode(code(['', 'Ann'], { region: 1, preset: 4 }), usLF, '').pass).list.length, 2);
 
+// Guest pass: the home record (docs/guest-pass.md, Home)
+const home = MF.homeFrom({ usePreset: true, region: 1, preset: 0, slot: 0 }, sam, ['Sam', 'Hike'], [0x9e757498]);
+eq('home: saves region, speed, slot 0, the pass, its channels and trackers', [home.region, home.preset, home.slot, home.pass.name, home.channels.join(','), home.trackers[0].at], [1, 0, 0, 'Sam', 'Sam,Hike', 'came']);
+const lo = (preset, slot, region = 1) => ({ usePreset: true, region, preset, slot });
+eq('home: on home settings is home', MF.homeWhere(home, lo(0, 0)), 'home');
+eq('home: on the pass shows as on', MF.homeWhere(home, lo(4, sam.slot)), 'pass');
+eq('home: a hashed slot that happens to match is still not home (0 stays 0)', MF.homeWhere(home, lo(0, MF.loraSlot(1, 0, ''))), 'neither');
+eq('home: anything else is neither', [MF.homeWhere(home, lo(3, 0)), MF.homeWhere(home, lo(0, 0, 3)), MF.homeWhere(home, { usePreset: false, region: 1 })], ['neither', 'neither', 'neither']);
+eq('home: no record is none', MF.homeWhere(null, lo(0, 0)), 'none');
+eq('home: settled only when no tracker is still away', [MF.homeSettled(home), MF.homeSettled({ ...home, trackers: [{ at: 'home' }, { at: 'left' }] }), MF.homeSettled(MF.homeFrom(lo(0, 0), sam, [], []))], [false, true, true]);
+
 console.log(`\n${n - fails}/${n} passed`);
 process.exit(fails ? 1 : 0);

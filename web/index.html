@@ -791,6 +791,24 @@ const MF = (() => {
     if (i >= 0) { out[i] = { ...out[i], ...pass }; return { list: out, i, updated: true }; }
     out.push(pass); return { list: out, i: out.length - 1, updated: false };
   }
+  /* Guest pass, Home (docs/guest-pass.md): saved when a pass goes on from home. Region, speed and slot as the radio had them
+     (0 stays 0), the pass it went to, the channels that pass added (names), and which trackers came: at 'came', 'home' or 'left'. */
+  function homeFrom(lora, pass, added, trackerNums) {
+    return { region: lora.region, preset: lora.preset, slot: lora.slot || 0, pass: { key: pass.key, name: pass.name, preset: pass.preset, slot: pass.slot },
+      channels: (added || []).slice(), trackers: (trackerNums || []).map(num => ({ num, at: 'came' })) };
+  }
+  /* At connect: 'none' (no record), 'home' (finish cleaning up), 'pass' (it shows as on), 'neither' (keep the record, offer Go home).
+     Compares what the radio really has written, so a home slot of 0 matches only 0. */
+  function homeWhere(home, lora) {
+    if (!home) return 'none';
+    if (!lora || !lora.usePreset || lora.region !== home.region) return 'neither';
+    const slot = lora.slot || 0;
+    if (lora.preset === home.preset && slot === home.slot) return 'home';
+    if (lora.preset === home.pass.preset && slot === home.pass.slot) return 'pass';
+    return 'neither';
+  }
+  /* the record can go once every tracker that came is home or was deliberately left */
+  const homeSettled = home => !(home.trackers || []).some(t => t.at === 'came');
   function loraInfo(r) {
     const o = { raw: r, usePreset: !!uint(r, 1), preset: uint(r, 2) || 0, region: uint(r, 7) || 0, slot: uint(r, 11) || 0 };
     o.presetName = PRESETS[o.preset] || 'custom'; o.regionName = REGIONS[o.region] || 'unknown'; return o;
@@ -1049,7 +1067,7 @@ const MF = (() => {
     const a = Math.abs(lat).toFixed(5) + '° ' + hemi(lat, 'N', 'S'), b = Math.abs(lon).toFixed(5) + '° ' + hemi(lon, 'E', 'W');
     return { lines: [a + '  ' + b], copy: lat.toFixed(5) + ', ' + lon.toFixed(5) };
   }
-  return { trailStep, smoothTrail, speedOk, gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, adminFactoryResetConfig, REGIONS, applyLora, loraSlot, loraSlotOf, passFromCode, passUpsert, b64url, unb64, channelSet, channelUrl, parseChannelUrl, qrMatrix, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
+  return { trailStep, smoothTrail, speedOk, gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, adminFactoryResetConfig, REGIONS, applyLora, loraSlot, loraSlotOf, passFromCode, passUpsert, homeFrom, homeWhere, homeSettled, b64url, unb64, channelSet, channelUrl, parseChannelUrl, qrMatrix, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
     adminBeginEdit, adminCommitEdit, positionRequest, parseAdmin, applySpeed, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal, utm, mgrs, fmtCoord };
 })();
 if (typeof module !== 'undefined') module.exports = MF;
@@ -1072,7 +1090,7 @@ function autoOuter(far) {
   if (snug < cur) return (inst.outerAuto = snug);                                /* zoom in only with room to spare */
   return cur;
 }
-const state = { nodes: new Map(), groups: [], activeGroup: null, seen: new Set(), target: null, myNum: null, me: null, heading: null, headingSrc: 'none', mode: 'off' };
+const state = { nodes: new Map(), groups: [], activeGroup: null, seen: new Set(), target: null, myNum: null, me: null, heading: null, headingSrc: 'none', mode: 'off', home: null };
 let demoTimer = null;
 /* ---------- Settings: tracking gate + radar range (saved separately so Demo can't lose them) ---------- */
 const SKEY = 'meshfinder.settings';
@@ -1864,7 +1882,7 @@ function handleFromRadio(buf) {
     if (Number.isFinite(msg.batt)) n.batt = msg.batt;
     if (msg.text) log(nodeName(n) + ': ' + msg.text);
   }
-  else if (msg.type === 'configDone') { ble.synced = true; log('Synced node list (' + state.nodes.size + ' nodes)'); if (state.mode === 'radio' && !ble.wantDisconnect) { ble.ready = true; setStatus('Connected', 'on'); updateButtons(); setTimeout(maybeFirstSetup, 0); } }
+  else if (msg.type === 'configDone') { ble.synced = true; log('Synced node list (' + state.nodes.size + ' nodes)'); if (state.mode === 'radio' && !ble.wantDisconnect) { ble.ready = true; setStatus('Connected', 'on'); updateButtons(); homeCheck(); setTimeout(maybeFirstSetup, 0); } }
   changed('nodes');
 }
 
@@ -3700,6 +3718,23 @@ function qrScanResult(text, from) {
 const PASS_KEY = 'meshfinder.passes.v1';
 function passesLoad() { try { const d = JSON.parse(localStorage.getItem(PASS_KEY) || 'null'); return Array.isArray(d) ? d : []; } catch (e) { return []; } }
 function passesSave(list) { try { localStorage.setItem(PASS_KEY, JSON.stringify(list)); return true; } catch (e) { return false; } }
+/* Home record: its own storage, so rsSaveLastWorking (before every key turn) can never overwrite it. Kept until homeSettled
+   and the pass's channels are out, so a crash or a flat phone can't lose the way home. */
+const HOME_KEY = 'meshfinder.home.v1';
+function homeLoad() { try { const d = JSON.parse(localStorage.getItem(HOME_KEY) || 'null'); return d && d.pass ? d : null; } catch (e) { return null; } }
+function homeSave(h) { try { localStorage.setItem(HOME_KEY, JSON.stringify({ ...h, at: Date.now() })); return true; } catch (e) { return false; } }
+function homeClear() { try { localStorage.removeItem(HOME_KEY); } catch (e) {} }
+/* connect-time check (docs/guest-pass.md, Home). Writes nothing to the radio: going home and its cleanup come with the key. */
+function homeCheck() {
+  const h = homeLoad(), r = state.radio, where = MF.homeWhere(h, r && r.lora);
+  state.home = h ? { rec: h, where } : null;
+  if (!h) return;
+  const name = h.pass.name || 'Friend', left = (r ? r.channels : []).filter(c => c && c.index > 0 && h.channels.includes(c.name));
+  if (where === 'home' && MF.homeSettled(h) && !left.length) { homeClear(); state.home = null; log('Guest pass: home, nothing left to clean up; home record cleared'); }
+  else if (where === 'home') log('Guest pass: on home settings; ' + name + '’s channels or trackers still to bring home');
+  else if (where === 'pass') log('Guest pass: with ' + name + ' (' + MF.PRESETS[h.pass.preset] + ', slot ' + h.pass.slot + ')');
+  else log('Guest pass: your radio isn’t on ' + name + '’s settings or home; home record kept');
+}
 function qrPassLine(p, url, say) {   /* true when it made a pass: its line says the speed, so the older speed line is skipped */
   const r = state.radio, myL = r && r.lora; if (!myL) return false;
   const prim = r.channels[0] ? r.channels[0].name || '' : '', res = MF.passFromCode(p, myL, prim);

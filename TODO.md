@@ -40,7 +40,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
 - [ ] Test 2026-12-05: Undo after a partly failed Replace all (it rewrites the saved list); needs a test hook for an early adopt failure.
 - [ ] Owner request (2026-12-05): drop the bearing and heard line under the follow plate (kept only in Last spot) and sit the plate low by the tabs. v63, committed.
 
-- [ ] Light-theme orange: words and filled buttons #b25000, shapes keep #d2691e (owner, 2026-12-07). Spec: `docs/small-specs.md` (Light-theme orange).
+- [ ] Light-theme orange: words and filled buttons #b25000, shapes keep #d2691e (owner, 2026-12-07). Spec: `docs/small-specs.md` (Light-theme orange). v84: `--accent-ink`; read on the phone in Earth, Stone, Slate light (#b25000) and Navy (#ff8c3a); 4.53 to 5.2:1. Owner to look; screen sizes not yet checked.
 
 ## Milestones
 

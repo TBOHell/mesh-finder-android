@@ -295,3 +295,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 ## Milestones / M6 (2026-12-08 checkpoint)
 
 - [x] Advanced: Check my radio (read only), Back to last working settings, Reset radio to new (config reset, then setup, tracker channel added back).
+
+## Milestones / M2 (2026-12-09 checkpoint)
+
+- [x] Lock screen: the Pixel shows notifications there as small icons only (phone setting, not the app). Decided 2026-12-09: M8's welcome teaches it (`docs/milestone-8.md`).

@@ -47,8 +47,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
 ## Milestones
 
 - [ ] M2: tracking while the phone is in your pocket. Spec: `docs/milestone-2.md` (defined 2026-12-01). Ready for Claude Code.
-  - Done so far: 17 items, in `docs/done-log.md`.
-  - [x] Lock screen: the Pixel shows notifications there as small icons only (phone setting, not the app). Decided 2026-12-09: M8's welcome teaches it (`docs/milestone-8.md`).
+  - Done so far: 18 items, in `docs/done-log.md`.
   - [ ] Run the M2 acceptance tests (in the spec).
     - Done so far: 18 items, in `docs/done-log.md`.
     - [ ] B3 (tag off during rows 5-7) is too fast to time by hand; the late-failure run covers it; a forced early failure needs a test hook (owner's call).

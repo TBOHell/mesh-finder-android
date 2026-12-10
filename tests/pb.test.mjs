@@ -31,13 +31,13 @@ eq('begin / commit edit', hex(MF.adminBeginEdit()) + ' | ' + hex(MF.adminCommitE
 
 // 3. Hunt on an empty PositionConfig: smart on (2), gps update 15 (5), min distance 10 (10), min interval 15 (11)
 const hunt = MF.applySpeed({}, MF.SPEEDS.hunt);
-eq('hunt position config', hex(MF.pbEncode(hunt)), '10 01 28 0f 50 0a 58 0f');
+eq('hunt position config', hex(MF.pbEncode(hunt)), '10 01 28 0f 50 19 58 0f');
 // set_config { position { ... } } with a passkey
 eq('set config (hunt)', hex(MF.adminSetConfig(MF.CFG.POSITION, hunt, Uint8Array.from([1, 2]))),
-  '92 02 0a 12 08 10 01 28 0f 50 0a 58 0f aa 06 02 01 02');
+  '92 02 0a 12 08 10 01 28 0f 50 19 58 0f aa 06 02 01 02');
 
 // 3b. Heartbeat: Hunt with a 60 s broadcast (field 1) on top of the speed values
-eq('hunt + heartbeat 60', hex(MF.pbEncode(MF.applySpeed({}, Object.assign({}, MF.SPEEDS.hunt, { broadcastSecs: 60 })))), '08 3c 10 01 28 0f 50 0a 58 0f');
+eq('hunt + heartbeat 60', hex(MF.pbEncode(MF.applySpeed({}, Object.assign({}, MF.SPEEDS.hunt, { broadcastSecs: 60 })))), '08 3c 10 01 28 0f 50 19 58 0f');
 eq('calm heartbeat 900', hex(MF.pbEncode(MF.applySpeed({}, Object.assign({}, MF.SPEEDS.calm, { broadcastSecs: 900 })))), '08 84 07 10 01 28 3c 50 19 58 3c');
 
 // 4. Calm keeps everything else the tag had: broadcast secs 900 (1) and gps_mode 1 (13) survive, unknown field 99 too

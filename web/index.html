@@ -963,7 +963,7 @@ const MF = (() => {
     return out;
   }
   /* The two speeds (docs/milestone-3.md). Tuned constants: ask the owner before changing. */
-  const SPEEDS = { calm: { smart: true, minInterval: 60, minDist: 25, gpsUpdate: 60 }, hunt: { smart: true, minInterval: 15, minDist: 10, gpsUpdate: 15 } };
+  const SPEEDS = { calm: { smart: true, minInterval: 60, minDist: 25, gpsUpdate: 60 }, hunt: { smart: true, minInterval: 15, minDist: 25, gpsUpdate: 15 } };
   /* PositionConfig with a speed applied; every other field stays as the tag had it */
   const applySpeed = (raw, sp) => withFields(raw, Object.assign({ 2: W.bool(sp.smart), 5: W.varint(sp.gpsUpdate), 10: W.varint(sp.minDist), 11: W.varint(sp.minInterval) },
     sp.broadcastSecs ? { 1: W.varint(sp.broadcastSecs) } : {}));   /* heartbeat: sends even when still */

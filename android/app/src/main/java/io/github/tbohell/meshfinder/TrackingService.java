@@ -182,11 +182,18 @@ public class TrackingService extends Service {
     private void stopAsClosed() {
         running = null;
         ensureChannel(this);
-        // M3: if one of your trackers may still be in Hunt, say so: a fast tag must never be out of sight
-        String fast = look.fastTag, body = "App was closed. Tap to open Mesh Finder." + (fast == null || fast.isEmpty() ? "" : "\n" + fast + "\u2019s tag may still be fast - open Mesh Finder to reset.");
+        // M3: if one of your trackers may still be in Hunt, the warning is the title (a collapsed notification shows one line;
+        // studio round 2026-12-09). A long name is cut to 12 characters plus an ellipsis so "fast" always shows.
+        String fast = look.fastTag == null ? "" : look.fastTag.trim(), title, body;
+        if (fast.isEmpty()) { title = "Tracking stopped"; body = "App was closed. Tap to open Mesh Finder."; }
+        else {
+            if (fast.codePointCount(0, fast.length()) > 12) fast = fast.substring(0, fast.offsetByCodePoints(0, 12)).trim() + "\u2026";
+            title = fast + "\u2019s tag may still be fast";
+            body = "Tracking stopped: app was closed. Tap to set it back.";
+        }
         Notification n = new NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_mesh_tracker)
-            .setContentTitle("Tracking stopped")
+            .setContentTitle(title)
             .setContentText(body)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(openApp())

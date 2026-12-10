@@ -2921,13 +2921,13 @@ function drawScene(dt) {
   }
   ctx.globalAlpha = 1;
   /* M4: the direction band. How far off the followed node's direction could be, from the age of its last fix:
-     drift = min(age x speed, 0.98 x distance), spread = atan(drift / distance), capped at 85 deg; nothing at 1 deg or less.
+     drift = min(age x speed, 0.98 x distance), spread = asin(drift / distance), capped at 85 deg; nothing at 1 deg or less.
      Only inside 200 m (fades in from 250 m). Damped: dead zone max(3 deg, a quarter of the band), glide at most 25 deg/s,
      widens in about 1.5 s, tightens in about 3 s. Information only: the gate and every buzz stay as they are. */
   if (center && tgt && hasPos(tgt) && (mc < 0.5 || TAPE_BAND)) {
     const d = MF.distance(center, tgt), brg = MF.bearing(center, tgt), tk = myTracker(tgt);
     const fixT = tgt.exactT || tgt.heard || 0, age = fixT ? Math.max(0, (now - fixT) / 1000) : 0;
-    const drift = Math.min(age * (tk ? ARC_SPEED_MINE : ARC_SPEED_OTHER), 0.98 * d), spread = d > 0 ? Math.min(85, Math.atan(drift / d) / D2R) : 0;
+    const drift = Math.min(age * (tk ? ARC_SPEED_MINE : ARC_SPEED_OTHER), 0.98 * d), spread = d > 0 ? Math.min(85, Math.asin(Math.min(1, drift / d)) / D2R) : 0;
     const goalHalf = spread > 1 ? spread : 0, goalOp = clamp((250 - d) / 50, 0, 1), A = inst.arc || (inst.arc = { dir: brg, half: 0, op: 0 });
     if (!Number.isFinite(A.dir + A.half + A.op)) { A.dir = brg; A.half = goalHalf; A.op = 0; }   /* a bad frame must not stick (NaN never damps away) */
     if (reduceMotion) { A.dir = brg; A.half = goalHalf; A.op = goalOp; }
@@ -3384,11 +3384,15 @@ function placeSheet() {
   nb.classList.toggle('lifted', behindTabs); nb.classList.toggle('sunk', behindTabs);
 }
 /* ---------- M4 0c step 4: All nodes stops. t = 0 at half (sheet top 8 px under the radar) to 1 at full (8 px from the top) ---------- */
-const ALL = { t: 0, stop: 'half', half: 0, full: 0 };
+const ALL = { t: 0, stop: 'half', half: 0, full: 0, short: false };
+const ALL_HALF_MIN_GAP = 300;   /* studio round 2026-12-09 (C): a half stop leaving less than this between the sheet top and the tab row is skipped */
 const allTall = () => sheet.kind === 'all' && sheet.clip.classList.contains('behind');
 function allMeasure() {
   const c = sheet.clip.getBoundingClientRect(), ib = $('instBox').getBoundingClientRect();
   ALL.full = Math.max(0, c.height - 8); ALL.half = Math.max(120, Math.min(ALL.full, c.bottom - (ib.bottom + 8)));
+  /* short screens drop the half stop: All nodes opens at full, a flick down closes, the handle tap does nothing */
+  const tr = $('nbBox').querySelector('.tabrow'), tabH = tr ? tr.getBoundingClientRect().height : 0;
+  ALL.short = ALL.half - tabH < ALL_HALF_MIN_GAP; if (ALL.short) ALL.half = ALL.full;
 }
 /* the hand-over: the big radar steps back and dims, the scrim comes up, the mini radar grows in the header */
 function allSet(h) {
@@ -3398,7 +3402,7 @@ function allSet(h) {
   sheet.scrim.style.opacity = (0.5 * t).toFixed(3); sheet.scrim.style.pointerEvents = t > 0.5 ? 'auto' : 'none';
   const m = allUI.mini && allUI.mini.parentNode; if (m) Object.assign(m.style, { width: (56 * t).toFixed(1) + 'px', marginRight: (-10 * (1 - t)).toFixed(1) + 'px', opacity: t.toFixed(3), transform: `scale(${(0.4 + 0.6 * t).toFixed(3)})` });
 }
-function allGo(stop) { if (!allTall()) return; ALL.stop = stop; allSet(stop === 'full' ? ALL.full : ALL.half); }
+function allGo(stop) { if (!allTall()) return; ALL.stop = ALL.short ? 'full' : stop; allSet(stop === 'full' ? ALL.full : ALL.half); }
 function allClear() {
   sheet.el.classList.remove('tall'); sheet.el.style.height = ''; ALL.t = 0;
   Object.assign(inst.el.style, { transform: '', filter: '' }); sheet.scrim.style.opacity = ''; sheet.scrim.style.pointerEvents = '';
@@ -3465,8 +3469,8 @@ const sheetDragEnd = () => {
   sheet.el.classList.remove('held'); document.documentElement.classList.remove('alldrag');
   if (d.tall) {
     const h = sheet.el.getBoundingClientRect().height, v = d.v || 0;
-    if (d.grab && Math.abs(d.dy) < 6 && Math.abs(v) < 0.3) return allGo(d.from === 'half' ? 'full' : 'half');   /* tapping the handle toggles the stops */
-    if (v > 0.5) return d.from === 'full' ? allGo('half') : closeSheet();   /* flick down */
+    if (d.grab && Math.abs(d.dy) < 6 && Math.abs(v) < 0.3) return allGo(d.from === 'half' ? 'full' : 'half');   /* tapping the handle toggles the stops (on a short screen both are full) */
+    if (v > 0.5) return d.from === 'full' && !ALL.short ? allGo('half') : closeSheet();   /* flick down */
     if (v < -0.5) return allGo('full');                                     /* flick up */
     if (h < 0.7 * ALL.half) return closeSheet();                            /* slow release, well below half */
     return allGo(h - ALL.half < ALL.full - h ? 'half' : 'full');
@@ -3943,7 +3947,7 @@ function refreshYouStats() {
 /* ---------- M6: the Your radio sheet (docs/milestone-6.md; feel reference prototypes/radio-sheet-v4.html) ----------
    Step 1 (v56): read-only view plus the safe name change. Step 2 (v57): region picker and speed pin slider, each opening
    the change bubble. Step 3 (v58): the key in the bubble. Step 4 (v59): moving together. QR, removal, check and reset come next. Nothing here vibrates. */
-const RADIO_NAME_MAX = { long: 24, short: 4 };   /* bytes; the radio stores the short name in 4 bytes, so one emoji fills it */
+const RADIO_NAME_MAX = { long: 39, short: 4, group: 24 };   /* bytes; long is the radio's 39 (studio round 2026-12-09); the radio stores the short name in 4 bytes, so one emoji fills it; group is the setup group (channel) name, unchanged */
 const PRESET_WORDS = { LongSlow: 'Farthest, slowest', VeryLongSlow: 'Farthest, slowest (old)', LongModerate: 'Very far', LongFast: 'Far: what most radios use',
   LongTurbo: 'Far, quicker (new US radios)', MediumSlow: 'Medium range', MediumFast: 'Medium range, quicker', ShortSlow: 'Near', ShortFast: 'Near, quick', ShortTurbo: 'Nearest, quickest' };
 const REGION_WORDS = { US: 'United States', EU_868: 'Europe 868', EU_433: 'Europe 433', ANZ: 'Australia, NZ', CN: 'China', JP: 'Japan', KR: 'Korea', TW: 'Taiwan',
@@ -4103,7 +4107,7 @@ function suFillName(p) {
   ln.oninput = sn.oninput = () => { su.ln = ln.value; su.sn = sn.value; suCheckName(ln, sn, lnb, snb); suFoot(); };
   suCheckName(ln, sn, lnb, snb);
 }
-function suGroupOk() { return !!su.group.trim() && utf8Len(su.group.trim()) <= RADIO_NAME_MAX.long; }
+function suGroupOk() { return !!su.group.trim() && utf8Len(su.group.trim()) <= RADIO_NAME_MAX.group; }
 function suShowFirst(host) {
   host.textContent = '';
   const g = el('input', { type: 'text', id: 'suGroup', value: su.group, 'aria-label': 'Group name', autocomplete: 'off' });
@@ -4114,8 +4118,8 @@ function suShowFirst(host) {
     el('div', { class: 'su-note', style: 'margin-top:8px', text: 'Long Fast is what most radios use. Friends match it by scanning your QR. Nobody to lose yet, so no key is needed here.' })));
   const checkGroup = () => {
     const g2 = su.group.trim(), b = utf8Len(g2);
-    note.textContent = !g2 ? 'A group needs a name.' : b > RADIO_NAME_MAX.long ? 'That name is ' + (b - RADIO_NAME_MAX.long) + ' bytes too long.' : '';
-    note.className = 'su-note' + (!g2 || b > RADIO_NAME_MAX.long ? ' w' : '');
+    note.textContent = !g2 ? 'A group needs a name.' : b > RADIO_NAME_MAX.group ? 'That name is ' + (b - RADIO_NAME_MAX.group) + ' bytes too long.' : '';
+    note.className = 'su-note' + (!g2 || b > RADIO_NAME_MAX.group ? ' w' : '');
   };
   g.oninput = () => { su.group = g.value; checkGroup(); suFoot(); };
   makePinSlider(pin, su.preset, k => { su.preset = k; suFoot(); });
@@ -4232,7 +4236,7 @@ async function suApplyName() {
 async function suApplyJoin() {
   if (!su.first) return true;
   const g = su.group.trim();
-  if (!g || utf8Len(g) > RADIO_NAME_MAX.long) return false;
+  if (!g || utf8Len(g) > RADIO_NAME_MAX.group) return false;
   if (state.myNum == null || !radioLive()) { suStatus('Your radio isn’t connected. Nothing was changed.'); return false; }
   const want = MF.PRESETS.indexOf(SLIDER_PRESETS[su.preset]);
   const r0 = state.radio;

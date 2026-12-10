@@ -82,8 +82,8 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - [ ] Channel removal with the lead snap (the follow slide's constants); primary and MF Trackers refuse with a reason; the slot stays empty while Undo shows, then the channels below move up (owner). v60, committed; owner to try: hold, pull, early let-go returns, snap with Undo, steel lead on primary, scrolling never starts a hold.
   - [ ] Moving together: trackers first (stop if no answer), one-restart batch, 2 min listen, automatic switch-back, "Look for Rex on new settings"; no-tracker "Go back" plate for 10 min; save last working settings (region and speed; channels come with Back) before every key turn. v59, committed; owner ran it 2026-12-05.
   - [ ] QR: Show and Scan (camera plus paste); Add by default, a different speed or Replace all through the bubble. v73; Match passed 2026-12-05. Not tried: the camera on a real code, Replace all's key.
-  - [ ] Found 2026-12-05: 7498 lost "MF Trackers" (slot 3) with Doggie adopted; put back 17:09, exact Ping works. Likely cause (not proven): Adopt's failure cleanup on a re-adopt; v77 (`b7fec3f`) removes only a channel the attempt added; failure path not run (it would move the tag). Offering "Put the tracker channel back" is a studio call.
-  - [ ] Found 2026-12-07: Adopt on a different speed sends you to the Meshtastic app (Never list). Decided 2026-12-09: match over Bluetooth and say so on the row; region stops with a button (`docs/milestone-3.md`, Adopt table). Build it.
+  - [ ] 7498 lost "MF Trackers" with Doggie adopted (2026-12-05; put back). Likely Adopt's failure cleanup; v77 (`b7fec3f`) removes only its own channel; untested. Check's Put it back (v87) is the way back.
+  - [ ] Adopt on another speed: v88 matches speed and slot over Bluetooth, says so on the row; region waits for a button. Untried. Over the mesh the old speed can't go back (key goes last): Release says it stays (owner to decide).
   - [ ] Owner to try Check my radio and turn Back's key (v76 `ccbc7a3`; Check not yet at 360x640 or light).
   - [ ] First setup for a new radio: pair, check (firmware 2.7.1+, battery), region from the phone, name, join by QR / I'm the first / skip, done with your QR.
     - v78 works on 7498 (2026-12-06); untried: Pair, a speed change.
@@ -93,7 +93,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
     - v82: a scan makes or updates a pass (`meshfinder.passes.v1`), tried on the phone. Match stays until joining is built.
     - v83: home record (`meshfinder.home.v1`, homeFrom, homeWhere, homeSettled) and the connect-time check, tried on the phone; writes nothing to the radio.
     - [ ] Friends' passes plate and sheet (Rolodex, key, cover); acceptance tests.
-  - [ ] Studio picks (owner, 2026-12-07): five small radio changes. Spec: `docs/small-specs.md` (Studio picks). v87: three built, untried. Left: PIN hint (ask), Adopt on another speed.
+  - [ ] Studio picks (owner, 2026-12-07): five small radio changes. Spec: `docs/small-specs.md` (Studio picks). v87 three, v88 Adopt; untried. Left: PIN hint (ask).
   - [ ] Run the M6 acceptance tests (in the spec).
 
 Later milestones (M5, M7, M8) and the MeshTracker X1 tests: `docs/roadmap.md`. Parked ideas: `docs/parked.md`.

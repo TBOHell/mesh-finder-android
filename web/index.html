@@ -767,6 +767,20 @@ const MF = (() => {
   }
   /* the slot a radio is really on: its own channel_num, or the hashed one; null when it can't be worked out */
   const loraSlotOf = (l, primaryName) => l && (l.slot || (l.usePreset ? loraSlot(l.region, l.preset, primaryName) : null));
+  /* Adopt, tag on another speed (docs/milestone-3.md): what to write on the tag so it hears your radio. null when it already
+     does (same speed and slot), { no: 'slot' } when your slot can't be worked out, else { want: applyLora's argument,
+     slotOnly, was, now }. The slot is hashed from the primary channel's name when channel_num is 0, so with the same
+     primary name the same field is copied (0 stays 0); with another name your radio's worked-out slot is written. */
+  function tagLoraMatch(my, myPrimary, tag, tagPrimary, setRegion) {
+    const mName = myPrimary || '', tName = tagPrimary || '', mine = loraSlotOf(my, mName), theirs = setRegion ? null : loraSlotOf(tag, tName);
+    const same = !setRegion && tag.usePreset && tag.preset === my.preset &&
+      (mine != null && theirs != null ? mine === theirs : (tag.slot || 0) === (my.slot || 0) && tName === mName);
+    if (same) return null;
+    const slot = tName === mName ? (my.slot || 0) : mine;
+    if (slot == null) return { no: 'slot' };
+    return { want: { preset: my.preset, slot, ...(setRegion ? { region: my.region } : {}) },
+      slotOnly: !setRegion && tag.usePreset && tag.preset === my.preset, was: theirs, now: mine };
+  }
   /* Guest pass (docs/guest-pass.md, What a pass holds): what a scanned code is to your radio.
      { kind: 'same' } on your speed and slot (the channel list), { kind: 'pass', pass } when you couldn't hear them,
      { kind: 'no', why } when no pass can be made: 'custom' speed, 'region' (another region's code), 'slot' (can't be worked out yet).
@@ -1068,7 +1082,7 @@ const MF = (() => {
     const a = Math.abs(lat).toFixed(5) + '° ' + hemi(lat, 'N', 'S'), b = Math.abs(lon).toFixed(5) + '° ' + hemi(lon, 'E', 'W');
     return { lines: [a + '  ' + b], copy: lat.toFixed(5) + ', ' + lon.toFixed(5) };
   }
-  return { trailStep, smoothTrail, speedOk, gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, adminFactoryResetConfig, REGIONS, applyLora, loraSlot, loraSlotOf, passFromCode, passUpsert, homeFrom, homeWhere, homeSettled, b64url, unb64, channelSet, channelUrl, parseChannelUrl, qrMatrix, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
+  return { trailStep, smoothTrail, speedOk, gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, adminFactoryResetConfig, REGIONS, applyLora, loraInfo, loraSlot, loraSlotOf, tagLoraMatch, passFromCode, passUpsert, homeFrom, homeWhere, homeSettled, b64url, unb64, channelSet, channelUrl, parseChannelUrl, qrMatrix, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
     adminBeginEdit, adminCommitEdit, positionRequest, parseAdmin, applySpeed, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal, utm, mgrs, fmtCoord };
 })();
 if (typeof module !== 'undefined') module.exports = MF;
@@ -1589,8 +1603,23 @@ async function adoptReal(R) {
     const tmeta = await adminGet(tag, k => MF.adminGetMetadata(k));
     if (MF.fwNum(tmeta.metadata.firmware) < MF.fwNum(FW_MIN)) throw new Error('The tag runs firmware ' + tmeta.metadata.firmware + '. Update it to ' + FW_MIN + ' or newer, then try again. Nothing was changed.');
     const tlora = (await adminGet(tag, k => MF.adminGetConfig(MF.CFG.LORA, k))).lora;
-    if (tlora.preset !== lora.preset || tlora.usePreset !== lora.usePreset) throw new Error('The tag uses ' + tlora.presetName + ', your radio ' + lora.presetName + '. Set the same speed on both in the Meshtastic app, then try again. Nothing was changed.');
     const tch = await readChannels(tag);
+    /* Tag on another speed (docs/milestone-3.md, Adopt table, owner 2026-12-09): it is in your hand, so it is matched to your
+       speed and frequency slot inside the edit below; your radio never moves. A different region waits for a button. */
+    if (!lora.usePreset) throw new Error('Your radio uses a custom speed, so the tag can’t be matched to it. Nothing was changed.');
+    const rw = l => REGION_WORDS[l.regionName] || l.regionName, pl = l => l.usePreset ? presetLabel(l.presetName) : 'a custom speed';
+    let setRegion = false;
+    if (tlora.region !== lora.region) {
+      R(2, 'wait', tlora.region ? 'the tag is set for ' + rw(tlora) : 'the tag has no region set');
+      await adoptAsk((tlora.region ? 'The tag is set for ' + rw(tlora) : 'The tag has no region set') + ', your radio for ' + rw(lora) + '. It is in your hand, so it can be set to yours.', 'Set the tag to ' + rw(lora)); live();
+      setRegion = true; R(2, 'run');
+    }
+    const mt = MF.tagLoraMatch(lora, rch[0].name, tlora, tch[0].name, setRegion);
+    if (mt && mt.no) throw new Error('Your radio’s frequency slot in ' + rw(lora) + ' can’t be worked out yet, so the tag can’t be matched to it. Nothing was changed.');
+    const loraWant = mt ? mt.want : null;
+    const loraSaid = !mt ? '' : setRegion ? 'set to ' + rw(lora) + ', ' + pl(lora) + ' like your radio'
+      : mt.slotOnly ? 'was on frequency slot ' + (mt.was || '?') + '; set to ' + mt.now + ' like your radio'
+      : 'was on ' + pl(tlora) + '; set to ' + pl(lora) + ' like your radio';
     const tSlot = trackSlot(tch) >= 0 ? trackSlot(tch) : freeSlot(tch);
     if (tSlot < 0) throw new Error('No free channel on the tag. Remove one in the Meshtastic app, then try again. Nothing was changed.');
     const tdev = (await adminGet(tag, k => MF.adminGetConfig(MF.CFG.DEVICE, k))).device;
@@ -1606,7 +1635,9 @@ async function adoptReal(R) {
     ctx.tagSaved = halfDone ? prev.original : { device: mapToB64(tdev.raw), position: mapToB64(tpos.raw), security: mapToB64(tsec.raw), ch0: mapToB64(tch[0].raw.settings),
       chSlot: tSlot, chSlotWas: { role: tch[tSlot].role, settings: mapToB64(tch[tSlot].raw.settings) },
       otherCh: tch.filter(c => c.index > 0 && c.index !== tSlot && c.role !== MF.CH_ROLE.DISABLED && c.precision > 0).map(c => ({ index: c.index, role: c.role, settings: mapToB64(c.raw.settings) })) };
-    R(2, 'ok', 'firmware ' + tmeta.metadata.firmware.split('.').slice(0, 3).join('.') + ' · ' + (towner.long || 'no name'));
+    /* its speed, slot and region too (a try before v88 never moved them, so the tag's own are still the original) */
+    if (!ctx.tagSaved.lora) ctx.tagSaved = { ...ctx.tagSaved, lora: mapToB64(tlora.raw) };
+    R(2, 'ok', 'firmware ' + tmeta.metadata.firmware.split('.').slice(0, 3).join('.') + ' · ' + (towner.long || 'no name') + (loraWant ? ' · ' + loraSaid.replace('; set', '; will be set').replace(/^set/, 'will be set') : ''));
     /* 4 the channel key: made once on the phone, shared by all your trackers */
     const first = !state.trackChan;
     if (first) { const k = crypto.getRandomValues(new Uint8Array(32)); state.trackChan = { key: b64(k) }; }
@@ -1640,7 +1671,13 @@ async function adoptReal(R) {
     const sb = (await adminGet(tag, k => MF.adminGetConfig(MF.CFG.SECURITY, k))).security, db = (await adminGet(tag, k => MF.adminGetConfig(MF.CFG.DEVICE, k))).device;
     if (!sb.adminKeys.some(b => keyEq(b, sec.publicKey))) throw new Error('The tag did not take your radio’s key.');
     if (db.role !== MF.ROLE.TRACKER) throw new Error('The tag did not take the tracker role.');
+    if (loraWant) {   /* last before the commit: nothing goes out on the new speed until the tag restarts */
+      await adminSet(tag, k => MF.adminSetConfig(MF.CFG.LORA, MF.applyLora(tlora.raw, loraWant), k));
+      const lb = (await adminGet(tag, k => MF.adminGetConfig(MF.CFG.LORA, k))).lora;
+      if (!lb.usePreset || lb.preset !== lora.preset || lb.region !== lora.region || (lb.slot || 0) !== loraWant.slot) throw new Error('The tag did not take your radio’s speed.');
+    }
     await adminSet(tag, k => MF.adminCommitEdit(k)); ctx.committed = true;
+    if (loraWant) { R(2, 'ok', (towner.long || 'The tag') + ' ' + loraSaid); log('Adopt: ' + (towner.long || 'the tag') + ' ' + loraSaid); }
     R(6, 'ok', 'the tag restarts now');
     /* back to your radio */
     adoptMsg('Reconnecting to your radio...');
@@ -1692,16 +1729,18 @@ async function adoptReal(R) {
         await setConfirmed(state.myNum, k => MF.adminSetChannel({ index: ctx.addedRadioSlot, role: MF.CH_ROLE.DISABLED, name: '', psk: new Uint8Array(0) }, k),
           async () => (await adminGet(state.myNum, k => MF.adminGetChannel(ctx.addedRadioSlot, k))).channel.role === MF.CH_ROLE.DISABLED, false, 'removing the channel');
         undo += ' The tracker channel was taken off your radio (checked).'; }
-      if (ctx.committed && adopt.tagNum) { await restoreTag(adopt.tagNum, ctx.tagSaved, true); undo += ' The tag’s settings were put back over the mesh (checked).'; }
+      if (ctx.committed && adopt.tagNum) { const left = await restoreTag(adopt.tagNum, ctx.tagSaved, true); undo += ' The tag’s settings were put back over the mesh (checked)' + (left ? '; it stays on ' + left + '.' : '.'); }
     } catch (x) { undo += ' Could not finish putting things back (' + x.message + '). The tag’s saved settings are kept: use Release on it in Your trackers.'; state.trackers.set(adopt.tagNum, { num: adopt.tagNum, broken: true, original: ctx.tagSaved, speed: 'calm', name: '' }); saveTrackers(); }
     if (ctx.addedRadioSlot < 0 && !state.trackers.size && state.trackChan && ctx.radioSlot < 0) state.trackChan = null;
     adoptMsg(e.message + undo);
   }
 }
 /* Put the tag's saved settings back. Over the mesh each change is confirmed by reading it back; the admin key goes last
-   (after it, your radio can no longer read the tag, so that one change cannot be confirmed). */
+   (after it, your radio can no longer read the tag, so that one change cannot be confirmed).
+   Speed, slot and region (saved when Adopt matched them) go back only on the tag directly: over the mesh the tag would
+   leave your speed before your key could come off it. Returns the speed it stays on when that differs from its own, else ''. */
 async function restoreTag(tag, saved, remote) {
-  if (!saved) return;
+  if (!saved) return '';
   const G = fn => adminGet(tag, fn, remote), first = (m, f) => ((m[f] || [{ n: 0 }])[0].n);
   const ms0 = b64ToMap(saved.ch0)[7], wantPrec = ms0 ? first(MF.pb(ms0[0].bytes), 1) : 0;
   const steps = [
@@ -1716,12 +1755,16 @@ async function restoreTag(tag, saved, remote) {
       async () => (await G(k => MF.adminGetConfig(MF.CFG.DEVICE, k))).device.role === first(b64ToMap(saved.device), 1)],
     ['speed', k => MF.adminSetConfig(MF.CFG.POSITION, b64ToMap(saved.position), k),
       async () => (await G(k => MF.adminGetConfig(MF.CFG.POSITION, k))).position.minInterval === first(b64ToMap(saved.position), 11)]];
+  const oldLora = saved.lora ? MF.loraInfo(b64ToMap(saved.lora)) : null;
   if (!remote) {   /* on the tag directly: one edit, each part checked before it is committed */
+    if (oldLora) steps.push(['speed and frequency', k => MF.adminSetConfig(MF.CFG.LORA, oldLora.raw, k), async () => {
+      const l = (await G(k => MF.adminGetConfig(MF.CFG.LORA, k))).lora;
+      return l.usePreset === oldLora.usePreset && l.preset === oldLora.preset && l.region === oldLora.region && l.slot === oldLora.slot; }]);
     await adminSet(tag, k => MF.adminBeginEdit(k));
     for (const [what, set, check] of steps) { await adminSet(tag, set); if (!(await check())) throw new Error('The tag did not take back its ' + what + '.'); }
     await adminSet(tag, k => MF.adminSetConfig(MF.CFG.SECURITY, b64ToMap(saved.security), k));
     await adminSet(tag, k => MF.adminCommitEdit(k));
-    return;
+    return '';
   }
   for (const [what, set, check] of steps) await setConfirmed(tag, set, check, true, 'its ' + what);
   /* last: your radio's key off the tag. Confirmed when the tag reports it gone, or refuses your radio from then on (error 37);
@@ -1732,19 +1775,31 @@ async function restoreTag(tag, saved, remote) {
     try { return !(await adminGet(tag, k => MF.adminGetConfig(MF.CFG.SECURITY, k), true)).security.adminKeys.some(b => same(b, mine)); }
     catch (e) { return /error 37/.test(e.message); }
   }, true, 'removing your radio\u2019s key');
+  const my = state.radio && state.radio.lora;
+  if (!oldLora || !my || (oldLora.usePreset === my.usePreset && oldLora.preset === my.preset && oldLora.region === my.region && oldLora.slot === (my.slot || 0))) return '';
+  return 'your speed, ' + presetLabel(my.presetName) + ' (it was on ' + (oldLora.usePreset ? presetLabel(oldLora.presetName) : 'a custom speed') + (oldLora.region !== my.region ? ' in ' + (REGION_WORDS[oldLora.regionName] || oldLora.regionName) : '') + ')';
 }
 /* Release: the tag gets its own settings back; the channel leaves your radio when no tracker uses it any more */
 async function releaseTracker(num) {
   const t = state.trackers.get(num); if (!t) return;
   if (t.demo) { state.trackers.delete(num); changed('nodes'); return; }
   if (!radioLive()) throw new Error('Connect your radio first.');
-  await restoreTag(num, t.original, true);
+  const left = await restoreTag(num, t.original, true);
   state.trackers.delete(num);
   if (![...state.trackers.values()].some(x => !x.demo) && t.radioSlot > 0) {
     await adminSet(state.myNum, k => MF.adminSetChannel({ index: t.radioSlot, role: MF.CH_ROLE.DISABLED, name: '', psk: new Uint8Array(0) }, k));
     state.trackChan = null;
   }
-  saveTrackers(); log('Released ' + nodeName(getNode(num))); changed('nodes');
+  saveTrackers(); log('Released ' + nodeName(getNode(num)) + (left ? '; it stays on ' + left : '')); changed('nodes');
+  return left;
+}
+/* a stop on the tag that a button can lift (a different region); Cancel leaves everything as it was */
+function adoptAsk(text, label) {
+  return new Promise((res, rej) => {
+    adopt.ask = { text, label, go: () => { adopt.ask = null; adoptMsg(''); res(); },
+      no: () => { adopt.ask = null; rej(new Error('Not set. Nothing was changed.')); } };
+    adoptMsg(text);
+  });
 }
 /* Bluetooth hops: away from your radio to the tag, and back */
 function adoptFind(skipId) {
@@ -1792,7 +1847,7 @@ async function adoptDemo(R) {
   } catch (e) { if (!(e instanceof AdoptStop)) { adopt.failed = true; adoptMsg(e.message); } }
 }
 function startAdopt() {
-  adopt.run = {}; adopt.rows = []; adopt.msg = ''; adopt.done = false; adopt.failed = false; adopt.found.clear();
+  adopt.run = {}; adopt.ask = null; adopt.rows = []; adopt.msg = ''; adopt.done = false; adopt.failed = false; adopt.found.clear();
   const R = adoptRow;
   if (state.mode === 'demo') adoptDemo(R);
   else if (radioLive()) adoptReal(R);
@@ -1801,6 +1856,7 @@ function startAdopt() {
 }
 function cancelAdopt() {
   if (adopt.cancelFind && adopt.pick) adopt.cancelFind();
+  if (adopt.ask) adopt.ask.no();
   if (!adopt.onTag) adopt.run = null;   /* mid-change on the tag: let it finish or roll back, never leave it half-set */
   closeSheet();
 }
@@ -1823,12 +1879,14 @@ function drawAdopt() {
       for (const d of list) fl.append(el('button', { type: 'button', text: d.name + (Number.isFinite(d.rssi) ? '  ' + d.rssi + ' dBm' : ''), onclick: () => adopt.pick && adopt.pick(d) }));
       ul.append(el('li', { class: 'ad-list' }, fl));
     }
+    if (i === 2 && r.st === 'wait' && adopt.ask) ul.append(el('li', { class: 'ad-list' }, el('div', { class: 'ad-found' },
+      el('button', { type: 'button', class: 'primary', text: adopt.ask.label, onclick: () => adopt.ask && adopt.ask.go() }))));
   });
   box.append(ul);
   if (adopt.msg) box.append(el('p', { class: 'hint left ad-msg' + (adopt.failed ? ' bad' : ''), text: adopt.msg }));
   const busy = !adopt.done && !adopt.failed;
   box.append(el('div', { class: 'sh-row' },
-    busy ? el('button', { type: 'button', text: adopt.onTag ? 'Finishing on the tag...' : 'Cancel', onclick: cancelAdopt }) : null,
+    busy ? el('button', { type: 'button', text: adopt.onTag && !adopt.ask ? 'Finishing on the tag...' : 'Cancel', onclick: cancelAdopt }) : null,
     adopt.failed ? el('button', { type: 'button', class: 'primary', text: 'Try again', onclick: startAdopt }) : null,
     !busy ? el('button', { type: 'button', text: 'Close', onclick: () => closeSheet() }) : null));
 }
@@ -5692,7 +5750,7 @@ function syncSettingsUI() {
     const rel = el('button', { type: 'button', class: 'danger' });
     twoTap(rel, 'Release', 'Tap again: put ' + (n ? shortName(n) : 'it') + ' back', () => {
       rel.textContent = 'Releasing...';
-      releaseTracker(t.num).then(() => syncSettingsUI(), e => { rel.textContent = e.message; setTimeout(syncSettingsUI, 4000); });
+      releaseTracker(t.num).then(left => { syncSettingsUI(); if (left) $('trackerList').append(el('p', { class: 'hint left', text: 'Released. It stays on ' + left + '.' })); }, e => { rel.textContent = e.message; setTimeout(syncSettingsUI, 4000); });
     });
     tl.append(el('div', { class: 'trk-row' }, el('i', { style: 'background:' + (n ? nodeColor(n) : 'var(--mute)') }), el('span', { text: nm + (t.broken ? ' · settings not put back' : ' · ' + speedLabel(t.speed)) }), rel));
   }

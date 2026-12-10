@@ -211,5 +211,18 @@ eq('home: anything else is neither', [MF.homeWhere(home, lo(3, 0)), MF.homeWhere
 eq('home: no record is none', MF.homeWhere(null, lo(0, 0)), 'none');
 eq('home: settled only when no tracker is still away', [MF.homeSettled(home), MF.homeSettled({ ...home, trackers: [{ at: 'home' }, { at: 'left' }] }), MF.homeSettled(MF.homeFrom(lo(0, 0), sam, [], []))], [false, true, true]);
 
+// Adopt, tag on another speed (docs/milestone-3.md, Adopt table)
+const LF = (slot = 0, region = 1) => ({ usePreset: true, region, preset: 0, slot });
+eq('match: same speed, slot 0, same primary name: nothing to write', MF.tagLoraMatch(LF(), '', LF(), ''), null);
+eq('match: Medium Fast tag, same name: speed set, slot field copied (0 stays 0)', MF.tagLoraMatch(LF(), '', { ...LF(), preset: 4 }, '').want, { preset: 0, slot: 0 });
+eq('match: Long Turbo tag is not "slot only"', MF.tagLoraMatch(LF(), '', { ...LF(), preset: 9 }, '').slotOnly, false);
+const nm = MF.tagLoraMatch(LF(), '', LF(), 'Bench');
+eq('match: same speed, other primary name: your worked-out slot is written', [nm.want.slot, nm.slotOnly, nm.was, nm.now], [MF.loraSlot(1, 0, ''), true, MF.loraSlot(1, 0, 'Bench'), MF.loraSlot(1, 0, '')]);
+eq('match: other name but a channel_num landing on your slot: nothing to write', MF.tagLoraMatch(LF(), '', LF(MF.loraSlot(1, 0, '')), 'Bench'), null);
+eq('match: custom-speed tag is set to your preset', MF.tagLoraMatch(LF(), '', { usePreset: false, region: 1, preset: 0, slot: 0 }, '').want, { preset: 0, slot: 0 });
+eq('match: region set when asked, slot copied', MF.tagLoraMatch(LF(), '', LF(0, 3), '', true).want, { preset: 0, slot: 0, region: 1 });
+eq('match: region outside the slot table, other name: cannot work it out', MF.tagLoraMatch(LF(0, 3), '', { ...LF(0, 3), preset: 4 }, 'X'), { no: 'slot' });
+eq('match: region outside the slot table, same name: copied', MF.tagLoraMatch(LF(0, 3), 'A', { ...LF(0, 3), preset: 4 }, 'A').want, { preset: 0, slot: 0 });
+
 console.log(`\n${n - fails}/${n} passed`);
 process.exit(fails ? 1 : 0);

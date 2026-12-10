@@ -42,7 +42,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
 
 - [ ] Light-theme orange: words and filled buttons #b25000, shapes keep #d2691e (owner, 2026-12-07). Spec: `docs/small-specs.md` (Light-theme orange). v84 built, read on the phone; owner to look.
 
-- [ ] Studio round 2026-12-09 small builds (`prototypes/studio-round-2026-12-09/meta.md` lists each spec): title warning, 39-byte name (confirm on 7498), asin arc, half-stop skip, Check's plain line. Map palette waits for M7.
+- [ ] Studio round 2026-12-09 small builds (`prototypes/studio-round-2026-12-09/meta.md` lists each spec): v85 (`f650a83`) built title warning, 39-byte name, asin arc, half-stop skip; passed on the Pixel 2026-12-09 (360x640 and 412 All nodes, swipe-away in Hunt, 39 bytes read back on 7498). Left: Check's plain line (signal undefined). Map palette waits for M7.
 
 ## Milestones
 

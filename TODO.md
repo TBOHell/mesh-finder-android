@@ -56,7 +56,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - Done so far: 8 items, in `docs/done-log.md`.
   - [ ] Adopt a tracker: firmware and speed checks, find, pair, set up (save original settings first) including the private tracker channel on your radio and the tag, handshake with an exact Ping; "your tracker" mark only after the handshake; Release tracker restores.
     - Done so far: 4 items, in `docs/done-log.md`.
-    - [ ] Found: indoors the tag sent about every 20 s, not 60 s. Decided 2026-12-09: Hunt's minimum distance 25 m (`docs/milestone-3.md`). Built v86 (`f2f0626`), installed; first Hunt sent to a tag still to see.
+    - [ ] Found: indoors the tag sent about every 20 s, not 60 s. Decided 2026-12-09: Hunt's minimum distance 25 m (`docs/milestone-3.md`). Built v86, installed; not yet sent to a tag.
   - [ ] The way back to Calm: line plus notification until confirmed; after a swipe-away, notification hint and Calm first thing on next start.
     - Done so far: 3 items, in `docs/done-log.md`.
   - [ ] Run the M3 acceptance tests (in the spec).

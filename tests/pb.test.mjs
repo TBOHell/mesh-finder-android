@@ -216,6 +216,9 @@ const LF = (slot = 0, region = 1) => ({ usePreset: true, region, preset: 0, slot
 eq('match: same speed, slot 0, same primary name: nothing to write', MF.tagLoraMatch(LF(), '', LF(), ''), null);
 eq('match: Medium Fast tag, same name: speed set, slot field copied (0 stays 0)', MF.tagLoraMatch(LF(), '', { ...LF(), preset: 4 }, '').want, { preset: 0, slot: 0 });
 eq('match: Long Turbo tag is not "slot only"', MF.tagLoraMatch(LF(), '', { ...LF(), preset: 9 }, '').slotOnly, false);
+eq('sameLora: same speed, slot 0 and unset slot match', MF.sameLora(LF(), { ...LF(), slot: undefined }), true);
+eq('sameLora: another speed is a speed-matched tag', MF.sameLora(LF(), { ...LF(), preset: 4 }), false);
+eq('sameLora: another region or slot differs; missing settings never match', [MF.sameLora(LF(), { ...LF(), region: 3 }), MF.sameLora(LF(), { ...LF(), slot: 5 }), MF.sameLora(null, LF())], [false, false, false]);
 const nm = MF.tagLoraMatch(LF(), '', LF(), 'Bench');
 eq('match: same speed, other primary name: your worked-out slot is written', [nm.want.slot, nm.slotOnly, nm.was, nm.now], [MF.loraSlot(1, 0, ''), true, MF.loraSlot(1, 0, 'Bench'), MF.loraSlot(1, 0, '')]);
 eq('match: other name but a channel_num landing on your slot: nothing to write', MF.tagLoraMatch(LF(), '', LF(MF.loraSlot(1, 0, '')), 'Bench'), null);

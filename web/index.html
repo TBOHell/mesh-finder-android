@@ -767,6 +767,8 @@ const MF = (() => {
   }
   /* the slot a radio is really on: its own channel_num, or the hashed one; null when it can't be worked out */
   const loraSlotOf = (l, primaryName) => l && (l.slot || (l.usePreset ? loraSlot(l.region, l.preset, primaryName) : null));
+  /* same region, speed and slot field (Release of a speed-matched tag: does it need its old speed back?) */
+  const sameLora = (a, b) => !!a && !!b && a.usePreset === b.usePreset && a.preset === b.preset && a.region === b.region && (a.slot || 0) === (b.slot || 0);
   /* Adopt, tag on another speed (docs/milestone-3.md): what to write on the tag so it hears your radio. null when it already
      does (same speed and slot), { no: 'slot' } when your slot can't be worked out, else { want: applyLora's argument,
      slotOnly, was, now }. The slot is hashed from the primary channel's name when channel_num is 0, so with the same
@@ -1082,7 +1084,7 @@ const MF = (() => {
     const a = Math.abs(lat).toFixed(5) + '° ' + hemi(lat, 'N', 'S'), b = Math.abs(lon).toFixed(5) + '° ' + hemi(lon, 'E', 'W');
     return { lines: [a + '  ' + b], copy: lat.toFixed(5) + ', ' + lon.toFixed(5) };
   }
-  return { trailStep, smoothTrail, speedOk, gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, adminFactoryResetConfig, REGIONS, applyLora, loraInfo, loraSlot, loraSlotOf, tagLoraMatch, passFromCode, passUpsert, homeFrom, homeWhere, homeSettled, b64url, unb64, channelSet, channelUrl, parseChannelUrl, qrMatrix, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
+  return { trailStep, smoothTrail, speedOk, gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, adminFactoryResetConfig, REGIONS, applyLora, loraInfo, loraSlot, loraSlotOf, tagLoraMatch, sameLora, passFromCode, passUpsert, homeFrom, homeWhere, homeSettled, b64url, unb64, channelSet, channelUrl, parseChannelUrl, qrMatrix, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
     adminBeginEdit, adminCommitEdit, positionRequest, parseAdmin, applySpeed, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal, utm, mgrs, fmtCoord };
 })();
 if (typeof module !== 'undefined') module.exports = MF;
@@ -1777,7 +1779,12 @@ async function restoreTag(tag, saved, remote) {
   }, true, 'removing your radio\u2019s key');
   const my = state.radio && state.radio.lora;
   if (!oldLora || !my || (oldLora.usePreset === my.usePreset && oldLora.preset === my.preset && oldLora.region === my.region && oldLora.slot === (my.slot || 0))) return '';
-  return 'your speed, ' + presetLabel(my.presetName) + ' (it was on ' + (oldLora.usePreset ? presetLabel(oldLora.presetName) : 'a custom speed') + (oldLora.region !== my.region ? ' in ' + (REGION_WORDS[oldLora.regionName] || oldLora.regionName) : '') + ')';
+  return 'your speed, ' + presetLabel(my.presetName) + ' (it was on ' + loraWas(oldLora, my) + ')';
+}
+/* a tag's own speed in words, with its region when it differs from your radio's ("Medium Fast", "Long Fast with no region set") */
+function loraWas(o, my) {
+  return (o.usePreset ? presetLabel(o.presetName) : 'a custom speed') + (!my || o.region === my.region ? ''
+    : !o.region || o.regionName === 'UNSET' ? ' with no region set' : ' in ' + (REGION_WORDS[o.regionName] || o.regionName));
 }
 /* Release: the tag gets its own settings back; the channel leaves your radio when no tracker uses it any more */
 async function releaseTracker(num) {
@@ -1792,6 +1799,74 @@ async function releaseTracker(num) {
   }
   saveTrackers(); log('Released ' + nodeName(getNode(num)) + (left ? '; it stays on ' + left : '')); changed('nodes');
   return left;
+}
+/* A tag Adopt matched to your speed, slot or region: its saved speed differs from your radio's now. Its Release goes over
+   Bluetooth near the phone, so the old speed can go back too; the mesh Release stays the fallback (owner, 2026-12-09). */
+function speedMatched(t) {
+  if (!t || t.demo || !t.original || !t.original.lora) return null;
+  const o = MF.loraInfo(b64ToMap(t.original.lora)), my = state.radio && state.radio.lora;
+  if (!my || MF.sameLora(o, my)) return null;
+  return o;
+}
+const RELEASE_ROWS = ['Checking your radio', 'Find the tag', 'Putting the tag’s own settings back', 'Your radio’s tracker channel'];
+function startReleaseNear(num) {
+  adopt.mode = 'release'; adopt.relNum = num; adopt.relMesh = null;
+  adopt.run = {}; adopt.ask = null; adopt.rows = []; adopt.msg = ''; adopt.done = false; adopt.failed = false; adopt.found.clear();
+  if (radioLive()) releaseNear(num, adoptRow);
+  else { adopt.failed = true; adopt.msg = 'Connect your radio first.'; }
+  openSheet('adopt', {}, null);
+}
+async function releaseNear(num, R) {
+  const t = state.trackers.get(num), run = adopt.run, live = () => { if (adopt.run !== run) throw new AdoptStop('cancelled'); };
+  const radioDev = { deviceId: ble.id, name: ble.name }, old = speedMatched(t), was = old ? loraWas(old, state.radio.lora) : '';
+  const nm = state.nodes.has(num) ? nodeName(state.nodes.get(num)) : (t && t.name) || 'the tag';
+  let committed = false;
+  try {
+    if (!t) throw new Error('That tracker is gone already.');
+    R(0, 'run'); live(); R(0, 'ok', radioDev.name || 'connected');
+    R(1, 'wait'); adoptMsg('Hold ' + nm + ' near the phone and tap it in the list. It goes back to its own speed' + (was ? ', ' + was : '') + ', over Bluetooth.');
+    const dev = await adoptFind(radioDev.deviceId); live();
+    R(1, 'run', dev.name); adoptMsg('Connecting. Android may ask for a pairing PIN (a T1000-E uses 123456).');
+    await adoptToTag(dev); live();
+    if (!adopt.tagNum) throw new Error('The tag did not answer. Hold it close, check it is on, and try again. Nothing was changed.');
+    if (adopt.tagNum !== num) throw new Error('That is not ' + nm + '. Pick ' + nm + ' in the list. Nothing was changed.');
+    R(1, 'ok', dev.name); adoptMsg('');
+    R(2, 'run');
+    await restoreTag(num, t.original, false); committed = true;
+    R(2, 'ok', (was ? 'back on ' + was + '; ' : '') + 'the tag restarts now');
+    adoptMsg('Reconnecting to your radio...');
+    await adoptBackToRadio(radioDev); adoptMsg('');
+    R(3, 'run');
+    state.trackers.delete(num);
+    if (![...state.trackers.values()].some(x => !x.demo) && t.radioSlot > 0) {
+      await setConfirmed(state.myNum, k => MF.adminSetChannel({ index: t.radioSlot, role: MF.CH_ROLE.DISABLED, name: '', psk: new Uint8Array(0) }, k),
+        async () => (await adminGet(state.myNum, k => MF.adminGetChannel(t.radioSlot, k))).channel.role === MF.CH_ROLE.DISABLED, false, 'removing the channel');
+      state.trackChan = null; R(3, 'ok', 'taken off (no other trackers use it)');
+    } else R(3, 'ok', 'kept: your other trackers use it');
+    saveTrackers(); log('Released ' + nm + ' near the phone' + (was ? '; back on ' + was : '')); changed('nodes');
+    adopt.done = true; adoptMsg(nm + ' has its own settings back' + (was ? ', on ' + was : '') + '.');
+  } catch (e) {
+    if (committed) { saveTrackers(); changed('nodes'); }
+    if (e instanceof AdoptStop) { if (adopt.onTag) try { await adoptBackToRadio(radioDev); } catch (x) {} return; }
+    { const r = adopt.rows.find(x => x && x.st === 'run'); log('Release near the phone failed' + (r && r.note ? ' at "' + r.note + '"' : '') + ': ' + e.message); }
+    adopt.failed = true;
+    const i = adopt.rows.findIndex(r => r && (r.st === 'run' || r.st === 'wait')); if (i >= 0) R(i, 'fail');
+    let more = '';
+    if (adopt.onTag && !committed && !/Nothing was changed/.test(e.message)) more = ' Nothing was saved on the tag; it is still your tracker.';
+    try { if (adopt.onTag) await adoptBackToRadio(radioDev); } catch (x) { more += ' Could not reconnect to your radio (' + x.message + ').'; }
+    adoptMsg(e.message + more);
+  }
+}
+/* the fallback from the Release sheet: over the mesh, the tag stays on your speed and the sheet says so */
+async function releaseMeshFromSheet() {
+  const num = adopt.relNum;
+  if (adopt.cancelFind && adopt.pick) adopt.cancelFind();
+  adopt.run = null; adopt.failed = false; adopt.relMesh = 'run'; adopt.rows = []; adoptMsg('Releasing over the mesh...');
+  try {
+    if (adopt.onTag) await adoptBackToRadio({ deviceId: ble.id, name: ble.name });
+    const left = await releaseTracker(num);
+    adopt.done = true; adopt.relMesh = 'ok'; adoptMsg('Released over the mesh.' + (left ? ' It stays on ' + left + '.' : ''));
+  } catch (e) { adopt.failed = true; adopt.relMesh = 'fail'; adoptMsg(e.message); }
 }
 /* a stop on the tag that a button can lift (a different region); Cancel leaves everything as it was */
 function adoptAsk(text, label) {
@@ -1847,6 +1922,7 @@ async function adoptDemo(R) {
   } catch (e) { if (!(e instanceof AdoptStop)) { adopt.failed = true; adoptMsg(e.message); } }
 }
 function startAdopt() {
+  adopt.mode = 'adopt';
   adopt.run = {}; adopt.ask = null; adopt.rows = []; adopt.msg = ''; adopt.done = false; adopt.failed = false; adopt.found.clear();
   const R = adoptRow;
   if (state.mode === 'demo') adoptDemo(R);
@@ -1861,16 +1937,16 @@ function cancelAdopt() {
   closeSheet();
 }
 function buildAdoptSheet() {
-  sheet.inner.append(sheetHead('Adopt a tracker', 'var(--accent)'));
+  sheet.inner.append(sheetHead(adopt.mode === 'release' ? 'Release a tracker' : 'Adopt a tracker', adopt.mode === 'release' ? 'var(--danger,#d33)' : 'var(--accent)'));
   sheet.inner.append(el('div', { id: 'adoptBody' }));
   drawAdopt();
 }
 function drawAdopt() {
   const box = $('adoptBody'); if (!box) return; box.textContent = '';
-  const ul = el('ul', { class: 'adopt' });
-  ADOPT_ROWS.forEach((label, i) => {
+  const ul = el('ul', { class: 'adopt' }), rel = adopt.mode === 'release';
+  if (!(rel && adopt.relMesh)) (rel ? RELEASE_ROWS : ADOPT_ROWS).forEach((label, i) => {
     const r = adopt.rows[i] || { st: 'todo', note: '' };
-    const txt = i === 3 && state.trackChan && r.st === 'ok' && r.note === 'Using your tracker channel' ? 'Using your tracker channel' : label;
+    const txt = !rel && i === 3 && state.trackChan && r.st === 'ok' && r.note === 'Using your tracker channel' ? 'Using your tracker channel' : label;
     ul.append(el('li', { class: 'ad-' + r.st }, el('span', { class: 'ad-mark', 'aria-hidden': 'true' }), el('div', {}, el('b', { text: txt }), r.note ? el('small', { text: r.note }) : null)));
     if (i === 1 && r.st === 'wait') {
       const list = [...adopt.found.values()].sort((a, b) => (b.rssi || -999) - (a.rssi || -999));
@@ -1878,16 +1954,19 @@ function drawAdopt() {
       if (!list.length) fl.append(el('small', { text: 'Looking for trackers nearby...' }));
       for (const d of list) fl.append(el('button', { type: 'button', text: d.name + (Number.isFinite(d.rssi) ? '  ' + d.rssi + ' dBm' : ''), onclick: () => adopt.pick && adopt.pick(d) }));
       ul.append(el('li', { class: 'ad-list' }, fl));
+      if (rel) ul.append(el('li', { class: 'ad-list' }, el('div', { class: 'ad-found' }, el('small', { text: 'Tag not with you? Over the mesh it gets its own settings back but stays on your speed.' }),
+        el('button', { type: 'button', text: 'Release over the mesh instead', onclick: releaseMeshFromSheet }))));
     }
     if (i === 2 && r.st === 'wait' && adopt.ask) ul.append(el('li', { class: 'ad-list' }, el('div', { class: 'ad-found' },
       el('button', { type: 'button', class: 'primary', text: adopt.ask.label, onclick: () => adopt.ask && adopt.ask.go() }))));
   });
   box.append(ul);
   if (adopt.msg) box.append(el('p', { class: 'hint left ad-msg' + (adopt.failed ? ' bad' : ''), text: adopt.msg }));
-  const busy = !adopt.done && !adopt.failed;
+  const busy = !adopt.done && !adopt.failed, again = rel ? () => startReleaseNear(adopt.relNum) : startAdopt;
   box.append(el('div', { class: 'sh-row' },
-    busy ? el('button', { type: 'button', text: adopt.onTag && !adopt.ask ? 'Finishing on the tag...' : 'Cancel', onclick: cancelAdopt }) : null,
-    adopt.failed ? el('button', { type: 'button', class: 'primary', text: 'Try again', onclick: startAdopt }) : null,
+    busy && adopt.relMesh !== 'run' ? el('button', { type: 'button', text: adopt.onTag && !adopt.ask ? 'Finishing on the tag...' : 'Cancel', onclick: cancelAdopt }) : null,
+    adopt.failed ? el('button', { type: 'button', class: 'primary', text: 'Try again', onclick: again }) : null,
+    rel && adopt.failed && !adopt.relMesh && state.trackers.has(adopt.relNum) ? el('button', { type: 'button', text: 'Release over the mesh', onclick: releaseMeshFromSheet }) : null,
     !busy ? el('button', { type: 'button', text: 'Close', onclick: () => closeSheet() }) : null));
 }
 
@@ -5748,7 +5827,9 @@ function syncSettingsUI() {
   for (const t of state.trackers.values()) {
     const n = state.nodes.get(t.num), nm = t.demo ? 'Dog collar (demo)' : n ? nodeName(n) : t.name || '!' + t.num.toString(16);
     const rel = el('button', { type: 'button', class: 'danger' });
-    twoTap(rel, 'Release', 'Tap again: put ' + (n ? shortName(n) : 'it') + ' back', () => {
+    const near = speedMatched(t);
+    twoTap(rel, 'Release', near ? 'Tap again: hold it near the phone' : 'Tap again: put ' + (n ? shortName(n) : 'it') + ' back', () => {
+      if (near && !t.broken) return startReleaseNear(t.num);
       rel.textContent = 'Releasing...';
       releaseTracker(t.num).then(left => { syncSettingsUI(); if (left) $('trackerList').append(el('p', { class: 'hint left', text: 'Released. It stays on ' + left + '.' })); }, e => { rel.textContent = e.message; setTimeout(syncSettingsUI, 4000); });
     });
@@ -5838,7 +5919,7 @@ setInterval(render, 1000);
 setInterval(() => { try { refreshPings(); if (pings.size) changed('page'); } catch (e) {} }, 1000);   /* M3: ping rings and notes follow the clock */
 setInterval(() => { try { watchLeash(trackCenter(), performance.now()); syncNote(); } catch (e) { log('Leash watch error: ' + e.message); } }, 1000);   /* M2: not tied to drawing */
 requestAnimationFrame(frame);
-window.__mf = { rsApply, GEST, gateEdgeAt, drawMap: drawScene, drawScene, SPRINGS, stopFollowing, undoStop, calm, slideUI, cleanSettings, gateHalf, syncSettingsUI, openSheet, closeSheet, sheet, nbGo, tabIndex, pulses, checkGroupName, cleanName, state, setDemoHeading, setFocus, inst, terrain, ALL, allUI, draw: drawScene };
+window.__mf = { rsApply, GEST, gateEdgeAt, drawMap: drawScene, drawScene, SPRINGS, stopFollowing, undoStop, calm, slideUI, cleanSettings, gateHalf, syncSettingsUI, openSheet, closeSheet, sheet, nbGo, tabIndex, pulses, checkGroupName, cleanName, state, setDemoHeading, startReleaseNear, cancelAdopt, speedMatched, setFocus, inst, terrain, ALL, allUI, draw: drawScene };
 }
 </script>
 </body>

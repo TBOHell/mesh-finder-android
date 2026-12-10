@@ -83,7 +83,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - [ ] Moving together: trackers first (stop if no answer), one-restart batch, 2 min listen, automatic switch-back, "Look for Rex on new settings"; no-tracker "Go back" plate for 10 min; save last working settings (region and speed; channels come with Back) before every key turn. v59, committed; owner ran it 2026-12-05.
   - [ ] QR: Show and Scan (camera plus paste); Add by default, a different speed or Replace all through the bubble. v73; Match passed 2026-12-05. Not tried: the camera on a real code, Replace all's key.
   - [ ] 7498 lost "MF Trackers" with Doggie adopted (2026-12-05; put back). Likely Adopt's failure cleanup; v77 (`b7fec3f`) removes only its own channel; untested. Check's Put it back (v87) is the way back.
-  - [ ] Adopt on another speed: v88 matches speed and slot over Bluetooth, says so on the row; region waits for a button. Untried. Next: Release of a speed-matched tag near the phone over Bluetooth, mesh Release as fallback (owner, 2026-12-09: option A).
+  - [ ] Adopt on another speed: v88 matches speed and slot over Bluetooth, says so on the row; region waits for a button. Untried. v89: Release of a speed-matched tag asks for it near the phone (Bluetooth, one checked edit), mesh fallback on the sheet; sheet seen on the Pixel, untried with a tag.
   - [ ] Owner to try Check my radio and turn Back's key (v76 `ccbc7a3`; Check not yet at 360x640 or light).
   - [ ] First setup for a new radio: pair, check (firmware 2.7.1+, battery), region from the phone, name, join by QR / I'm the first / skip, done with your QR.
     - v78 works on 7498 (2026-12-06); untried: Pair, a speed change.

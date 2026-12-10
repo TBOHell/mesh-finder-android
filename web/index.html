@@ -4112,17 +4112,16 @@ function suShowFirst(host) {
   host.textContent = '';
   const g = el('input', { type: 'text', id: 'suGroup', value: su.group, 'aria-label': 'Group name', autocomplete: 'off' });
   const note = el('div', { class: 'su-note', id: 'suGroupNote' });
-  const pin = el('div');
+  /* v87 (studio picks, docs/guest-pass.md First setup): no speed slider here; a new group is on Long Fast (the slider stays in Advanced) */
+  su.preset = SLIDER_PRESETS.indexOf('LongFast');
   host.append(el('div', { class: 'su-pin' }, el('div', { class: 'su-sec', text: 'Group name' }), g, note,
-    el('div', { class: 'su-sec', text: 'Speed' }), pin,
-    el('div', { class: 'su-note', style: 'margin-top:8px', text: 'Long Fast is what most radios use. Friends match it by scanning your QR. Nobody to lose yet, so no key is needed here.' })));
+    el('div', { class: 'su-note', style: 'margin-top:8px', text: 'Your group is on Long Fast, what most radios use. Friends match it by scanning your QR. Nobody to lose yet, so no key is needed here.' })));
   const checkGroup = () => {
     const g2 = su.group.trim(), b = utf8Len(g2);
     note.textContent = !g2 ? 'A group needs a name.' : b > RADIO_NAME_MAX.group ? 'That name is ' + (b - RADIO_NAME_MAX.group) + ' bytes too long.' : '';
     note.className = 'su-note' + (!g2 || b > RADIO_NAME_MAX.group ? ' w' : '');
   };
   g.oninput = () => { su.group = g.value; checkGroup(); suFoot(); };
-  makePinSlider(pin, su.preset, k => { su.preset = k; suFoot(); });
   checkGroup();
 }
 function suFillJoin(p) {
@@ -4242,10 +4241,17 @@ async function suApplyJoin() {
   const r0 = state.radio;
   su.busy = true; su.busyText = 'Starting the group…'; suFoot();
   try {
-    if (want >= 0 && (!r0.lora.usePreset || r0.lora.preset !== want)) {
+    /* [slot] the group's main channel gets a private name, which would hash to another frequency slot: pin the standard
+       slot for the speed (the one a blank name gives), so friends who add the group as a secondary still hear it */
+    const std = want >= 0 ? MF.loraSlot(r0.lora.region, want, '') : null;
+    const change = {};
+    if (want >= 0 && (!r0.lora.usePreset || r0.lora.preset !== want)) change.preset = want;
+    if (std != null && (r0.lora.slot || 0) !== std) change.slot = std;
+    if (std == null) log('Setup group: no standard slot for this region; slot left as it is');
+    if (Object.keys(change).length) {
       const { ui } = suMoveUI();
       suStatus('Your radio will restart on ' + presetLabel(SLIDER_PRESETS[su.preset]) + '. Keep it close.');
-      if (await rsApply({ change: { preset: want } }, ui, { undo: true, radioOnly: true }) !== true) {
+      if (await rsApply({ change }, ui, { undo: true, radioOnly: true }) !== true) {
         const msg = ui.msg.textContent;
         su.busy = false; suFoot(); suStatus(msg || 'The speed was not set. Nothing was changed.'); return false;
       }
@@ -4283,25 +4289,30 @@ async function suTrackersBack() {
   const tags = [...state.trackers.values()].filter(t => !t.demo && !t.broken);
   if (!state.trackChan || !tags.length) { rsResetClear(); return true; }
   if (!r || num == null || !radioLive()) { suStatus('Your radio isn’t connected. ' + TRACK_CH + ' goes back when it is.'); return false; }
-  const key = unb64(state.trackChan.key), chs = r.channels.filter(Boolean);
   su.busy = true; su.busyText = 'Adding ' + TRACK_CH + ' back…'; suFoot(); suStatus('Adding ' + TRACK_CH + ' back to your radio…');
   try {
-    let slot = trackSlot(chs);
-    if (slot >= 0 && !keyEq(r.channels[slot].psk, key)) throw new Error('your radio has a “' + TRACK_CH + '” channel with a different key');
-    if (slot < 0) {
-      slot = freeSlot(chs); if (slot < 0) throw new Error('all 8 channel slots are full');
-      const s = slot;
-      await setConfirmed(num, k => MF.adminSetChannel({ index: s, role: MF.CH_ROLE.SECONDARY, name: TRACK_CH, psk: key, precision: 0 }, k),
-        async () => { const b = (await adminGet(num, k => MF.adminGetChannel(s, k))).channel; if (b.name === TRACK_CH && keyEq(b.psk, key)) { r.channels[s] = b; return true; } return false; },
-        false, 'the tracker channel');
-      log(TRACK_CH + ' added back in slot ' + s);
-    }
+    await trackChanPutBack(r, num);
   } catch (e) {
     su.busy = false; suFoot(); suStatus(TRACK_CH + ' wasn’t added back: ' + e.message + '. Tap again to retry.'); log('After reset: ' + e.message); return false;
   }
   su.busy = false; suFoot(); rsResetClear(); changed('nodes');
   rsListenAfterReset(tags, pend);
   return true;
+}
+/* the tracker channel back in a free slot with the key saved on the phone, confirmed by reading it back (as Adopt does).
+   Shared by the end of setup after Reset and Check my radio's "Put it back" (v87). Throws with the reason; changes nothing then. */
+async function trackChanPutBack(r, num) {
+  const key = unb64(state.trackChan.key), chs = r.channels.filter(Boolean);
+  let slot = trackSlot(chs);
+  if (slot >= 0 && !keyEq(r.channels[slot].psk, key)) throw new Error('your radio has a “' + TRACK_CH + '” channel with a different key');
+  if (slot >= 0) return slot;
+  slot = freeSlot(chs); if (slot < 0) throw new Error('all 8 channel slots are full');
+  const s = slot;
+  await setConfirmed(num, k => MF.adminSetChannel({ index: s, role: MF.CH_ROLE.SECONDARY, name: TRACK_CH, psk: key, precision: 0 }, k),
+    async () => { const b = (await adminGet(num, k => MF.adminGetChannel(s, k))).channel; if (b.name === TRACK_CH && keyEq(b.psk, key)) { r.channels[s] = b; return true; } return false; },
+    false, 'the tracker channel');
+  log(TRACK_CH + ' added back in slot ' + s);
+  return s;
 }
 async function rsListenAfterReset(tags, p) {
   const nm = list => listNames(list.map(t => nodeName(getNode(t.num))));
@@ -4869,7 +4880,10 @@ function rsCheckRows(lora, chs, meta) {
   if (adopted.length) {
     const tn = listNames(adopted.map(t => nodeName(getNode(t.num))));
     const heard = adopted.map(t => { const h = getNode(t.num).heard; return nodeName(getNode(t.num)) + (h ? ' heard ' + MF.fmtAge((now - h) / 1000) : ' not heard yet'); }).join('; ');
-    if (ts < 0) rows.push([TRACK_CH, 'Missing. Your radio can’t hear ' + tn + ' without it', W]);
+    /* v87 (studio picks): Check still writes nothing; the row offers "Put it back" with the key saved on the phone.
+       No free slot: said, no button. */
+    if (ts < 0) rows.push([TRACK_CH, 'Missing. Your radio can’t hear ' + tn + ' without it' + (state.trackChan && used.length >= 8 ? '. All 8 channel slots are full, so it can’t go back until one is removed' : ''), W,
+      state.trackChan && used.length < 8 ? 'putback' : '']);
     else if (state.trackChan && !keyEq(chs[ts].psk, unb64(state.trackChan.key))) rows.push([TRACK_CH, 'In slot ' + ts + ' with a different key than ' + tn + '’s. ' + heard, W]);
     else rows.push([TRACK_CH, 'In slot ' + ts + '. ' + heard, '']);
   } else rows.push([TRACK_CH, ts >= 0 ? 'In slot ' + ts + ', no tracker adopted' : 'Not needed: no tracker adopted', '']);
@@ -4887,15 +4901,43 @@ function renderRadioCheck() {
   if (c.reading) { box.append(el('div', { class: 'rs-note', text: 'Reading your radio…' })); return; }
   if (c.err) { box.append(el('div', { class: 'rs-note w', text: c.err })); return; }
   const flags = c.rows.filter(x => x[2]).length, g = el('div', { class: 'rs-chk' });
-  for (const [k, v, cls] of c.rows) g.append(el('span', { text: k }), el('b', { class: cls, text: v }));
-  box.append(el('div', { class: 'rs-note' + (flags ? ' w' : ''), text: 'Read at ' + new Date(c.at).toTimeString().slice(0, 5) + '. Nothing was changed. '
+  let act = null;
+  for (const [k, v, cls, a] of c.rows) {
+    g.append(el('span', { text: k }), el('b', { class: cls, text: v }));
+    if (a === 'putback') {
+      act = el('button', { class: 'rs-plate acc', type: 'button', id: 'rsPutBack' }, document.createTextNode(c.putting ? 'Putting ' + TRACK_CH + ' back…' : 'Put it back'),
+        el('small', { text: c.putMsg || 'adds ' + TRACK_CH + ' to a free slot with the key saved on this phone' }));
+      act.disabled = !!c.putting || !radioLive(); act.onclick = rsPutBack;
+    }
+  }
+  box.append(el('div', { class: 'rs-note' + (flags ? ' w' : ''), text: 'Read at ' + new Date(c.at).toTimeString().slice(0, 5) + '. ' + (c.done ? c.done + ' Nothing else was changed. ' : 'Nothing was changed. ')
     + (flags ? flags + (flags > 1 ? ' things look' : ' thing looks') + ' wrong (in orange).' : 'Everything looks right.') }), g);
+  if (act) box.append(act);
 }
-/* who you'd lose: nodes heard in the last hour (on the current settings, since that's all the radio can hear) */
+async function rsPutBack() {
+  const c = rs.check, r = state.radio, num = state.myNum;
+  if (!c || c.putting || !state.trackChan) return;
+  if (!r || num == null || !radioLive()) { c.putMsg = 'Your radio isn’t connected. Nothing was changed.'; renderRadioCheck(); return; }
+  c.putting = true; c.putMsg = ''; renderRadioCheck();
+  try {
+    const slot = await trackChanPutBack(r, num);
+    changed('nodes');
+    rs.check = { at: c.at, rows: rsCheckRows(r.lora, r.channels, r.meta), done: TRACK_CH + ' was put back in slot ' + slot + ' and read back.' };
+  } catch (e) {
+    log('Put it back: ' + e.message);
+    c.putting = false; c.putMsg = 'Not put back: ' + e.message + '. Nothing was changed.';
+  }
+  renderRadioCheck(); renderRadioChannels();
+}
+/* who you'd lose: nodes heard in the last hour (on the current settings, since that's all the radio can hear).
+   v87 (studio picks): a tracker that moves with you (rsApply moves every adopted tag that isn't broken) is left out;
+   one that won't move is always named, heard or not, since it stays behind. */
 function rsLoseLine(cur) {
   const hour = Date.now() - 3600e3, names = [];
-  for (const n of state.nodes.values()) if (n.num !== state.myNum && n.heard >= hour) names.push(nodeName(n));
-  if (!names.length) return 'Nobody heard this hour. Radios on ' + cur + ' won’t hear you after this.';
+  const moving = new Set([...state.trackers.values()].filter(t => !t.demo && !t.broken).map(t => t.num));
+  const behind = new Set([...state.trackers.values()].filter(t => !t.demo && t.broken).map(t => t.num));
+  for (const n of state.nodes.values()) if (n.num !== state.myNum && !moving.has(n.num) && (n.heard >= hour || behind.has(n.num))) names.push(nodeName(n));
+  if (!names.length) return (moving.size ? 'Nobody else heard this hour; your tracker moves with you. ' : 'Nobody heard this hour. ') + 'Radios on ' + cur + ' won’t hear you after this.';
   const list = names.length <= 3 ? names.slice(0, -1).join(', ') + (names.length > 1 ? ' and ' : '') + names[names.length - 1] : names.slice(0, 3).join(', ') + ' and ' + (names.length - 3) + ' more';
   return list + ' (heard this hour) ' + (names.length > 1 ? 'are' : 'is') + ' on ' + cur + ' and won’t hear you after this. Share your QR with them.';
 }

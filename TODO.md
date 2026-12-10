@@ -93,7 +93,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
     - v82: a scan makes or updates a pass (`meshfinder.passes.v1`), tried on the phone. Match stays until joining is built.
     - v83: home record (`meshfinder.home.v1`, homeFrom, homeWhere, homeSettled) and the connect-time check, tried on the phone; writes nothing to the radio.
     - [ ] Friends' passes plate and sheet (Rolodex, key, cover); acceptance tests.
-  - [ ] Studio picks (owner, 2026-12-07): five small radio changes. Spec: `docs/small-specs.md` (Studio picks).
+  - [ ] Studio picks (owner, 2026-12-07): five small radio changes. Spec: `docs/small-specs.md` (Studio picks). v87 built, not tried on the phone: first setup Long Fast with the standard slot pinned, no slider; who you'd lose leaves out moving trackers; Check's Put it back. Left: PIN hint (Pair page not built: ask), Adopt on another speed.
   - [ ] Run the M6 acceptance tests (in the spec).
 
 Later milestones (M5, M7, M8) and the MeshTracker X1 tests: `docs/roadmap.md`. Parked ideas: `docs/parked.md`.

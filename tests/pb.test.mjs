@@ -227,5 +227,10 @@ eq('match: region set when asked, slot copied', MF.tagLoraMatch(LF(), '', LF(0, 
 eq('match: region outside the slot table, other name: cannot work it out', MF.tagLoraMatch(LF(0, 3), '', { ...LF(0, 3), preset: 4 }, 'X'), { no: 'slot' });
 eq('match: region outside the slot table, same name: copied', MF.tagLoraMatch(LF(0, 3), 'A', { ...LF(0, 3), preset: 4 }, 'A').want, { preset: 0, slot: 0 });
 
+// v91: add_contact (66) for a node the radio never heard; bytes from meshtastic 2.7.11 (Python), read-back owner fields kept
+{ const u = MF.pb(MF.pbEncode({ 2: [MF.W.str('Neo')], 3: [MF.W.str('NEO')], 5: [MF.W.varint(71)] })), key = Uint8Array.from({ length: 32 }, (_, i) => i);
+  eq('add contact', hex(MF.adminAddContact(0x4bc6e588, u, key, Uint8Array.from([1, 2]))),
+    '92 04 43 08 88 cb 9b de 04 12 39 0a 09 21 34 62 63 36 65 35 38 38 12 03 4e 65 6f 1a 03 4e 45 4f 28 47 42 20 00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f 10 11 12 13 14 15 16 17 18 19 1a 1b 1c 1d 1e 1f 20 01 aa 06 02 01 02'); }
+
 console.log(`\n${n - fails}/${n} passed`);
 process.exit(fails ? 1 : 0);

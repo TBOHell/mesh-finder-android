@@ -669,7 +669,7 @@ const MF = (() => {
   const CFG_FIELD = { 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8 };   /* config type -> its field in Config */
   const ROLE = { CLIENT: 0, CLIENT_MUTE: 1, ROUTER: 2, TRACKER: 5, SENSOR: 6, CLIENT_HIDDEN: 8, LOST_AND_FOUND: 9 };
   const ADMIN = { GET_CHANNEL: 1, CHANNEL: 2, GET_OWNER: 3, OWNER: 4, GET_CONFIG: 5, CONFIG: 6, GET_METADATA: 12, METADATA: 13,
-    SET_OWNER: 32, SET_CHANNEL: 33, SET_CONFIG: 34, BEGIN_EDIT: 64, COMMIT_EDIT: 65, FACTORY_RESET_CONFIG: 99, PASSKEY: 101 };
+    SET_OWNER: 32, SET_CHANNEL: 33, SET_CONFIG: 34, BEGIN_EDIT: 64, COMMIT_EDIT: 65, ADD_CONTACT: 66, FACTORY_RESET_CONFIG: 99, PASSKEY: 101 };
   /* M6: never factory_reset_device (94): it also wipes the Bluetooth bonds. It is left out of ADMIN on purpose. */
   const CH_ROLE = { DISABLED: 0, PRIMARY: 1, SECONDARY: 2 };
   const PRESETS = ['LongFast', 'LongSlow', 'VeryLongSlow', 'MediumSlow', 'MediumFast', 'ShortSlow', 'ShortFast', 'LongModerate', 'ShortTurbo', 'LongTurbo'];
@@ -723,6 +723,11 @@ const MF = (() => {
   const adminSetOwner = (long, short, passkey, raw) => withKey([[ADMIN.SET_OWNER, W.msg(withFields(raw || {}, { 2: W.str(long), 3: W.str(short) }))]], passkey);
   const adminBeginEdit = passkey => withKey([[ADMIN.BEGIN_EDIT, W.bool(true)]], passkey);
   const adminCommitEdit = passkey => withKey([[ADMIN.COMMIT_EDIT, W.bool(true)]], passkey);
+  /* v91: add_contact (66), SharedContact { node_num 1, user 2, manually_verified 4 }. Puts a node with its public key in a radio's
+     node list, so the two can reach each other over the mesh before either has heard the other (a speed-matched tag, 2026-12-12:
+     Radio error 34). userRaw: the node's User as read with get_owner; its id and public_key (8) are set here, the rest kept. */
+  const adminAddContact = (num, userRaw, publicKey, passkey) => withKey([[ADMIN.ADD_CONTACT, W.msg(msg([1, W.varint(num >>> 0)],
+    [2, W.msg(withFields(userRaw || {}, { 1: W.str('!' + (num >>> 0).toString(16).padStart(8, '0')), 8: W.bytes(publicKey) }))], [4, W.bool(true)]))]], passkey);
   /* Channels. get_channel asks with index + 1 (protobuf can't send a zero). Channel { index 1, settings 2, role 3 };
      ChannelSettings { psk 2, name 3, module_settings 7 { position_precision 1 } }. */
   const adminGetChannel = (index, passkey) => withKey([[ADMIN.GET_CHANNEL, W.varint(index + 1)]], passkey);
@@ -1082,7 +1087,7 @@ const MF = (() => {
     return { lines: [a + '  ' + b], copy: lat.toFixed(5) + ', ' + lon.toFixed(5) };
   }
   return { trailStep, smoothTrail, speedOk, gridLike, pb, pbEncode, msg, withFields, W, PORT, CFG, ROLE, ADMIN, CH_ROLE, PRESETS, SPEEDS, adminGetChannel, adminSetChannel, adminGetMetadata, adminFactoryResetConfig, REGIONS, applyLora, loraInfo, loraSlot, loraSlotOf, tagLoraMatch, sameLora, passFromCode, passUpsert, homeFrom, homeWhere, homeSettled, b64url, unb64, channelSet, channelUrl, parseChannelUrl, qrMatrix, fwNum, toRadioPacket, adminGetConfig, adminGetOwner, adminSetConfig, adminSetOwner,
-    adminBeginEdit, adminCommitEdit, positionRequest, parseAdmin, applySpeed, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal, utm, mgrs, fmtCoord };
+    adminBeginEdit, adminCommitEdit, adminAddContact, positionRequest, parseAdmin, applySpeed, parseFromRadio, wantConfig, varintBytes, validLL, distance, bearing, fmtDist, fmtAge, ageClass, cardinal, utm, mgrs, fmtCoord };
 })();
 if (typeof module !== 'undefined') module.exports = MF;
 </script>
@@ -1590,6 +1595,7 @@ async function adoptReal(R) {
     if (MF.fwNum(meta.metadata.firmware) < MF.fwNum(FW_MIN)) throw new Error('Your radio runs firmware ' + meta.metadata.firmware + '. Update it to ' + FW_MIN + ' or newer in the Meshtastic app, then try again. Nothing was changed.');
     const lora = (await adminGet(me, k => MF.adminGetConfig(MF.CFG.LORA, k))).lora;
     const sec = (await adminGet(me, k => MF.adminGetConfig(MF.CFG.SECURITY, k))).security;
+    const mown = (await adminGet(me, k => MF.adminGetOwner(k))).owner;   /* v91: for add_contact on the tag */
     const rch = await readChannels(me); live();
     ctx.radioSlot = trackSlot(rch); const rFree = freeSlot(rch);
     if (ctx.radioSlot < 0 && rFree < 0) throw new Error('No free channel on your radio. Remove one in the Meshtastic app, then try again. Nothing was changed.');
@@ -1643,6 +1649,8 @@ async function adoptReal(R) {
       otherCh: tch.filter(c => c.index > 0 && c.index !== tSlot && c.role !== MF.CH_ROLE.DISABLED && c.precision > 0).map(c => ({ index: c.index, role: c.role, settings: mapToB64(c.raw.settings) })) };
     /* its speed, slot and region too (a try before v88 never moved them, so the tag's own are still the original) */
     if (!ctx.tagSaved.lora) ctx.tagSaved = { ...ctx.tagSaved, lora: mapToB64(tlora.raw) };
+    /* v91: its name and public key, so your radio can be told about it (add_contact) before anything goes over the mesh */
+    if (!ctx.tagSaved.owner && tsec.publicKey && tsec.publicKey.length) ctx.tagSaved = { ...ctx.tagSaved, owner: { user: mapToB64(towner.raw), key: b64(tsec.publicKey) } };
     R(2, 'ok', 'firmware ' + tmeta.metadata.firmware.split('.').slice(0, 3).join('.') + ' · ' + (towner.long || 'no name') + (loraWant ? ' · ' + loraSaid.replace('; set', '; will be set').replace(/^set/, 'will be set') : ''));
     /* 4 the channel key: made once on the phone, shared by all your trackers */
     const first = !state.trackChan;
@@ -1652,6 +1660,8 @@ async function adoptReal(R) {
     /* 5-7 on the tag, in one edit */
     ctx.tagTouched = true;
     await adminSet(tag, k => MF.adminBeginEdit(k));
+    /* v91: the tag learns your radio and its key, so it can answer over the mesh even if it never heard your radio */
+    await adminSet(tag, k => MF.adminAddContact(me, mown.raw, sec.publicKey, k));
     R(4, 'run');
     await adminSet(tag, k => MF.adminSetChannel({ index: tSlot, role: MF.CH_ROLE.SECONDARY, name: TRACK_CH, psk: key, precision: 32 }, k));
     const tb = (await adminGet(tag, k => MF.adminGetChannel(tSlot, k))).channel;
@@ -1690,6 +1700,7 @@ async function adoptReal(R) {
     await adoptBackToRadio(ctx.radioDev); live(); adoptMsg('');
     /* 8 the channel on your radio (its own position there stays off: unchanged) */
     R(7, 'run');
+    await addTagContact(tag, ctx.tagSaved);   /* v91: your radio learns the tag's key before Hunt */
     if (ctx.radioSlot < 0) {
       ctx.radioSlot = rFree;
       await adminSet(me, k => MF.adminSetChannel({ index: rFree, role: MF.CH_ROLE.SECONDARY, name: TRACK_CH, psk: key, precision: 0 }, k));
@@ -1745,8 +1756,15 @@ async function adoptReal(R) {
    (after it, your radio can no longer read the tag, so that one change cannot be confirmed).
    Speed, slot and region (saved when Adopt matched them) go back only on the tag directly: over the mesh the tag would
    leave your speed before your key could come off it. Returns the speed it stays on when that differs from its own, else ''. */
+/* v91: your radio gets the tag's saved name and public key (add_contact), so it can encrypt to a tag it never heard */
+async function addTagContact(tag, saved) {
+  if (!saved || !saved.owner) return;
+  await adminSet(state.myNum, k => MF.adminAddContact(tag, b64ToMap(saved.owner.user), unb64(saved.owner.key), k));
+  log('Your radio was given ' + nodeName(getNode(tag)) + '\u2019s key');
+}
 async function restoreTag(tag, saved, remote) {
   if (!saved) return '';
+  if (remote) await addTagContact(tag, saved);
   const G = fn => adminGet(tag, fn, remote), first = (m, f) => ((m[f] || [{ n: 0 }])[0].n);
   const ms0 = b64ToMap(saved.ch0)[7], wantPrec = ms0 ? first(MF.pb(ms0[0].bytes), 1) : 0;
   const steps = [

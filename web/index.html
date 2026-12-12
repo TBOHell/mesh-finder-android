@@ -1244,10 +1244,10 @@ function setPosition(num, pos, when) {
   if (pos.approx) {
     if (n.exactT && t - n.exactT < APPROX_KEEP_MS && hasPos(n)) return;   /* keep the exact fix */
     pulses.set(n.num, performance.now());
-    n.lat = pos.lat; n.lon = pos.lon; n.approx = true; if (pos.alt !== undefined) n.alt = pos.alt;
+    n.lat = pos.lat; n.lon = pos.lon; n.approx = true; n.posT = t; if (pos.alt !== undefined) n.alt = pos.alt;
     return;
   }
-  n.exactT = t; n.approx = false;
+  n.exactT = t; n.approx = false; n.posT = t;   /* v92: when the position is from, for auto range */
   pulses.set(n.num, performance.now());
   n.lat = pos.lat; n.lon = pos.lon; if (pos.alt !== undefined) n.alt = pos.alt;   /* the dot always moves: never hide where the dog might be */
   const tk = myTracker(n), limit = tk && !tk.demo ? 15 : 45;   /* m/s: your trackers / everyone else */
@@ -2022,7 +2022,7 @@ function handleFromRadio(buf) {
     if (msg.user) { n.long = msg.user.long || n.long; n.short = msg.user.short || n.short; if (msg.user.hw) n.hw = msg.user.hw; }
     const heard = plausibleTime(msg.lastHeard);
     if (heard && heard > n.heard) n.heard = heard;
-    if (msg.pos) setPosition(msg.num, msg.pos, plausibleTime(msg.pos.time) || heard || Date.now());
+    if (msg.pos) { const pt = plausibleTime(msg.pos.time) || heard; setPosition(msg.num, msg.pos, pt || Date.now()); if (!pt && n.posT && Date.now() - n.posT < 2000) n.posT = 0; }   /* v92: a position of unknown age never counts as fresh for auto range */
     if (Number.isFinite(msg.batt)) n.batt = msg.batt;
     if (Number.isFinite(msg.snr)) n.snr = msg.snr;
     if (heard && msg.num !== state.myNum) heardOn(n, msg.channel, heard);
@@ -2849,8 +2849,9 @@ function drawScene(dt) {
   ctx.fillStyle = col['--radar']; ctx.fill(); ctx.clip();
   let ring = null;
   if (center) {
-    /* M4 part 0: auto range fits fresh nodes only (an old node can never zoom you out), at most 3 mi; never inside the leash */
-    let far = 0; for (const n of shown) if (visGoal(n) > 0 && n.heard && now - n.heard < OLD_DOT_MS) far = Math.max(far, MF.distance(center, n));
+    /* M4 part 0: auto range fits fresh nodes only (an old node can never zoom you out), at most 3 mi; never inside the leash.
+       v92: fresh means heard and its position both inside 10 min; a node heard just now with an hour-old position doesn't count (owner, 2026-12-12) */
+    let far = 0; for (const n of shown) if (visGoal(n) > 0 && n.heard && now - n.heard < OLD_DOT_MS && n.posT && now - n.posT < OLD_DOT_MS) far = Math.max(far, MF.distance(center, n));
     const leashM = tgt && LEASH_STOPS.includes(tgt.leash) ? tgt.leash : 0;
     const fixedR = inst.pinch ? inst.pinch.live : RANGE_STOPS[state.settings.rangeIdx] || 0, outerT = fixedR || autoOuter(Math.max(Math.min(far, AUTO_CEIL_M), leashM * 1.08));   /* Auto keeps the leash in view */
     inst.outerDisp = inst.outerDisp && !reduceMotion && !inst.pinch ? inst.outerDisp * Math.pow(outerT / inst.outerDisp, 0.18) : outerT;
@@ -4107,7 +4108,7 @@ function refreshYouStats() {
 /* ---------- M6: the Your radio sheet (docs/milestone-6.md; feel reference prototypes/radio-sheet-v4.html) ----------
    Step 1 (v56): read-only view plus the safe name change. Step 2 (v57): region picker and speed pin slider, each opening
    the change bubble. Step 3 (v58): the key in the bubble. Step 4 (v59): moving together. QR, removal, check and reset come next. Nothing here vibrates. */
-const RADIO_NAME_MAX = { long: 39, short: 4, group: 24 };   /* bytes; long is the radio's 39 (studio round 2026-12-09); the radio stores the short name in 4 bytes, so one emoji fills it; group is the setup group (channel) name, unchanged */
+const RADIO_NAME_MAX = { long: 39, short: 4, group: 11 };   /* bytes; long is the radio's 39 (studio round 2026-12-09); the radio stores the short name in 4 bytes, so one emoji fills it; group is the setup group (channel) name: Meshtastic's channel name holds 11 bytes (owner, 2026-12-12) */
 const PRESET_WORDS = { LongSlow: 'Farthest, slowest', VeryLongSlow: 'Farthest, slowest (old)', LongModerate: 'Very far', LongFast: 'Far: what most radios use',
   LongTurbo: 'Far, quicker (new US radios)', MediumSlow: 'Medium range', MediumFast: 'Medium range, quicker', ShortSlow: 'Near', ShortFast: 'Near, quick', ShortTurbo: 'Nearest, quickest' };
 const REGION_WORDS = { US: 'United States', EU_868: 'Europe 868', EU_433: 'Europe 433', ANZ: 'Australia, NZ', CN: 'China', JP: 'Japan', KR: 'Korea', TW: 'Taiwan',
@@ -4278,7 +4279,7 @@ function suShowFirst(host) {
     el('div', { class: 'su-note', style: 'margin-top:8px', text: 'Your group is on Long Fast, what most radios use. Friends match it by scanning your QR. Nobody to lose yet, so no key is needed here.' })));
   const checkGroup = () => {
     const g2 = su.group.trim(), b = utf8Len(g2);
-    note.textContent = !g2 ? 'A group needs a name.' : b > RADIO_NAME_MAX.group ? 'That name is ' + (b - RADIO_NAME_MAX.group) + ' bytes too long.' : '';
+    note.textContent = !g2 ? 'A group needs a name.' : b > RADIO_NAME_MAX.group ? 'That name is ' + (b - RADIO_NAME_MAX.group) + ' byte' + (b - RADIO_NAME_MAX.group > 1 ? 's' : '') + ' too long (an emoji takes 4).' : (RADIO_NAME_MAX.group - b) + ' bytes left';
     note.className = 'su-note' + (!g2 || b > RADIO_NAME_MAX.group ? ' w' : '');
   };
   g.oninput = () => { su.group = g.value; checkGroup(); suFoot(); };

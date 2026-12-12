@@ -160,13 +160,10 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .ad-msg.bad{color:var(--danger,#d33)}
 .trk-row{display:flex;align-items:center;gap:10px;min-height:44px}.trk-row i{width:12px;height:12px;border-radius:50%;flex:none}.trk-row span{flex:1}
 @keyframes adspin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.ad-run .ad-mark,.ad-wait .ad-mark{animation:none;border-right-color:var(--accent)}}
+/* reduce motion (html.rm) */html.rm .ad-run .ad-mark,html.rm .ad-wait .ad-mark{animation:none;border-right-color:var(--accent)}
 .sh-ping small{color:var(--mute);font-size:13px}
-@media (prefers-reduced-motion:reduce){
-  .roster i.brC::after,.roster i.brH::after{animation:none;opacity:.7;transform:scale(1.6)}
-  .roster i.brH::before{display:none}.roster i.brH::after{border-width:3.5px}
-  .ping.shake{animation:none}}
-@media (prefers-reduced-motion:reduce){.tab{transition:none}.tab.on::before,html.linkwait .tab.on::before{animation:none}html.linkwait .tab.on::before{opacity:.45}}
+/* reduce motion (html.rm) */html.rm .roster i.brC::after,html.rm .roster i.brH::after{animation:none;opacity:.7;transform:scale(1.6)}html.rm .roster i.brH::before{display:none}html.rm .roster i.brH::after{border-width:3.5px}html.rm .ping.shake{animation:none}
+/* reduce motion (html.rm) */html.rm .tab{transition:none}html.rm .tab.on::before,html.rm.linkwait .tab.on::before{animation:none}html.rm.linkwait .tab.on::before{opacity:.45}
 /* Sheets: a page pulled out of the notebook */
 .sheetscrim{position:fixed;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .25s;z-index:29}
 .sheetscrim.on{opacity:.72;pointer-events:auto}
@@ -185,7 +182,7 @@ main>.nb{transition:transform .26s cubic-bezier(.2,.8,.2,1)}
 .nb.lifted .tabrow{filter:drop-shadow(0 -3px 5px rgba(0,0,0,.22))}
 .sheetclip.behind .sheet{left:13px;right:13px;box-shadow:0 -2px 0 var(--edge),0 -10px 30px rgba(0,0,0,.18),-8px 6px 0 0 var(--cover),-8px 6px 0 1px var(--edge),8px 12px 0 0 var(--cover),8px 12px 0 1px var(--edge)}
 .sheetclip.behind .sheet-sc{padding-bottom:60px;-webkit-mask-image:linear-gradient(#000 calc(100% - 64px),transparent calc(100% - 44px));mask-image:linear-gradient(#000 calc(100% - 64px),transparent calc(100% - 44px))}
-@media (prefers-reduced-motion:reduce){main>.nb,.nb .pin{transition:none}}
+/* reduce motion (html.rm) */html.rm main>.nb,html.rm .nb .pin{transition:none}
 .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 6px;touch-action:none;transition:width .15s,background-color .15s}
 .sheet.held .grab{width:58px;background:var(--accent)}
 /* M4 0c step 4: All nodes has two stops (half under the radar, full at the top); one value t hands the radar over to a mini radar in the header */
@@ -193,7 +190,7 @@ main>.nb{transition:transform .26s cubic-bezier(.2,.8,.2,1)}
 .mini canvas{display:block;width:56px;height:56px}
 .mini{flex:none;display:block;overflow:hidden;width:0;height:56px;margin-right:-10px;opacity:0;transform:scale(.4);transform-origin:left center;transition:width .26s cubic-bezier(.2,.8,.2,1),margin .26s cubic-bezier(.2,.8,.2,1),opacity .26s,transform .26s cubic-bezier(.2,.8,.2,1)}
 html.alldrag .sheet.tall,html.alldrag .mini,html.alldrag #inst,html.alldrag .sheetscrim{transition:none!important}
-@media (prefers-reduced-motion:reduce){.sheet.tall,.mini,.grab{transition:none}}
+/* reduce motion (html.rm) */html.rm .sheet.tall,html.rm .mini,html.rm .grab{transition:none}
 .sh-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .sh-head h3{flex:1;margin:0;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sh-head i{width:16px;height:16px;border-radius:50%;flex:none}
@@ -224,7 +221,7 @@ html.alldrag .sheet.tall,html.alldrag .mini,html.alldrag #inst,html.alldrag .she
 .roster li i{position:relative}
 .roster li.holding > i::after{animation:none;opacity:1;transform:none;border:0;content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(var(--accent) var(--hp),transparent 0);-webkit-mask:radial-gradient(circle,transparent 8.5px,#000 9px);mask:radial-gradient(circle,transparent 8.5px,#000 9px)}
 @property --hp{syntax:'<percentage>';inherits:true;initial-value:0%}
-@media (prefers-reduced-motion:reduce){.sheetscrim{transition:none}}
+/* reduce motion (html.rm) */html.rm .sheetscrim{transition:none}
 .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
 .seg button{flex:1;border:0;border-radius:0;min-height:42px;background:none;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--accent-ink);color:#fff;font-weight:600}
@@ -249,13 +246,13 @@ html.alldrag .sheet.tall,html.alldrag .mini,html.alldrag #inst,html.alldrag .she
 .calm{display:flex;flex-direction:column;align-items:center;gap:8px}
 .calmtxt{font-size:15px;text-align:center;color:var(--ink)}
 .settling .calmtxt::before{content:'';display:inline-block;width:11px;height:11px;margin-right:8px;border-radius:50%;border:2px solid var(--accent);border-right-color:transparent;vertical-align:-1px;animation:adspin 1s linear infinite}   /* a tag settling back to Calm */
-@media (prefers-reduced-motion:reduce){.settling .calmtxt::before{animation:none}}
+/* reduce motion (html.rm) */html.rm .settling .calmtxt::before{animation:none}
 .calmtag{display:inline-block;font-size:12px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-right:8px}
 .undo{position:relative;overflow:hidden;flex:none;font-size:14px;font-weight:600;min-height:40px;padding:0 18px;border-radius:99px}
 .undo .drain{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--accent);transform-origin:left}
 .undo.go .drain{animation:drain 8s linear forwards}
 @keyframes drain{to{transform:scaleX(0)}}
-@media (prefers-reduced-motion:reduce){.undo .drain{animation:none}}
+/* reduce motion (html.rm) */html.rm .undo .drain{animation:none}
 .tabrow{flex:none;display:flex;align-items:flex-end;gap:0;position:relative;z-index:2}
 .tabrow .tabs{flex:1 1 auto;min-width:0;margin-left:-14px;pointer-events:none}
 .tabrow .tabs .tab{pointer-events:auto}
@@ -269,14 +266,14 @@ html.alldrag .sheet.tall,html.alldrag .mini,html.alldrag #inst,html.alldrag .she
 .idx.on{background:var(--paper);box-shadow:inset 0 3px 0 var(--accent)}
 .idx:active{transform:translateY(1px)}
 .idx:focus-visible{outline:3px solid var(--accent);outline-offset:-4px}
-@media (prefers-reduced-motion:reduce){.idx{transition:none}}   /* the All tab's colour fade too: nothing animates with reduce motion (0c test 5) */
+/* reduce motion (html.rm) */html.rm .idx{transition:none}   /* the All tab's colour fade too: nothing animates with reduce motion (0c test 5) */
 .sig{display:inline-flex;align-items:flex-end;gap:1.5px;height:10px}
 .sig i{display:block;width:2.5px;border-radius:1px;background:var(--status);opacity:.28}
 .sig i:nth-child(1){height:30%}.sig i:nth-child(2){height:55%}.sig i:nth-child(3){height:80%}.sig i:nth-child(4){height:100%}
 .sig[data-b="1"] i:nth-child(-n+1),.sig[data-b="2"] i:nth-child(-n+2),.sig[data-b="3"] i:nth-child(-n+3),.sig[data-b="4"] i{opacity:1}
 .sig.wait i{animation:sigwait 1.2s ease-in-out infinite}.sig.wait i:nth-child(2){animation-delay:.15s}.sig.wait i:nth-child(3){animation-delay:.3s}.sig.wait i:nth-child(4){animation-delay:.45s}
 @keyframes sigwait{0%,100%{opacity:.28}50%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.sig.wait i{animation:none;opacity:.6}}
+/* reduce motion (html.rm) */html.rm .sig.wait i{animation:none;opacity:.6}
 .rc-list{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
 .rc-dev{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px}
 .rc-dev b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -357,7 +354,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 .rs-warn{font-size:13px;color:var(--mute);border-left:3px solid var(--line);padding:4px 10px;margin:8px 0 4px}
 .rs-chk{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px;margin:8px 0 2px}.rs-chk>span{color:var(--mute)}.rs-chk>b{font-weight:500}.rs-chk>b.warm{color:var(--warm)}
 .rs-val{text-align:center;margin:8px 0 2px}.rs-val b{display:block;font-size:20px}.rs-val small{color:var(--mute);font-size:13px}
-@media (prefers-reduced-motion:reduce){.rs-cam video,.rs-qr,.rs-fold,.rs-chev,.rs-bb i,.rs-plate,.rs-plate .dr{transition:none}}
+/* reduce motion (html.rm) */html.rm .rs-cam video,html.rm .rs-qr,html.rm .rs-fold,html.rm .rs-chev,html.rm .rs-bb i,html.rm .rs-plate,html.rm .rs-plate .dr{transition:none}
 /* M6 step 2: speed pin slider, region picker, change bubble */
 .menuplates{margin:12px 0 4px}.menuplates .rs-plate+.rs-plate{margin-top:8px}
 .rs-readout{text-align:center;margin:8px 0 2px;min-height:48px}.rs-readout b{display:block;font-size:20px;transition:color .2s}.rs-readout small{color:var(--mute);font-size:13px}
@@ -387,7 +384,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 .rs-kwarn b{color:var(--north)}
 .rs-kwarn:after{content:'';position:absolute;bottom:-8px;left:calc(50% - 7px);width:12px;height:12px;background:var(--card);border-right:1.5px solid var(--north);border-bottom:1.5px solid var(--north);transform:rotate(45deg)}
 .rs-kwarn.out{opacity:0;transition:opacity .25s}
-@media (prefers-reduced-motion:reduce){.rs-kwarn{animation:none}}
+/* reduce motion (html.rm) */html.rm .rs-kwarn{animation:none}
 .rs-keywrap.shake svg{animation:rsShake .32s}
 @keyframes rsShake{20%{transform:translateX(-5px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}
 .rs-khint{text-align:center;font-size:13px;color:var(--mute);min-height:20px}
@@ -397,8 +394,8 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 .rs-fmsg{font-size:14px;margin-top:10px;min-height:20px;line-height:1.45}
 .rs-fplate{position:relative;overflow:hidden;width:100%;min-height:52px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-size:15px}
 .rs-fplate:active{transform:scale(.98)}.rs-fplate i{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--accent);transition:width linear}
-@media (prefers-reduced-motion:reduce){.rs-keywrap.shake svg{animation:none}}
-@media (prefers-reduced-motion:reduce){.rs-bub{animation:none}.rs-bub.out,.rs-bbody,.rs-readout b{transition:none}}
+/* reduce motion (html.rm) */html.rm .rs-keywrap.shake svg{animation:none}
+/* reduce motion (html.rm) */html.rm .rs-bub{animation:none}html.rm .rs-bub.out,html.rm .rs-bbody,html.rm .rs-readout b{transition:none}
 /* M6 First setup: five sideways pages with a five-part progress bar. Nothing here vibrates.
    The layer sits under the sheet scrim (29) so a sheet (the camera, for Join) opens above it. */
 .su{position:fixed;inset:0;z-index:28;background:var(--bg);padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(8px + env(safe-area-inset-bottom,0px));transform:translateY(100%);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
@@ -444,7 +441,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 .rs-plate.chosen::after{content:'\2713';position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:18px}
 .su-bb{height:4px;border-radius:2px;background:var(--line);margin:5px 2px 0;overflow:hidden}.su-bb i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}.su-bb.over i{background:var(--danger,#c0502a)}
 .su-pin label,.su-pin .su-sec{display:block;font-size:12px;color:var(--mute);margin:14px 2px 4px;letter-spacing:.04em;text-transform:uppercase}
-@media (prefers-reduced-motion:reduce){.su,.su-page,.su-prog i b,.su-pick,.su-field input,.su-bb i,.su-foot button{transition:none}.su-foot button:active{transform:none}}
+/* reduce motion (html.rm) */html.rm .su,html.rm .su-page,html.rm .su-prog i b,html.rm .su-pick,html.rm .su-field input,html.rm .su-bb i,html.rm .su-foot button{transition:none}html.rm .su-foot button:active{transform:none}
 
 </style>
 </head>
@@ -1215,7 +1212,13 @@ function drawMini() {
   }
   ctx.globalAlpha = 1;
 }
-const reduceMotion = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+/* reduce motion, live: Android's WebView reads "Remove animations" only when the process starts, so the shell
+   (MainActivity.onResume) passes the setting in each time the app comes back; html.rm carries it to the CSS */
+let reduceMotion = false;
+{ let mq = null; try { mq = matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) {}
+  const setRM = on => { reduceMotion = !!on; document.documentElement.classList.toggle('rm', reduceMotion); };
+  setRM(mq && mq.matches); try { mq.addEventListener('change', () => setRM(mq.matches)); } catch (e) {}
+  window.__mfReduceMotion = setRM; }
 /* The trail as drawn: smoothed (display only), cached until the trail changes; its end meets the dot unless the dot sits
    on an unconfirmed (impossible) fix or a rough position. */
 const trailCache = new Map();
@@ -1263,13 +1266,14 @@ function plausibleTime(unixSec) {
 const MAX_GROUPS = 30, NAME_MAX = 24;
 const activeGroupObj = () => state.groups.find(g => g.id === state.activeGroup) || null;
 const allOpen = () => sheet.kind === 'all' && !sheet.clip.hidden && !sheet.closing;   /* M4 0b: the radar shows everyone while All nodes is open */
-const inActive = num => { if (allOpen()) { const q = allUI.q && allUI.q.value, n = q && q.trim() && state.nodes.get(num); return !n || nodeMatch(n, q); } const g = activeGroupObj(); return g ? g.members.has(num) : true; };
+const inActive = num => { if (allOpen()) { const q = allUI.q && allUI.q.value, n = searchQ(q) && state.nodes.get(num); return !n || nodeMatch(n, q); } const g = activeGroupObj(); return g ? g.members.has(num) : true; };
 const isNewNode = n => n.num !== state.myNum && !state.seen.has(n.num);   /* heard first since All nodes or a group editor was last open */
 function markSeen() { let any = false; for (const k of state.nodes.keys()) if (!state.seen.has(k)) { state.seen.add(k); any = true; } if (any) changed('seen'); }
 function fixActive() { if (!state.groups.length) state.activeGroup = null; else if (!activeGroupObj()) state.activeGroup = state.groups[0].id; }
 /* search in All nodes and the group editor: long name, short name, nickname, node ID; case-insensitive, spaces trimmed */
+const searchQ = q => String(q || '').replace(/\p{Cf}/gu, '').trim();   /* invisible format characters (zero-width space, BOM) are not a query: one alone shows everyone */
 function nodeMatch(n, q) {
-  q = String(q || '').trim().toLowerCase(); if (!q) return true;
+  q = searchQ(q).toLowerCase(); if (!q) return true;
   const hx = n.num.toString(16);
   return [nodeName(n), n.long, n.short, n.nick, '!' + hx.padStart(8, '0'), '!' + hx].some(t => t && String(t).toLowerCase().includes(q));
 }
@@ -2805,6 +2809,7 @@ function drawScene(dt) {
   const g = sceneGeo(W, Hh), { cx, cy, Ro, Ri, bw, Rr, Rm } = g;
   inst.geo = mc > 0.999 && inst.focus === 'map' ? { map: true, tapeY: g.tapeY, tapeH: g.tapeH, pxDeg: g.pxDeg } : { cx, cy, Ri, Ro };
   const hits = [], now = Date.now(), pnow = performance.now();
+  for (const [k, t0] of inst.showRip) if (pnow - t0 >= SHOW_RIP_MS) inst.showRip.delete(k);   /* out-of-range dots never draw theirs */
   const shown = shownNodes(); inst.miniPts = []; inst.miniH = H;
   for (const n of shown) { const gl = visGoal(n), v = inst.vis.get(n.num); inst.vis.set(n.num, v == null || reduceMotion ? gl : v + (gl - v) * 0.16); }
   const vis = n => inst.vis.get(n.num) || 0;
@@ -5542,7 +5547,7 @@ function buildGroupSheet(opts) {
     box.textContent = '';
     const q = srch.value, list = all.filter(n => nodeMatch(n, q)), nw = list.filter(isNewNode), rest = list.filter(n => !isNewNode(n));
     if (!all.length) { box.append(el('div', { class: 'sh-sec', text: 'No nodes heard yet' })); return; }
-    if (!list.length) { box.append(el('p', { class: 'pg-note', text: 'No nodes match “' + q.trim() + '”.' })); return; }
+    if (!list.length) { box.append(el('p', { class: 'pg-note', text: 'No nodes match “' + searchQ(q) + '”.' })); return; }
     const sec = (title, nodes) => {
       if (!nodes.length) return;
       const ul = el('ul', { class: 'checks' });
@@ -5606,7 +5611,7 @@ function drawAllList(force) {
   if (force || sig !== allUI.sig) {
     allUI.sig = sig; const box = allUI.list; box.textContent = '';
     if (!all.length) box.append(el('p', { class: 'pg-note', text: 'No nodes yet. Connect your radio or try Demo, both in the menu.' }));
-    else if (!list.length) box.append(el('p', { class: 'pg-note', text: 'No nodes match “' + q.trim() + '”.' }));
+    else if (!list.length) box.append(el('p', { class: 'pg-note', text: 'No nodes match “' + searchQ(q) + '”.' }));
     else {
       /* owner, 2026-12-05: nodes in any of your groups first, apart from nodes only heard */
       const mine = list.filter(inG), rest = list.filter(n => !inG(n)), split = state.groups.length && mine.length && rest.length;

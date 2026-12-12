@@ -28,15 +28,15 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - Done so far: 1 item, in `docs/done-log.md`.
 - [ ] Owner request (2026-12-01, on a walk): trail smoothing. **Decided: Thin + avg + round.** Spec: `docs/small-specs.md` (Trail smoothing).
   - Done so far: 1 item, in `docs/done-log.md`.
-- [ ] Owner screenshot (2026-12-01): a long press on the Edit button selected its text and opened Android's Copy / Share bar. No UI text should be selectable: `user-select: none` (and `-webkit-touch-callout: none`) on everything except text fields. Check buttons, tabs, rows, the node line under the radar.
+- [x] Owner screenshot (2026-12-01): long press selected the Edit button's text. Built in v50 (`user-select: none` on html, text fields excepted); checked 2026-12-12 on the Pixel: buttons, tabs, radar, sheet head all compute `none`.
   - Done so far: 1 item, in `docs/done-log.md`.
 - [ ] Owner request (2026-12-05): You and Your radio move into the menu; tapping the radar centre no longer opens You (nearby nodes still select and follow). v59, committed b008201, checked on the Pixel.
 - [ ] Found 2026-12-05: after Disconnect, a second leftover Bluetooth connection kept 7498 connected (not advertising, so Connect found nothing). v59 closes any earlier connection before connecting. Check: Disconnect, then Connect finds 7498 again.
 - [ ] Owner request (2026-12-05): notebook tabs rounded to match the other UI. Built v74 (top corners about 8 px, slant and square bottom kept), committed; seen on the Pixel in Navy dark. Owner to look.
 - [ ] Owner report (2026-12-05): the key bubble opened partly under the tab row. v75 keeps it whole in view as it opens and grows (3 sizes checked). Committed. Owner to look.
-- [ ] Found 2026-12-05 (moved from the Design Brain card's open questions): search for a zero-width space shows `No nodes match “”`.
-- [ ] Found 2026-12-05: changing reduce motion needs an app restart to take effect.
-- [ ] Found 2026-12-05: the rubber band past full shows only 8 px; ripples queue for every newly shown node, but only in-range dots draw them.
+- [x] Found 2026-12-05: search for a zero-width space showed `No nodes match ""`. v90: invisible format characters are dropped from the query (one alone shows everyone); checked on the Pixel.
+- [x] Found 2026-12-05: changing reduce motion needed an app restart (the WebView reads it only at process start). v90: MainActivity passes Android's animation setting to the page on every resume; CSS follows `html.rm`. Checked on the Pixel: cold start and resume, on and off.
+- [ ] Found 2026-12-05: the rubber band past full shows only 8 px (the full stop sits 8 px under the clip top; owner to choose a fix). Ripple half fixed in v90: queued ripples past their 900 ms are dropped each frame, drawn or not.
 - [ ] Test 2026-12-05: Undo after a partly failed Replace all (it rewrites the saved list); needs a test hook for an early adopt failure.
 - [ ] Owner request (2026-12-05): drop the bearing and heard line under the follow plate (kept only in Last spot) and sit the plate low by the tabs. v63, committed.
 

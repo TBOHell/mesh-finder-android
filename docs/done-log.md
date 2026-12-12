@@ -299,3 +299,9 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 ## Milestones / M2 (2026-12-09 checkpoint)
 
 - [x] Lock screen: the Pixel shows notifications there as small icons only (phone setting, not the app). Decided 2026-12-09: M8's welcome teaches it (`docs/milestone-8.md`).
+
+## Small stuff (2026-12-12 checkpoint)
+
+- [x] Owner screenshot (2026-12-01): long press selected the Edit button's text. Built in v50 (`user-select: none` on html, text fields excepted); checked 2026-12-12 on the Pixel: buttons, tabs, radar, sheet head all compute `none`.
+- [x] Found 2026-12-05: search for a zero-width space showed `No nodes match ""`. v90: invisible format characters are dropped from the query (one alone shows everyone); checked on the Pixel.
+- [x] Found 2026-12-05: changing reduce motion needed an app restart (the WebView reads it only at process start). v90: MainActivity passes Android's animation setting to the page on every resume; CSS follows `html.rm`. Checked on the Pixel: cold start and resume, on and off.

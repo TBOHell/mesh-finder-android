@@ -71,6 +71,15 @@ From `TODO.md`: Light-theme orange (owner, 2026-12-07). Reference: `prototypes/o
 - **Why:** 4.5 to 5.2:1 on the light page and paper colors (goal 4.5; `#d2691e` is 3.2 to 3.6). Lost: `#a34d12`, too dark.
 - **Check:** every light theme at 360x640, 390x844, 412x915; dark themes look the same as before.
 
+## Tab gray
+
+From `TODO.md` (studio round 2026-12-12, owner pick 1B): light-theme inactive tab names measured 3.95-4.04:1 (target 4.5). Instead of a tab-only ink, darken `--mute` everywhere.
+
+- **`--mute` darkens in the light themes** to the candidate hexes: Earth `#62615c`, Stone `#5e5e5e`, Slate `#545e68` (4.60-4.62:1 on the tab). Dark themes and Navy keep their own `--mute`.
+- **One gray, one meaning:** no new tab-only token and no new gray. `--mute` is the one secondary text color (tab names, hint lines, section labels, distances, small print all use it), so darkening it lifts contrast everywhere it appears.
+- **Owner: keep only a few colors and tones** of them. Every screen shifts a little — look at each after the change.
+- **Check:** inactive tab names reach 4.5:1; every light theme at 360x640, 390x844, 412x915; dark themes and Navy look the same as before.
+
 ## Studio picks
 
 From `TODO.md`: Studio picks (owner, 2026-12-07; `prototypes/studio-picks/`). The M6 spec has the two first-setup changes; the guest pass spec has the rest.

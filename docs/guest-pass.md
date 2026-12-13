@@ -131,7 +131,7 @@ Unchecked trackers stay home; their row says "can't hear you until you go home".
 ## Acceptance tests
 
 - [x] Bench job above (2026-12-07, 7498 and Doggie).
-- [ ] Same speed and slot: added to the channel list, no pass. Different: a pass, and nothing on the radio changes.
+- [x] Same speed and slot: added to the channel list, no pass. Different: a pass, and nothing on the radio changes. (2026-12-13, 7498: Medium Fast "Sam" made a pass, slot 15, export identical; Long Fast slot 20 "Pal" added, then Undo. Joining must be driven by PointerEvents: `ps` is a const, out of `peek`'s reach.)
 - [ ] Join with no tracker, hear Sam, go home: region, speed, slot and channels read back exactly as before.
 - [ ] Join with Doggie checked: tag first, then radio, heard. Home the same way.
 - [ ] Doggie unchecked: stays home, says so, heard again after going home.

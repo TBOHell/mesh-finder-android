@@ -159,7 +159,7 @@ html.linkwait .tab.on::before{animation:stripeIn .3s cubic-bezier(.2,.8,.2,1),st
 .ad-found{display:flex;flex-direction:column;gap:6px;width:100%}
 .ad-found button{text-align:left}
 .ad-msg.bad{color:var(--danger,#d33)}
-.trk-row{display:flex;align-items:center;gap:10px;min-height:44px}.trk-row i{width:12px;height:12px;border-radius:50%;flex:none}.trk-row span{flex:1}
+.trk-row{display:flex;align-items:center;gap:10px;min-height:44px}.trk-slide{margin:2px 0 12px}.slide.trk-slide .txt b{flex:none}.slide.trk-slide .txt .d{font-size:13px;font-weight:400;color:var(--mute);flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}.trk-row i{width:12px;height:12px;border-radius:50%;flex:none}.trk-row span{flex:1}
 @keyframes adspin{to{transform:rotate(360deg)}}
 /* reduce motion (html.rm) */html.rm .ad-run .ad-mark,html.rm .ad-wait .ad-mark{animation:none;border-right-color:var(--accent)}
 .sh-ping small{color:var(--mute);font-size:13px}
@@ -3408,8 +3408,10 @@ function undoStop() {
 const LEAD = { BREAK: 0.88, RESIST_FROM: 0.6, RESIST_SPAN: 0.55, RESIST_K: 1.6, THICK_MIN: 1.5, THICK_ADD: 20.5, THICK_POW: 1.8,
   WHITE_FROM: 0.78, WHITE_CORE: 0.55, WHITE_AT: 0.62, WHITE_HOLD: 0.6, WHITE_ARMED: 0.95, SNAP: 0.75, BACK_MS: 380 };
 const ease = { outCubic: k => 1 - (1 - k) ** 3, outElastic: k => k === 1 ? 1 : 1 - 2 ** (-9 * k) * Math.cos(k * 7), backOut: (t, c) => { t -= 1; return 1 + t * t * ((c + 1) * t + c); } };
-const slideUI = { el: $('slide'), knob: $('slide').querySelector('.knob'), knobDot: $('slide').querySelector('.knob i'), txt: $('slide').querySelector('.txt'),
-  svg: $('slide').querySelector('.lead'), ln: $('slide').querySelector('.lead .ln'), wh: $('slide').querySelector('.lead .wh'), grad: $('leadWhite'),
+/* one lead slide: the follow slide, and each tracker's Release slide in the menu (owner, 2026-12-12: Release pulls like Hunt) */
+function leadSlide(root, onSnap, what) {
+const S = { el: root, knob: root.querySelector('.knob'), knobDot: root.querySelector('.knob i'), txt: root.querySelector('.txt'),
+  svg: root.querySelector('.lead'), ln: root.querySelector('.lead .ln'), wh: root.querySelector('.lead .wh'), grad: root.querySelector('linearGradient'),
   drag: null, for: null, kp: 0, x: 0, anim: 0, snapping: false, color: '#888',
   max() { return Math.max(1, this.el.clientWidth - this.knob.offsetWidth - 6); },
   /* finger travel -> knob position: 1:1 up to 60%, then the lead pulls back (reaches 100% at 115% of the track) */
@@ -3450,7 +3452,7 @@ const slideUI = { el: $('slide'), knob: $('slide').querySelector('.knob'), knobD
   snap() {
     if (this.snapping) return;
     const m = this.max(), S = LEAD.SNAP, dur = 480 * (0.7 + 0.3 * S);
-    let gone = false; const done = () => { if (!gone) { gone = true; stopFollowing('slide'); } };
+    let gone = false; const done = () => { if (!gone) { gone = true; onSnap(); } };
     this.snapping = true; this.ln.setAttribute('d', ''); this.wh.setAttribute('d', '');
     if (reduceMotion) { this.x = m; this.draw(); done(); return; }
     setTimeout(done, dur + 260);   /* on its own timer: the animation only shows it (frames can stall, the let-go must not) */
@@ -3472,21 +3474,24 @@ const slideUI = { el: $('slide'), knob: $('slide').querySelector('.knob'), knobD
     };
     this.anim = requestAnimationFrame(f);
   } };
-gesture(slideUI.knob, { final: true, drag: { axis: 'x', slop: 0,
-  start() { if (slideUI.snapping) return; cancelAnimationFrame(slideUI.anim); slideUI.drag = { p: 0, b: slideUI.x }; slideUI.draw(); },
-  move(c, dx) { if (slideUI.drag) slideUI.drag.p = slideUI.set(slideUI.pull(slideUI.drag.b + dx), false); },
-  end(c, dx, dy, vx, vy, cancel) { if (cancel) { slideUI.drag = null; slideUI.set(0, true); } else slideEnd(); } } });
-function slideEnd() {
-  const d = slideUI.drag; slideUI.drag = null; if (!d) return;
-  if (d.p >= LEAD.BREAK) slideUI.snap();
-  else { if (d.p > 0.04) log('Slide let go early: still following'); slideUI.set(0, true); }
-}
-slideUI.el.addEventListener('keydown', e => {
-  if (slideUI.snapping) return;
-  if (e.key === 'ArrowRight') { e.preventDefault(); slideUI.kp = Math.min(1, slideUI.kp + 0.25); if (slideUI.kp >= 1) { slideUI.kp = 0; slideUI.x = slideUI.max(); slideUI.draw(); slideUI.snap(); } else slideUI.tween(slideUI.kp * slideUI.max(), 200, ease.outCubic); }
-  if (e.key === 'ArrowLeft' || e.key === 'Escape') { slideUI.kp = 0; slideUI.set(0, true); }
+gesture(S.knob, { final: true, drag: { axis: 'x', slop: 0,
+  start() { if (S.snapping) return; cancelAnimationFrame(S.anim); S.drag = { p: 0, b: S.x }; S.draw(); },
+  move(c, dx) { if (S.drag) S.drag.p = S.set(S.pull(S.drag.b + dx), false); },
+  end(c, dx, dy, vx, vy, cancel) {
+    const d = S.drag; S.drag = null;
+    if (cancel || !d) return S.set(0, true);
+    if (d.p >= LEAD.BREAK) S.snap();
+    else { if (d.p > 0.04) log(what + ' let go early: nothing changed'); S.set(0, true); }
+  } } });
+S.el.addEventListener('keydown', e => {
+  if (S.snapping) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); S.kp = Math.min(1, S.kp + 0.25); if (S.kp >= 1) { S.kp = 0; S.x = S.max(); S.draw(); S.snap(); } else S.tween(S.kp * S.max(), 200, ease.outCubic); }
+  if (e.key === 'ArrowLeft' || e.key === 'Escape') { S.kp = 0; S.set(0, true); }
 });
-slideUI.el.addEventListener('blur', () => { if (slideUI.kp && !slideUI.snapping) { slideUI.kp = 0; slideUI.set(0, true); } });
+S.el.addEventListener('blur', () => { if (S.kp && !S.snapping) { S.kp = 0; S.set(0, true); } });
+return S;
+}
+const slideUI = leadSlide($('slide'), () => stopFollowing('slide'), 'Follow slide');
 window.addEventListener('resize', () => { if (!slideUI.drag && !slideUI.snapping) slideUI.set(0, false); });
 $('undoBtn').onclick = undoStop;
 
@@ -3674,7 +3679,7 @@ function twoTap(btn, label, armedLabel, action) {
 function buildSheet(opts) {
   stashMenu(); sheet.inner.textContent = '';
   openerTabs();
-  if (sheet.kind === 'menu') { sheet.el.style.setProperty('--sheetc', 'var(--status)'); sheet.inner.append(menu.el); syncSettingsUI(); }
+  if (sheet.kind === 'menu') { sheet.el.style.setProperty('--sheetc', 'var(--status)'); sheet.inner.append(menu.el); syncSettingsUI(true); }
   else if (sheet.kind === 'node') buildNodeSheet();
   else if (sheet.kind === 'you') buildYouSheet();
   else if (sheet.kind === 'radio') buildRadioSheet();
@@ -6203,20 +6208,40 @@ $('btnMenu').onclick = () => toggleMenu();
 menu.el.querySelector('.sh-close').onclick = () => closeSheet();
 
 /* ---------- Settings controls (the menu sheet goes see-through while you adjust, so you can watch the compass) ---------- */
-function syncSettingsUI() {
-  const tl = $('trackerList'); tl.textContent = '';
+/* Your trackers: each one's Release is the follow slide's lead (owner, 2026-12-12; the two-tap button lost its arming to the
+   list rebuilding on every packet while the menu was open). The list is rebuilt only when it changes, never under a finger. */
+const trk = { slides: [], sig: '', seq: 0 };
+const trkBusy = () => trk.slides.some(s => s.drag || s.snapping || s.kp || s.busy);
+function trackerSlide(t, who, near) {
+  const n = state.nodes.get(t.num), id = 'trkWhite' + (++trk.seq);
+  const sub = t.demo ? 'demo' : near && !t.broken ? 'hold it near the phone' : 'puts ' + who + '\u2019s settings back';
+  const root = el('div', { class: 'slide trk-slide', tabindex: '0', role: 'slider', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0',
+    'aria-label': 'Slide right to release ' + who + (near && !t.broken ? ', then hold it near the phone' : '') });
+  root.innerHTML = `<div class="txt"><b>Release</b><span class="d"></span></div><div class="chev" aria-hidden="true">\u203a\u203a\u203a</div><svg class="lead" aria-hidden="true"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><path class="ln" fill="none" stroke-linecap="round"/><path class="wh" fill="none" stroke-linecap="round" stroke="url(#${id})"/></svg><div class="knob"><i></i></div>`;
+  root.querySelector('.d').textContent = sub;
+  const S = leadSlide(root, () => {
+    if (near && !t.broken) { S.busy = false; return startReleaseNear(t.num); }
+    S.busy = true; root.querySelector('.d').textContent = 'releasing\u2026';
+    releaseTracker(t.num).then(left => { S.busy = false; syncSettingsUI(true); if (left) $('trackerList').append(el('p', { class: 'hint left', text: 'Released. It stays on ' + left + '.' })); },
+      e => { root.querySelector('.d').textContent = e.message; setTimeout(() => { S.busy = false; syncSettingsUI(true); }, 4000); });
+  }, 'Release slide');
+  S.color = n ? nodeColor(n) : '#888'; S.knobDot.style.background = S.color; S.draw();
+  trk.slides.push(S);
+  return root;
+}
+function syncSettingsUI(force) {
+  const tl = $('trackerList');
+  const sig = JSON.stringify([...state.trackers.values()].map(t => { const n = state.nodes.get(t.num); return [t.num, t.demo, t.broken, t.speed, t.name, n && nodeName(n), n && nodeColor(n), !!speedMatched(t)]; }));
+  if (trkBusy()) {}   /* a finger or a release in flight: leave the list alone; the next change after it rebuilds */
+  else if (force || sig !== trk.sig || !tl.firstChild) {
+  trk.sig = sig; trk.slides = []; tl.textContent = '';
   for (const t of state.trackers.values()) {
     const n = state.nodes.get(t.num), nm = t.demo ? 'Dog collar (demo)' : n ? nodeName(n) : t.name || '!' + t.num.toString(16);
-    const rel = el('button', { type: 'button', class: 'danger' });
-    const near = speedMatched(t);
-    twoTap(rel, 'Release', near ? 'Tap again: hold it near the phone' : 'Tap again: put ' + (n ? shortName(n) : 'it') + ' back', () => {
-      if (near && !t.broken) return startReleaseNear(t.num);
-      rel.textContent = 'Releasing...';
-      releaseTracker(t.num).then(left => { syncSettingsUI(); if (left) $('trackerList').append(el('p', { class: 'hint left', text: 'Released. It stays on ' + left + '.' })); }, e => { rel.textContent = e.message; setTimeout(syncSettingsUI, 4000); });
-    });
-    tl.append(el('div', { class: 'trk-row' }, el('i', { style: 'background:' + (n ? nodeColor(n) : 'var(--mute)') }), el('span', { text: nm + (t.broken ? ' · settings not put back' : ' · ' + speedLabel(t.speed)) }), rel));
+    tl.append(el('div', { class: 'trk-row' }, el('i', { style: 'background:' + (n ? nodeColor(n) : 'var(--mute)') }), el('span', { text: nm + (t.broken ? ' \u00b7 settings not put back' : ' \u00b7 ' + speedLabel(t.speed)) })),
+      trackerSlide(t, nm, speedMatched(t)));
   }
   if (!state.trackers.size) tl.append(el('p', { class: 'hint left', text: 'None yet.' }));
+  }
   $('heartbeat').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === huntBeat())));
   $('heartbeatHint').textContent = huntBeat() === 120 ? 'Still dog checks in every 2 min. Warns after 10 min of silence.' : 'Still dog checks in every minute. Warns after 5 min of silence.';
   $('releaseBox').hidden = !BEAD_RELEASE;

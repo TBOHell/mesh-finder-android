@@ -134,7 +134,7 @@ First setup no longer shows the slider (owner, 2026-12-07): "I'm the first" uses
 
 Starts when the app connects to a radio whose region is unset (a new radio won't transmit until it is set), or after Reset. One step per page, pages slide sideways with weight, a five-part progress bar on top, Back and a big Next plate in the thumb zone. No key anywhere: there is nobody to lose yet.
 
-1. **Pair**: "New radio found" with name and signal, and one line before Connect: "Android will ask for a PIN next. It's on the radio's screen, or 123456." Android's own box takes the PIN; Mesh Finder has no PIN field (owner, 2026-12-07).
+1. **Pair**: "New radio found" with name and signal, and one line before Connect: "Android will ask for a PIN next. It's on the radio's screen, or 123456." Android's own box takes the PIN; Mesh Finder has no PIN field (owner, 2026-12-07). Not built (the plugin can't pass the PIN); until it is, the PIN line sits above Connect radio in the menu (owner, 2026-12-12, studio board 3, pick 3A; `docs/small-specs.md`, Studio round 3).
 2. **Check** (reads only): firmware and battery. Firmware older than 2.7.1: "This radio needs an update first" with the Meshtastic app pointer; Next becomes "Check again" and setup cannot continue. Battery under 50%: a note, setup continues.
 3. **Region**: "Your phone says United States" (from the phone's country, no network); Next reads "Use US"; "Choose another region" opens the list.
 4. **Name**: long and short with byte bars; blank or too long keeps Next disabled with the reason.

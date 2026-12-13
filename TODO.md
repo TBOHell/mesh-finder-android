@@ -43,6 +43,8 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
 
 - [ ] Studio round 2026-12-12: tab gray, stretch band, arc fade, Check asks once (specs: `prototypes/studio-round-2026-12-12/meta.md`). All four written in v93 (`9acc54f`, no phone; 103/103, headless Demo at 3 sizes). Left: install, then look at each light theme, pull All nodes past full, watch a friend's arc fade, run Check on a tag heard in the last 10 min (and the Neo's error 34).
 
+- [ ] Studio board 3 (owner, 2026-12-12): grip ridges on the All nodes handle, and the PIN line above Connect radio. Spec: `docs/small-specs.md` (Studio round 3). Not built. Pick 1C (near mode's gate smoothed) waits for M5.
+
 ## Milestones
 
 - [ ] M2: tracking while the phone is in your pocket. Spec: `docs/milestone-2.md` (defined 2026-12-01). Ready for Claude Code.
@@ -92,7 +94,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
     - v82: a scan makes or updates a pass (`meshfinder.passes.v1`), tried on the phone. Match stays until joining is built.
     - v83: home record (`meshfinder.home.v1`, homeFrom, homeWhere, homeSettled) and the connect-time check, tried on the phone; writes nothing to the radio.
     - [ ] Friends' passes plate and sheet (Rolodex, key, cover); acceptance tests.
-  - [ ] Studio picks (owner, 2026-12-07): five small radio changes. Spec: `docs/small-specs.md` (Studio picks). v87 three, v88 Adopt; untried. Left: PIN hint (ask).
+  - [ ] Studio picks (owner, 2026-12-07): five small radio changes. Spec: `docs/small-specs.md` (Studio picks). v87 three, v88 Adopt; untried. PIN hint: decided on board 3 (see Studio board 3 above).
   - [ ] Run the M6 acceptance tests (in the spec).
 
 Later milestones (M5, M7, M8) and the MeshTracker X1 tests: `docs/roadmap.md`. Parked ideas: `docs/parked.md`.

@@ -76,7 +76,7 @@ speed   = 3 m/s for your own trackers (the dog), 1.5 m/s (walking) for other nod
 - Nothing is drawn while the spread is 1 degree or less (a fresh fix).
 - The same old fix matters more when the node is close; that is intended.
 - **asin, not atan (owner, 2026-12-09, studio round B):** asin is the true half angle of the circle the node may be in; atan stopped at 44 degrees at the 98% cap (78 true). The 85 degree cap is reached near 99.6%.
-- Close-range arc for friends (no Bluetooth), decided 2026-12-12 (studio round 2, pick 3A): **fade by spread** — full at 45 deg, gone at 60 deg each side, eased; the bead and distance stay. Once Bluetooth is heard, near mode (M5) hands over from fix age to Bluetooth distance; where else this same fade lives is open (board 3, starting with near mode).
+- Close-range arc for friends (no Bluetooth), decided 2026-12-12 (studio round 2, pick 3A): **fade by spread** — full at 45 deg, gone at 60 deg each side, eased; the bead and distance stay. Once Bluetooth is heard, near mode (M5) hands over from fix age to Bluetooth distance; near mode does not take this fade: its gate is smoothed and never fades (owner, 2026-12-12, studio board 3, pick 1C; `docs/milestone-5.md`). The fade stays on friends' arcs; the compass needle was parked.
 
 ## The band
 

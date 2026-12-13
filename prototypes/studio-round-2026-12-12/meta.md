@@ -1,4 +1,4 @@
-# Studio round 2026-12-12 (board 2)
+# Studio round 2026-12-12 (boards 2 and 3)
 
 - Date: 2026-12-12
 - Version: v92 (no app changes)
@@ -13,6 +13,10 @@
   3. Close-range arc for friends: A, fade by spread (full at 45 deg, gone at 60 deg each side, eased; bead and distance stay). `docs/milestone-4.md`.
   4. Check's "never come back": B, Check asks the tag once (read-only, only if heard in the last 10 min, 30 s wait); no answer or a radio error is said in plain words. Needs words for error 34 in `ROUTING_WORDS`. `docs/milestone-6.md`.
   5. Children's museum lens: C, folded into principles; layered depth is universal principle 18 (owner: universal). The lens stays as a review checklist. No app-repo spec.
-- Pending on board 3 (https://claude.ai/artifact/W2MZ3LXWXz2ptVcryJYSVp): the tactile handle for pick 2 (agent picks B, grip ridges that squeeze); where else the arc's spread fade lives, starting with the tracker's Bluetooth near mode (M5); the first-setup PIN hint (agent picks A, one line before Connect).
-- Parked: tab option C (lighter tab).
+- Board 3 (https://claude.ai/artifact/W2MZ3LXWXz2ptVcryJYSVp, private to the owner), picked 2026-12-12: 1C 2B 3A; written into the specs on 2026-12-12:
+  1. Near mode's gate under Bluetooth jitter: C, smooth it, never fade (owner over the agent's A). Uses M5's existing 2 s averaging and 2 s width ease; a new acceptance test checks it doesn't lag walking in. The arc's fade stays friends-only. `docs/milestone-5.md`, `docs/milestone-4.md`.
+  2. All nodes handle: B, grip ridges that press in when held and squeeze past full. `docs/small-specs.md` (Studio round 3), `docs/notebook-depth.md` section 4.
+  3. First-setup PIN hint: A, one line above Connect radio while no radio has connected yet. `docs/small-specs.md` (Studio round 3), `docs/milestone-6.md`.
+  Parked: 1A same fade, 1B soft edges, compass needle fade; 2A squashing pill, 2C finger notch; 3B wait for the Pair page.
+- Parked: tab option C (lighter tab); board 3's losers (above).
 - Design bible: `design-brain/projects/mesh-finder/bible.md#studio-round-2-the-owners-picks`

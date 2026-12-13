@@ -89,3 +89,50 @@ From `TODO.md`: Studio picks (owner, 2026-12-07; `prototypes/studio-picks/`). Th
 - **Check my radio, tracker channel missing:** a "Put it back" button on that row, using the key saved on the phone. Check itself still writes nothing. No free slot: say so, change nothing.
 - **Who you'd lose:** leave out a tracker that is moving with you; name one that isn't.
 - **No change (confirmed):** Replace all keeps refusing when it would move you off a tracker's frequency; Add skips channels with no name, Replace all copies them.
+
+## Studio round 3
+
+From studio board 3 (owner, 2026-12-12; `prototypes/studio-round-2026-12-12/meta.md`, Board 3). Two small builds here; pick 1C (near mode's gate) is in `docs/milestone-5.md`.
+
+### All nodes grip ridges (pick 2B)
+
+```
+ still            held              past full (60 px+)
+ .----------.     .----------.      .------------.
+ | ======== |     |##========|      |  ≡≡≡≡≡≡≡≡  |   ridges squeeze together,
+ | ======== |     |##========|      |            |   recess widens a little
+ | ======== |     |##========|      '------------'
+ '----------'     '----------'       x0.2 stretch shows below the header
+  All nodes        recess presses in
+```
+
+- **Replaces the pill** at the top of the All nodes header, and the pill's hold feedback (widens 44 -> 58 px, turns accent; `docs/notebook-depth.md` section 4).
+- **Still:** three ridges, each 2 px tall with 1 px rounded ends, 3 px apart, in `--mute`; inside a recess 56 px wide, padding 5 px by 8 px, radius 8 px, fill `--bg`, `inset 0 1px 2px rgba(0,0,0,.18)`. No new color: `--mute` is the gray darkened in board 2.
+- **Held** (pointer down on the handle or header): the recess presses in, `inset 0 2px 4px rgba(0,0,0,.3)`, fill `--line`; 120 ms, then holds.
+- **Past full:** with q = min(1, past / 60 px), the ridge gap goes 3 -> 1 px and the recess widens by up to 8% (scaleX 1 + 0.08q). The give is at the finger; the x0.2 stretch below shows the page moving. Release: the ridges spread back with the sheet's own spring.
+- **Header** grows 4 px to fit the recess. The drag area stays the handle and the header, never the list.
+- **Keyboard:** the handle keeps its focus ring and label; Arrow Up pulls toward full, as today.
+- **Reduce motion:** held and released states switch without easing; the squeeze still follows the finger (it is the finger's own motion).
+- **Check:** 360x640, 390x844, 412x915, large text, every theme, light and dark: the ridges read as a grip and the recess never reads as a gap.
+- Parked: A (the pill that squashes), C (a finger notch cut into the sheet edge: faint give, and it read as a gap at 360 wide). `docs/parked.md`.
+
+### First setup PIN line above Connect (pick 3A)
+
+```
+ Menu, Radio card
+  No radio · Not connected
+  Android will ask for a PIN.          <- new, blue rule at its left
+  Radio with a screen: type the
+  number it shows. No screen: 123456.
+  [      Connect radio      ]
+  Try Demo instead
+```
+
+- **Why here:** Android shows its own PIN box the moment the app connects, before first setup can open (setup opens only once a connected radio reports no region). The M6 Pair page that was meant to carry this line is not built: the Bluetooth plugin can't pass the PIN. So the line sits on the door you're about to open.
+- **Words:** "Android will ask for a PIN." (bold) then "Radio with a screen: type the number it shows. No screen: 123456."
+- **Where:** in the Radio card, just above "Connect radio", as a `hint left` paragraph with a 3 px `--blue` rule on its left. The existing line under the buttons (disconnect the Meshtastic app first) stays.
+- **When:** only while no radio has ever connected on this phone (`meshfinder.lastRadio` is empty). After the first connection the line goes; a radio Android already knows doesn't ask again. Adopt keeps its own PIN line (it pairs a tag, a different radio).
+- **Nothing else changes:** Mesh Finder still has no PIN field; Android's box takes the PIN.
+- **Later:** if the Pair page is built, its line replaces this one.
+- Parked: B (wait for the Pair page). `docs/parked.md`.
+

@@ -56,6 +56,7 @@ Note (design studio, 2026-12-05): the outer band and the bead are drawn with M4'
 | Best guess | averaged over about 2 s before it reaches the display |
 | Direction (gate and band) | dead zone: ignore changes smaller than max(3 deg, a quarter of the band); then glide, time constant about 1.2 s, top speed about 25 deg/s |
 | Gate width | `half = 180 * ((20/(20+d)) / (20/30))^1.3` deg, clamped 6..170; eased over about 2 s |
+| Gate under Bluetooth jitter | smoothed, never faded (owner, 2026-12-12, studio board 3, pick 1C over the agent's A): the gate stays solid and its width moves only through the 2 s best-guess average and the 2 s width ease above. The friends' arc fade (M4) does not apply here |
 | Full ring | after the distance reads <= 10 m for 1.5 s; holds until > 14 m for 3 s |
 | Gate buzz | rests while the gate half-width is over 60 deg (existing tuned buzz timing unchanged otherwise) |
 | Band width | widens with a 1.5 s time constant, tightens with 3 s |
@@ -78,6 +79,7 @@ Settings: **Gate: By distance (default) | Fixed (drag the edges, as today)**. Th
 - [ ] Tag carried by a walking helper: the display stays calm (no twitching); bead comes and goes smoothly.
 - [ ] Full ring within 10 m, no flicker while the helper moves around you; bezel dot hides; band swells on each fix; radar dot stays.
 - [ ] Gate buzz rests while wide; normal gate buzzes far away unchanged.
+- [ ] Gate smoothing (pick 1C): tag still on the ground, the gate doesn't breathe; walk toward it at a normal pace from 15 m and the gate visibly widens within about 3 s. If it lags more, the smoothing is too heavy: say so before changing the 2 s numbers (tuned constants; the agent's worry was that C lags and looks sure when it isn't).
 - [ ] Fixed gate setting still works exactly as before.
 - [ ] Battery: phone drain over 30 min in near mode (report).
 - [ ] Light and dark, 360/390/412 widths, reduce motion.

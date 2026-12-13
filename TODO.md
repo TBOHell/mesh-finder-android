@@ -41,7 +41,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
 
 - [ ] Studio round 2026-12-09 small builds (`prototypes/studio-round-2026-12-09/meta.md` lists each spec): four passed in v85 (`f650a83`, 2026-12-09). Left: Check's plain line (signal undefined). Map palette waits for M7.
 
-- [ ] Studio round 2026-12-12: tab gray, stretch band, arc fade, Check asks once (specs: `prototypes/studio-round-2026-12-12/meta.md`). All four written in v93 (2026-12-12, cloud session, no phone): 103/103, Demo drag checked headless at 360x640, 390x844, 412x915, light and dark. Left: build, install, look at every light theme with the new `--mute`, pull All nodes past full, watch a friend's arc fade as the fix ages, and run Check with a tag heard in the last 10 min (answers, and the Neo's error 34). The arc fade covers friends only; your trackers wait on board 3.
+- [ ] Studio round 2026-12-12: tab gray, stretch band, arc fade, Check asks once (specs: `prototypes/studio-round-2026-12-12/meta.md`). All four written in v93 (`9acc54f`, no phone; 103/103, headless Demo at 3 sizes). Left: install, then look at each light theme, pull All nodes past full, watch a friend's arc fade, run Check on a tag heard in the last 10 min (and the Neo's error 34).
 
 ## Milestones
 

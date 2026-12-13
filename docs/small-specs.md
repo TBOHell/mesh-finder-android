@@ -103,7 +103,8 @@ From studio board 3 (owner, 2026-12-12; `prototypes/studio-round-2026-12-12/meta
  | ======== |     |##========|      |            |   recess widens a little
  | ======== |     |##========|      '------------'
  '----------'     '----------'       x0.2 stretch shows below the header
-  All nodes        recess presses in
+  All nodes        recess presses in,
+                   ridges turn orange
 ```
 
 - **Replaces the pill** at the top of the All nodes header, and the pill's widening when held (44 -> 58 px; `docs/notebook-depth.md` section 4). The pill's orange when held stays, now on the ridges.

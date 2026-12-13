@@ -138,7 +138,7 @@ Unchecked trackers stay home; their row says "can't hear you until you go home".
 - [ ] Doggie off before joining: refused, nothing changed.
 - [ ] Doggie off while visiting: cover drops; early let-go drops it back; lift, then touch outside re-hooks; lift and turn goes home; rejoin Sam finds him.
 - [ ] Two trackers, the second off: neither moves.
-- [ ] Radio off mid-join, app killed mid-join, channel add fails: home is still reachable.
+- [ ] Radio off mid-join, app killed mid-join, channel add fails: home is still reachable. (2026-12-13, 7498, partial: joined Sam with no tracker, channel in slot 2; app killed 4 s into going home, while the radio restarted onto Long Fast; on relaunch the connect check found it home, took Sam's channel out of slot 2 and cleared the record; export identical. Left: radio off mid-join, app killed mid-join, channel add fails. The app's functions are block-scoped, so `peek` can't stub `setConfirmed` or `log`; a failed channel add needs a real failure, for example killing the app between the radio restart and the add.)
 - [ ] Eight channels full; a code with 8; 0, 1 and 20 passes; names blank, 1 letter, 30 bytes, emoji; the same code twice; other region; custom speed.
 - [ ] Hunting lock; reduce motion; light and dark in every theme; 360x640, 390x844, 412x915.
 

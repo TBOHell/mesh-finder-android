@@ -39,6 +39,36 @@ async function evaluate(expression) {
 }
 
 const stamp = () => new Date().toLocaleTimeString('en-GB');
+/* drag: real PointerEvents on one element, for canvas gestures the app's consts keep out of peek's reach.
+     node scripts/phone.mjs drag '<selector>' 'x,y x,y ...' [--view 340x330] [--steps 8] [--ms 20] [--hold 0]
+   Points are CSS px from the element's top left, or with --view, units of a W x H view fitted inside it the way
+   psFit does (contain, centred). Down at the first point, moves in steps to each next one, up at the last.
+   --hold waits that many ms after the down (long presses). Prints what #psMsg says afterwards, if present. */
+if (mode === 'drag') {
+  const pts = (rest[0] || '').trim().split(/\s+/).map(s => s.split(',').map(Number));
+  const view = opt('view', ''), steps = +opt('steps', 8), ms = +opt('ms', 20), hold = +opt('hold', 0);
+  const js = `(async () => {
+    const el = document.querySelector(${JSON.stringify(expr0)}); if (!el) return 'no element';
+    const r = el.getBoundingClientRect(), v = ${JSON.stringify(view)}.split('x').map(Number);
+    let z = 1, ox = 0, oy = 0; if (v.length === 2 && v[0]) { z = Math.min(r.width / v[0], r.height / v[1]); ox = (r.width - v[0] * z) / 2; oy = (r.height - v[1] * z) / 2; }
+    const at = p => ({ clientX: r.left + ox + p[0] * z, clientY: r.top + oy + p[1] * z });
+    const sl = t => new Promise(f => setTimeout(f, t)), o = { pointerId: 77, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true };
+    const P = ${JSON.stringify(pts)};
+    el.dispatchEvent(new PointerEvent('pointerdown', { ...o, ...at(P[0]), buttons: 1 })); await sl(${hold} || ${ms});
+    for (let i = 1; i < P.length; i++) for (let s = 1; s <= ${steps}; s++) {
+      const a = P[i - 1], b = P[i], t = s / ${steps};
+      el.dispatchEvent(new PointerEvent('pointermove', { ...o, ...at([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]), buttons: 1 })); await sl(${ms}); }
+    el.dispatchEvent(new PointerEvent('pointerup', { ...o, ...at(P[P.length - 1]) })); await sl(400);
+    const m = document.getElementById('psMsg'); return m ? m.textContent : 'done';
+  })()`;
+  try { console.log(await evaluate(js)); process.exit(0); } catch (e) { console.log('error: ' + e.message); process.exit(1); }
+}
+/* arc: points around a centre for a key turn, printed for drag: node scripts/phone.mjs arc cx cy r fromDeg toDeg [stepDeg] */
+if (mode === 'arc') {
+  const [cx, cy, r, a0, a1] = [expr0, ...rest].map(Number), st = +(rest[4] || 10) * Math.sign(a1 - a0), out = [];
+  for (let a = a0; st > 0 ? a <= a1 : a >= a1; a += st) out.push((cx + r * Math.cos(a * Math.PI / 180)).toFixed(1) + ',' + (cy + r * Math.sin(a * Math.PI / 180)).toFixed(1));
+  console.log(out.join(' ')); process.exit(0);
+}
 if (mode === 'peek') {
   try { console.log(await evaluate(expr0)); process.exit(0); } catch (e) { console.log('error: ' + e.message); process.exit(1); }
 }

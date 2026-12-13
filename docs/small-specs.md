@@ -106,9 +106,9 @@ From studio board 3 (owner, 2026-12-12; `prototypes/studio-round-2026-12-12/meta
   All nodes        recess presses in
 ```
 
-- **Replaces the pill** at the top of the All nodes header, and the pill's hold feedback (widens 44 -> 58 px, turns accent; `docs/notebook-depth.md` section 4).
+- **Replaces the pill** at the top of the All nodes header, and the pill's widening when held (44 -> 58 px; `docs/notebook-depth.md` section 4). The pill's orange when held stays, now on the ridges.
 - **Still:** three ridges, each 2 px tall with 1 px rounded ends, 3 px apart, in `--mute`; inside a recess 56 px wide, padding 5 px by 8 px, radius 8 px, fill `--bg`, `inset 0 1px 2px rgba(0,0,0,.18)`. No new color: `--mute` is the gray darkened in board 2.
-- **Held** (pointer down on the handle or header): the recess presses in, `inset 0 2px 4px rgba(0,0,0,.3)`, fill `--line`; 120 ms, then holds.
+- **Held** (pointer down on the handle or header): the recess presses in, `inset 0 2px 4px rgba(0,0,0,.3)`, fill `--line`, and the ridges turn `--accent` (a shape, so `#d2691e` in light themes, `#ff8c3a` in dark and Navy; owner, 2026-12-12); 120 ms, then holds. Released, they go back to `--mute` with the recess.
 - **Past full:** with q = min(1, past / 60 px), the ridge gap goes 3 -> 1 px and the recess widens by up to 8% (scaleX 1 + 0.08q). The give is at the finger; the x0.2 stretch below shows the page moving. Release: the ridges spread back with the sheet's own spring.
 - **Header** grows 4 px to fit the recess. The drag area stays the handle and the header, never the list.
 - **Keyboard:** the handle keeps its focus ring and label; Arrow Up pulls toward full, as today.

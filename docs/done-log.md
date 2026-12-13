@@ -305,3 +305,7 @@ Shared by the claude.ai chat and Claude Code in Android Studio. Tick items off, 
 - [x] Owner screenshot (2026-12-01): long press selected the Edit button's text. Built in v50 (`user-select: none` on html, text fields excepted); checked 2026-12-12 on the Pixel: buttons, tabs, radar, sheet head all compute `none`.
 - [x] Found 2026-12-05: search for a zero-width space showed `No nodes match ""`. v90: invisible format characters are dropped from the query (one alone shows everyone); checked on the Pixel.
 - [x] Found 2026-12-05: changing reduce motion needed an app restart (the WebView reads it only at process start). v90: MainActivity passes Android's animation setting to the page on every resume; CSS follows `html.rm`. Checked on the Pixel: cold start and resume, on and off.
+
+## Milestones / M5: the last stretch (combined guess and near mode). Spec: `docs/milestone-5.md` (de...
+
+- [x] Bench: does the T1000-E advertise Bluetooth while nothing is connected? (decides near mode; GPS-only otherwise) Yes (owner, 2026-12-12): near mode goes ahead.

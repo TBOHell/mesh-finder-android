@@ -98,7 +98,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
   - [ ] Run the M6 acceptance tests (in the spec).
 - [ ] M5: the last stretch (combined guess and near mode). Spec: `docs/milestone-5.md` (defined 2026-12-01). Build 5th: after M4. Do not start until the owner has done the nRF Connect test; if it is not done, stop and ask.
   - Owner, 2026-12-12: the nRF Connect test is waived for now: build on the spec's starting numbers, test later (the gate above no longer stops M5). Build order kept: after M6 and M4. The workshop builds it.
-  - [x] Bench: does the T1000-E advertise Bluetooth while nothing is connected? (decides near mode; GPS-only otherwise) Yes (owner, 2026-12-12): near mode goes ahead.
+  - Done so far: 1 item, in `docs/done-log.md`.
   - [ ] Combined guess (particle filter: GPS + Bluetooth + your steps and heading), offline, tunable numbers.
   - [ ] Gate by distance as the default (full ring within 10 m with hold; buzz rests when wide); Fixed stays as a setting.
   - [ ] Outer band from 200 m with damping; bead with hold times; GPS dot and ripple; full ring hides the bezel dot and swells the band on fixes; radar dot always.

@@ -13,6 +13,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BuzzPlugin.class);   // native tracking buzzes (see BuzzPlugin)
         registerPlugin(TrackingPlugin.class);   // M2: tracking service while following (see TrackingService)
         super.onCreate(savedInstanceState);
+        // the way home is on disk before the radio moves (see MFStore); added in the same task as the bridge's first load,
+        // so the page sees window.MFStore. If it ever doesn't, homeSave refuses and nothing on the radio changes.
+        WebView wv = getBridge() != null ? getBridge().getWebView() : null;
+        if (wv != null) wv.addJavascriptInterface(new MFStore(this), "MFStore");
         EdgeToEdge.enable(this);
     }
 

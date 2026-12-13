@@ -3918,12 +3918,46 @@ function passesSave(list) { try { localStorage.setItem(PASS_KEY, JSON.stringify(
 /* Home record: its own storage, so rsSaveLastWorking (before every key turn) can never overwrite it. Kept until homeSettled
    and the pass's channels are out, so a crash or a flat phone can't lose the way home. */
 const HOME_KEY = 'meshfinder.home.v1';
-function homeLoad() { try { const d = JSON.parse(localStorage.getItem(HOME_KEY) || 'null'); return d && d.pass ? d : null; } catch (e) { return null; } }
-function homeSave(h) { try { localStorage.setItem(HOME_KEY, JSON.stringify({ ...h, at: Date.now() })); return true; } catch (e) { return false; } }
-function homeClear() { try { localStorage.removeItem(HOME_KEY); } catch (e) {} }
+/* In the app it goes through the native MFStore (SharedPreferences commit: on disk when it returns), because WebView
+   localStorage reaches disk seconds late and a kill in that window lost the record (test 9). The browser and Demo keep
+   localStorage. In the app without MFStore, homeSave says no, so psJoin refuses before the radio moves. */
+const homeStore = () => window.MFStore && typeof MFStore.put === 'function' ? MFStore : null;
+function homeLoad() {
+  try { const st = homeStore(); let raw = st ? st.get(HOME_KEY) : null;
+    if (raw == null) raw = localStorage.getItem(HOME_KEY);   /* a record from before v100 */
+    const d = JSON.parse(raw || 'null'); return d && d.pass ? d : null; } catch (e) { return null; }
+}
+function homeSave(h) {
+  try { const st = homeStore(), raw = JSON.stringify({ ...h, at: Date.now() });
+    if (st) return st.put(HOME_KEY, raw) === true;
+    if (NATIVE) return false;
+    localStorage.setItem(HOME_KEY, raw); return true; } catch (e) { return false; }
+}
+function homeClear() { try { const st = homeStore(); if (st) st.remove(HOME_KEY); localStorage.removeItem(HOME_KEY); } catch (e) {} }
+/* second net (owner, 2026-12-13): no record, but the radio is on a saved pass's speed and slot, so the record was lost.
+   Home is guessed: the region the radio is on (a code never changes region), speed and slot from a tracker's original
+   settings in that region, else Long Fast slot 0. No channels to take out (it can't know which were yours before);
+   a tracker counts as came only if the app saw it move to that pass's settings. */
+function homeGuess(lora) {
+  if (!lora || !lora.usePreset) return null;
+  const q = passesLoad().find(p => p.preset === lora.preset && (p.slot || 0) === (lora.slot || 0)); if (!q) return null;
+  let from = null;
+  for (const t of state.trackers.values()) { if (t.demo || !t.original || !t.original.lora) continue;
+    try { const o = MF.loraInfo(b64ToMap(t.original.lora)); if (o.usePreset && o.region === lora.region) { from = o; break; } } catch (e) {} }
+  const home = MF.homeFrom({ region: lora.region, preset: from ? from.preset : 0 /* LongFast */, slot: from ? from.slot : 0 }, q, [], []);
+  if (MF.homeWhere(home, lora) !== 'pass') return null;   /* the guess would be the pass itself */
+  home.trackers = [...state.trackers.values()].filter(t => !t.demo && t.loraMaybe && t.loraMaybe.to.preset === q.preset && (t.loraMaybe.to.slot == null || (t.loraMaybe.to.slot || 0) === (q.slot || 0)))
+    .map(t => ({ num: t.num, at: 'came' }));
+  home.guess = true; return home;
+}
 /* connect-time check (docs/guest-pass.md, Home). Writes nothing to the radio: going home and its cleanup come with the key. */
 function homeCheck() {
-  const h = homeLoad(), r = state.radio, where = MF.homeWhere(h, r && r.lora);
+  let h = homeLoad(); const r = state.radio;
+  if (!h && r && (h = homeGuess(r.lora))) {
+    homeSave(h);
+    log('Guest pass: no home record, but your radio is on ' + (h.pass.name || 'a friend') + '’s settings; home guessed as ' + MF.PRESETS[h.preset] + ', slot ' + h.slot);
+  }
+  const where = MF.homeWhere(h, r && r.lora);
   state.home = h ? { rec: h, where } : null;
   if (!h) return;
   const name = h.pass.name || 'Friend', left = (r ? r.channels : []).filter(c => c && c.index > 0 && h.channels.includes(c.name));
@@ -3968,6 +4002,9 @@ function psReset(front) {
   ps.on = on;   /* joined: the home record says the radio is on this pass; seating a card alone changes nothing */
   if (on >= 0) { ps.seat = on; ps.f.set(Math.min(on + 1, ps.list.length - 1)); }
   else if (front != null && front >= 0) ps.f.set(Math.min(front, Math.max(0, ps.list.length - 1)));
+  /* after a restart the boxes come back as they were for the last join (the pass keeps them), not all checked */
+  const kept = ps.list[on >= 0 ? on : front != null && front >= 0 ? front : -1];
+  if (!ps.come.size && kept && Array.isArray(kept.stay)) for (const n of kept.stay) ps.come.set(n, false);
 }
 const psOn = () => ps.on >= 0;
 const psName = i => i < 0 ? 'home' : (ps.list[i] && ps.list[i].name) || 'Friend';
@@ -4205,6 +4242,8 @@ async function psJoin(i, ui) {
   const checked = psTrackers().filter(t => t.come && !psLeftWith(t.num)).map(t => t.num);
   const home = MF.homeFrom(r.lora, q, [], []); home.trackers = checked.map(num => ({ num, at: 'going' }));
   if (!homeSave(home)) return no('The way home couldn’t be saved on this phone.');
+  { const list = passesLoad(), j = list.findIndex(x => x.key === q.key), stay = psTrackers().filter(t => !t.come).map(t => t.num);   /* the boxes, kept with the pass */
+    if (j >= 0) { list[j] = { ...list[j], stay }; if (passesSave(list)) ps.list = list; } }
   state.home = { rec: home, where: 'home' };
   const entry = n => home.trackers.find(e => e.num === n), t0 = Date.now();
   log('Friends’ passes: joining ' + nm + (checked.length ? ' with ' + checked.length + ' tracker' + (checked.length > 1 ? 's' : '') : ''));

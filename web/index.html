@@ -6214,16 +6214,18 @@ const trk = { slides: [], sig: '', seq: 0 };
 const trkBusy = () => trk.slides.some(s => s.drag || s.snapping || s.kp || s.busy);
 function trackerSlide(t, who, near) {
   const n = state.nodes.get(t.num), id = 'trkWhite' + (++trk.seq);
-  const sub = t.demo ? 'demo' : near && !t.broken ? 'hold it near the phone' : 'puts ' + who + '\u2019s settings back';
+  const sub = t.demo ? 'demo' : near ? 'hold it near the phone' : 'puts ' + who + '\u2019s settings back';
   const root = el('div', { class: 'slide trk-slide', tabindex: '0', role: 'slider', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0',
-    'aria-label': 'Slide right to release ' + who + (near && !t.broken ? ', then hold it near the phone' : '') });
+    'aria-label': 'Slide right to release ' + who + (near ? ', then hold it near the phone' : '') });
   root.innerHTML = `<div class="txt"><b>Release</b><span class="d"></span></div><div class="chev" aria-hidden="true">\u203a\u203a\u203a</div><svg class="lead" aria-hidden="true"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><path class="ln" fill="none" stroke-linecap="round"/><path class="wh" fill="none" stroke-linecap="round" stroke="url(#${id})"/></svg><div class="knob"><i></i></div>`;
   root.querySelector('.d').textContent = sub;
+  /* after the snap the slide is spent: reset it, or trkBusy() holds the list frozen (v96 kept a failed slide snapped) */
+  const done = () => { S.busy = false; S.reset(); syncSettingsUI(true); };
   const S = leadSlide(root, () => {
-    if (near && !t.broken) { S.busy = false; return startReleaseNear(t.num); }
+    if (near) { done(); return startReleaseNear(t.num); }
     S.busy = true; root.querySelector('.d').textContent = 'releasing\u2026';
-    releaseTracker(t.num).then(left => { S.busy = false; syncSettingsUI(true); if (left) $('trackerList').append(el('p', { class: 'hint left', text: 'Released. It stays on ' + left + '.' })); },
-      e => { root.querySelector('.d').textContent = e.message; setTimeout(() => { S.busy = false; syncSettingsUI(true); }, 4000); });
+    releaseTracker(t.num).then(left => { done(); if (left) $('trackerList').append(el('p', { class: 'hint left', text: 'Released. It stays on ' + left + '.' })); },
+      e => { log('Release over the mesh failed for ' + who + ': ' + e.message); root.querySelector('.d').textContent = e.message; setTimeout(done, 4000); });
   }, 'Release slide');
   S.color = n ? nodeColor(n) : '#888'; S.knobDot.style.background = S.color; S.draw();
   trk.slides.push(S);
@@ -6238,7 +6240,7 @@ function syncSettingsUI(force) {
   for (const t of state.trackers.values()) {
     const n = state.nodes.get(t.num), nm = t.demo ? 'Dog collar (demo)' : n ? nodeName(n) : t.name || '!' + t.num.toString(16);
     tl.append(el('div', { class: 'trk-row' }, el('i', { style: 'background:' + (n ? nodeColor(n) : 'var(--mute)') }), el('span', { text: nm + (t.broken ? ' \u00b7 settings not put back' : ' \u00b7 ' + speedLabel(t.speed)) })),
-      trackerSlide(t, nm, speedMatched(t)));
+      trackerSlide(t, nm, !t.demo && (!!speedMatched(t) || t.broken)));   /* settings not put back: Bluetooth, near the phone (owner, 2026-12-12) */
   }
   if (!state.trackers.size) tl.append(el('p', { class: 'hint left', text: 'None yet.' }));
   }

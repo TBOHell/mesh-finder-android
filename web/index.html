@@ -1954,11 +1954,20 @@ async function adoptDemo(R) {
     changed('nodes'); adopt.done = true; adoptMsg('Dog collar is your tracker (demo). Following it switches it to Hunt; letting go, back to Calm.');
   } catch (e) { if (!(e instanceof AdoptStop)) { adopt.failed = true; adoptMsg(e.message); } }
 }
+/* v98: while a pass is on (or the radio is on neither), radio changes elsewhere wait: Friends' passes brings you home first.
+   Returns the line it said, or '' when the change may go ahead. */
+function goHomeFirst(host) {
+  const h = state.home; if (!h || h.where === 'home') return '';
+  const m = 'Go home first: your radio is ' + (h.where === 'pass' ? 'on ' + (h.rec.pass.name || 'a friend') + '’s settings' : 'off its home settings') + '. Friends’ passes brings you back. Nothing changed.';
+  if (host) { host.textContent = ''; host.append(el('div', { class: 'rs-note w', style: 'font-size:14px', text: m })); }
+  log(m); return m;
+}
 function startAdopt() {
   adopt.mode = 'adopt';
   adopt.run = {}; adopt.ask = null; adopt.rows = []; adopt.msg = ''; adopt.done = false; adopt.failed = false; adopt.found.clear();
   const R = adoptRow;
   if (state.mode === 'demo') adoptDemo(R);
+  else if (radioLive() && (adopt.msg = goHomeFirst())) adopt.failed = true;
   else if (radioLive()) adoptReal(R);
   else { adopt.failed = true; adopt.msg = 'Connect your radio first: the tag gets your radio’s key.'; }
   openSheet('adopt', {}, null);
@@ -3827,7 +3836,7 @@ function drawQrShow() {
 /* ---------- M6 QR, Scan: camera (asked for only now) or a pasted link. Not a channel code: a plain line, nothing changes.
    Step 1 (v72): Add, the safe default: only channels you don't have yet go into free slots, each read back, then an 8 s Undo.
    v73: a different speed (after Add) or Replace all go through the bubble and the key. Nothing here vibrates. */
-const qsc = { stream: null, timer: 0, det: null, found: null, undo: null, busy: false, match: null };
+const qsc = { stream: null, timer: 0, det: null, found: null, undo: null, busy: false };
 function buildQrScanSheet() {
   sheet.inner.append(sheetHead('Scan a friend’s QR', 'var(--status)'));
   const live = radioLive() && state.radio && state.radio.lora;
@@ -3885,7 +3894,6 @@ function qrScanResult(text, from) {
   if (fresh.length > free) say('Only room for ' + free + ' more (a radio holds 8). Remove one first.', 'w');
   const lo = p.lora, myL = r && r.lora, rw = l => REGION_WORDS[l.regionName] || l.regionName;
   const passed = !su.pendingScan && qrPassLine(p, text, say);   /* first setup copies a friend's settings instead (docs/guest-pass.md, First setup) */
-  qsc.match = lo && myL && lo.usePreset && myL.usePreset && lo.preset !== myL.preset && SLIDER_PRESETS.includes(lo.presetName) ? lo : null;
   if (lo && myL) {
     if (!lo.usePreset) say('Their radio uses custom settings. Mesh Finder only matches the standard speeds, so yours stays ' + presetLabel(myL.presetName) + '.');
     else if (lo.preset !== myL.preset && !passed) say('Their speed: ' + presetLabel(lo.presetName) + '. Yours: ' + presetLabel(myL.presetName) + '. Radios only hear each other on the same speed.');
@@ -3896,9 +3904,8 @@ function qrScanResult(text, from) {
   if (adding) {
     const add = el('button', { class: 'rs-plate acc', id: 'qsAdd', text: 'Add ' + names(fresh) });
     add.disabled = !radioLive() || qsc.busy; add.onclick = () => qrAddChannels(fresh);
-    if (qsc.match) say('Their channel goes in first; then you can match their speed.');
     res.append(add);
-  } else if (qsc.match && radioLive()) qrMatchOffer(res);
+  }
   if (radioLive()) { const q = el('button', { class: 'rs-quiet', text: 'Replace all my channels instead' }), qh = el('div'); q.onclick = () => qrReplaceOffer(p, qh, q); res.append(q, qh); }
   if (from === 'camera') res.append(el('button', { class: 'rs-quiet', text: 'Scan another code', onclick: qrScanAgain }));
   sheetReveal(res);
@@ -3921,7 +3928,12 @@ function homeCheck() {
   if (!h) return;
   const name = h.pass.name || 'Friend', left = (r ? r.channels : []).filter(c => c && c.index > 0 && h.channels.includes(c.name));
   if (where === 'home' && MF.homeSettled(h) && !left.length) { homeClear(); state.home = null; log('Guest pass: home, nothing left to clean up; home record cleared'); }
-  else if (where === 'home') log('Guest pass: on home settings; ' + name + '’s channels or trackers still to bring home');
+  else if (where === 'home') {
+    log('Guest pass: on home settings; ' + name + '’s channels or trackers still to bring home');
+    if (left.length && radioLive() && !rsMoving && !qsc.busy) psDropChannels(h).then(ok => {   /* the cleanup; never mid-move */
+      if (ok && MF.homeSettled(h)) { homeClear(); state.home = null; log('Guest pass: ' + name + '’s channels out; home record cleared'); }
+    });
+  }
   else if (where === 'pass') log('Guest pass: with ' + name + ' (' + MF.PRESETS[h.pass.preset] + ', slot ' + h.pass.slot + ')');
   else log('Guest pass: your radio isn’t on ' + name + '’s settings or home; home record kept');
 }
@@ -3947,12 +3959,12 @@ function qrPassLine(p, url, say) {   /* true when it made a pass: its line says 
 class PSpr { constructor(v) { this.x = this.t = v; this.v = 0; } set(v) { this.x = this.t = v; this.v = 0; }
   step(dt) { if (reduceMotion) { this.x = this.t; this.v = 0; return; } this.v += ((this.t - this.x) * 190 - this.v * 19) * dt; this.x += this.v * dt; } }
 const PS_HY = 292, PS_CH = 64, PS_CW = 150, PS_BX = 84, PS_BY = 262, PS_BR = 54, PS_BT = 180, PS_TAU = Math.PI * 2;
-const ps = { cv: null, g: null, raf: 0, z: 1, ox: 0, oy: 0, list: [], come: new Map(), undo: null };
+const ps = { cv: null, g: null, raf: 0, z: 1, ox: 0, oy: 0, list: [], come: new Map(), undo: null, stuck: new Map() };   /* stuck: num -> when its first read failed going home */
 const psClamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function psReset(front) {
   Object.assign(ps, { list: passesLoad(), f: new PSpr(0), sh: null, seat: -1, y: new PSpr(0), out: new PSpr(0), d: null, k: new PSpr(0), kd: null,
-    ask: null, last: 0, pop: new PSpr(0), m: new PSpr(0), md: null, left: null, hold: null, rx: new PSpr(0), sg: null, t0: 0, busyTurn: 0 });
-  const h = state.home && state.home.where === 'pass' ? state.home.rec : null, on = h ? ps.list.findIndex(q => q.key === h.pass.key) : -1;
+    ask: null, last: 0, pop: new PSpr(0), m: new PSpr(0), md: null, left: null, leftNum: null, hold: null, rx: new PSpr(0), sg: null, t0: 0, busyTurn: 0 });
+  const h = state.home && (state.home.where === 'pass' || state.home.where === 'neither') ? state.home.rec : null, on = h ? ps.list.findIndex(q => q.key === h.pass.key) : -1;
   ps.on = on;   /* joined: the home record says the radio is on this pass; seating a card alone changes nothing */
   if (on >= 0) { ps.seat = on; ps.f.set(Math.min(on + 1, ps.list.length - 1)); }
   else if (front != null && front >= 0) ps.f.set(Math.min(front, Math.max(0, ps.list.length - 1)));
@@ -3984,7 +3996,9 @@ function psLine(i) {
 function psStuck() {
   const h = state.home && state.home.rec; if (!h || ps.ask !== -1) return null;
   const came = (h.trackers || []).filter(t => t.at === 'came').map(t => t.num);
-  return psTrackers().find(t => came.includes(t.num) && t.old && t.n !== ps.left) || null;
+  const miss = t => { const at = ps.stuck.get(t.num); if (at == null) return false; const n = state.nodes.get(t.num);
+    if (n && n.heard > at) { ps.stuck.delete(t.num); return false; } return true; };
+  return psTrackers().find(t => came.includes(t.num) && (t.old || miss(t)) && t.n !== ps.left) || null;
 }
 const psNeed = () => ps.ask === -1 && !ps.kd && (!!psStuck() || !!ps.left);
 function psSay(m, cls) { const e = $('psMsg'); if (e && e.textContent !== m) { e.textContent = m; e.className = 'hint left' + (cls ? ' ' + cls : ''); } }
@@ -3994,10 +4008,11 @@ function buildPassesSheet(opts) {
   sheet.inner.append(sheetHead('Friends’ passes', 'var(--status)'));
   const cv = el('canvas', { id: 'psCv', 'aria-label': 'Rolodex of friends’ passes. Push a card up into your radio, then turn the key.' });
   cv.style.cssText = 'display:block;width:100%;touch-action:none;margin:0 auto';
-  sheet.inner.append(cv, el('p', { class: 'hint left', id: 'psMsg', style: 'min-height:2.6em;margin:4px 0 0' }), el('div', { id: 'psTrs', class: 'ps-trs' }), el('div', { id: 'psUndo' }));
+  sheet.inner.append(cv, el('p', { class: 'hint left', id: 'psMsg', style: 'min-height:2.6em;margin:4px 0 0' }), el('div', { id: 'psRun' }), el('div', { id: 'psTrs', class: 'ps-trs' }), el('div', { id: 'psUndo' }));
+  $('psRun').hidden = true;
   ps.cv = cv; ps.g = cv.getContext('2d');
   psRows(); renderPassesUndo();
-  psSay(psOn() ? 'You’re with ' + psName(ps.seat) + '. Pull the card down hard to go home.' : ps.list.length ? 'Same shape means you can hear them; home is the circle. Push a card up into your radio.' : 'No passes yet. Scan a friend on another speed to make one.');
+  psSay(psOn() ? (state.home.where === 'neither' ? 'Your radio isn’t on ' + psName(ps.seat) + '’s settings or home. Pull the card down hard to go home.' : 'You’re with ' + psName(ps.seat) + '. Pull the card down hard to go home.') : ps.list.length ? 'Same shape means you can hear them; home is the circle. Push a card up into your radio.' : 'No passes yet. Scan a friend on another speed to make one.');
   requestAnimationFrame(() => { psFit(); psLoop(); });
   psInput(cv);
 }
@@ -4013,10 +4028,10 @@ function psRows() {
   const box = $('psTrs'); if (!box) return; box.textContent = '';
   const tr = psTrackers(), h = state.home && state.home.rec; if (!tr.length) return;
   for (const t of tr) {
-    const came = h && (h.trackers || []).some(x => x.num === t.num), b = el('input', { type: 'checkbox' }), l = el('label', { class: 'ps-tr' }, b);
-    b.checked = psOn() ? !!came : t.come; b.disabled = psOn();
-    l.append(document.createTextNode(psOn() && !came ? t.n + ': can’t hear you until you go home' : t.n + ' comes along'));
-    l.onclick = () => { if (b.disabled) psSay('Go home first. Trackers are picked before you join.'); };
+    const came = h && (h.trackers || []).some(x => x.num === t.num && x.at === 'came'), b = el('input', { type: 'checkbox' }), l = el('label', { class: 'ps-tr' }, b), lw = psLeftWith(t.num);
+    b.checked = lw ? false : psOn() ? !!came : t.come; b.disabled = psOn() || !!lw;
+    l.append(document.createTextNode(lw ? t.n + ': left with ' + (lw.name || 'a friend') : psOn() && !came ? t.n + ': can’t hear you until you go home' : t.n + ' comes along'));
+    l.onclick = () => { if (b.disabled) psSay(lw ? t.n + ' is on ' + (lw.name || 'a friend') + '’s settings. Join ' + (lw.name || 'them') + ' to bring it home.' : 'Go home first. Trackers are picked before you join.'); };
     b.onchange = () => { ps.come.set(t.num, b.checked); psSay(b.checked ? t.n + ' will come along.' : t.n + ' will stay on your own speed.'); };
     box.append(l);
   }
@@ -4145,15 +4160,144 @@ function psOpen(i) {
 }
 function psEject() { ps.f.t = ps.seat; ps.seat = -1; ps.y.set(100); ps.y.t = 0; }
 function psCancel() {
-  const i = ps.ask; ps.ask = null; ps.pop.t = 0; ps.left = null; ps.m.t = 0;
+  const i = ps.ask; ps.ask = null; ps.pop.t = 0; ps.left = null; ps.leftNum = null; ps.m.t = 0;
   if (i >= 0) { psEject(); psSay('The card went back to the wheel. Nothing changed.'); } else psSay('Still with ' + psName(ps.seat) + '. Nothing changed.');
 }
-/* v95: the key turns all the way and comes back. The moves are v96. */
+/* ---- v98: the moves (docs/guest-pass.md). The key turns all the way; the run shows under the canvas (#psRun);
+   nothing moves until every tracker is ready (rsApply); if nothing moved the key springs back and the card ejects. ---- */
+const psLeftWith = num => ps.list.find(q => (q.left || []).includes(num)) || null;
+function psSetLeft(key, nums) {
+  const list = passesLoad(), j = list.findIndex(q => q.key === key); if (j < 0) return;
+  if (nums.length) list[j] = { ...list[j], left: nums }; else { const { left, ...rest } = list[j]; list[j] = rest; }
+  passesSave(list); ps.list = list;
+}
+function psUi(i) {
+  const run = $('psRun'), bars = [0, 1, 2].map(() => el('i', {}, el('b'))), plates = el('div');
+  if (run) { run.textContent = ''; run.hidden = false;
+    run.append(el('div', { class: 'rs-strip' }, el('div', { text: 'Trackers' }, bars[0]), el('div', { text: 'Your radio' }, bars[1]), el('div', { text: 'Listening' }, bars[2])), plates); }
+  let hv = '';
+  const msg = { get textContent() { const e = $('psMsg'); return e ? e.textContent : ''; }, set textContent(v) { psSay(v); } };
+  const hint = { get textContent() { return hv; }, set textContent(v) { hv = v; } };   /* the line above says it all */
+  const unturn = () => { ps.busyTurn = 0; ps.ask = null; ps.pop.t = 0; ps.k.t = i < 0 ? 90 : 0; if (i >= 0 && ps.seat === i) psEject(); };
+  return { bars, msg, hint, plates, unturn };
+}
+function psDone(front) { homeCheck(); psReset(front); psRows(); }
+const psFresh = p => { const have = new Set(state.radio.channels.filter(c => c && c.role !== MF.CH_ROLE.DISABLED).map(chKey)); return p.channels.filter(c => c.name && !have.has(chKey(c))); };
 function psTurn() {
   const i = ps.ask; ps.k.t = i < 0 ? 0 : 90; ps.busyTurn = 1;
-  psSay((i < 0 ? 'Going home' : 'Joining ' + psName(i)) + ' comes in the next build. Nothing on your radio changed.', 'w');
-  log('Friends’ passes: key turned for ' + (i < 0 ? 'Go home' : 'Join ' + psName(i)) + ' (v95: no radio change)');
-  setTimeout(() => { if (ps.ask === i) { ps.busyTurn = 0; ps.k.t = i < 0 ? 90 : 0; } }, 900);
+  log('Friends’ passes: key turned for ' + (i < 0 ? 'Go home' : 'Join ' + psName(i)));
+  const ui = psUi(i);
+  (i < 0 ? psHome(ui) : psJoin(i, ui)).catch(e => { log('Friends’ passes: ' + e.message); psSay(e.message, 'w'); psDone(i < 0 ? ps.on : i); });
+}
+async function psJoin(i, ui) {
+  const q = ps.list[i], r = state.radio, nm = q.name || 'Friend';
+  const no = m => { psSay(m + ' Nothing changed.', 'w'); ui.unturn(); psDone(i); };
+  if (!r || !r.lora || !radioLive()) return no('Connect your radio first.');
+  if (rsMoving || qsc.busy) return no('Another radio change is running.');
+  if (rsHunting()) return no('Finish the search first.');
+  if (state.home) { const w = (state.home.rec.trackers || []).filter(e => e.at === 'came').map(e => nodeName(getNode(e.num)));
+    return no(w.length ? listNames(w) + ' may still be on ' + (state.home.rec.pass.name || 'a friend') + '’s settings. Look for ' + (w.length > 1 ? 'them' : 'it') + ' first.' : 'Your radio is still clearing ' + (state.home.rec.pass.name || 'a friend') + '’s channels. Reconnect it, then try again.'); }
+  const p = MF.parseChannelUrl(q.url || '');
+  if (!p) return no('This pass’s code can’t be read. Scan ' + nm + ' again.');
+  const fresh = psFresh(p), free = r.channels.filter(c => c && c.index > 0 && c.role === MF.CH_ROLE.DISABLED).length;
+  if (fresh.length > free) return no('No room for ' + nm + '’s channel' + (fresh.length > 1 ? 's' : '') + ': a radio holds 8. Remove one in Advanced first.');
+  const checked = psTrackers().filter(t => t.come && !psLeftWith(t.num)).map(t => t.num);
+  const home = MF.homeFrom(r.lora, q, [], []); home.trackers = checked.map(num => ({ num, at: 'going' }));
+  if (!homeSave(home)) return no('The way home couldn’t be saved on this phone.');
+  state.home = { rec: home, where: 'home' };
+  const entry = n => home.trackers.find(e => e.num === n), t0 = Date.now();
+  log('Friends’ passes: joining ' + nm + (checked.length ? ' with ' + checked.length + ' tracker' + (checked.length > 1 ? 's' : '') : ''));
+  await rsApply({ change: { preset: q.preset, slot: q.slot } }, ui, { tags: checked.map(n => state.trackers.get(n)), noUndo: true,
+    onHeld: (t, old) => { entry(t.num).old = { region: old.region, preset: old.preset, slot: old.slot || 0 }; homeSave(home); },
+    onMoved: t => { entry(t.num).at = 'came'; homeSave(home); } });
+  const where = MF.homeWhere(home, state.radio && state.radio.lora);
+  if (where === 'pass') {
+    if (await psAddChannels(p, home, ui, nm)) await psRejoinLeft(q, home, t0, ui, nm);
+  } else {
+    /* the radio came back home: a tag fetched back (or never moved) is home; one still on the pass keeps the record */
+    for (const e of home.trackers) if (e.at === 'came') { const t = state.trackers.get(e.num), m = t && t.loraMaybe;
+      if (!m || m.to.preset !== q.preset || (m.to.slot || 0) !== q.slot) e.at = 'home'; }
+    homeSave(home);
+    if (where === 'home' && MF.homeSettled(home)) { homeClear(); ui.unturn(); }
+  }
+  psDone(i);
+}
+/* the pass's channels go in after your radio is on its settings, one at a time, each read back and remembered for the way home */
+async function psAddChannels(p, home, ui, nm) {
+  const num = state.myNum; qsc.busy = true;
+  try {
+    for (const c of psFresh(p)) {
+      const r = state.radio, k = freeSlot(r.channels.filter(Boolean)); if (k < 0) throw new Error('no free slot left');
+      await setConfirmed(num, x => MF.adminSetChannel({ index: k, role: MF.CH_ROLE.SECONDARY, raw: { settings: c.raw.settings } }, x),
+        async () => { const b = (await adminGet(num, x => MF.adminGetChannel(k, x))).channel; if (b.role === MF.CH_ROLE.SECONDARY && b.name === c.name) { r.channels[k] = b; return true; } return false; },
+        false, 'adding ' + c.name);
+      home.channels.push(c.name); homeSave(home); log('Friends’ passes: ' + nm + '’s channel ' + c.name + ' in (slot ' + k + ')');
+    }
+    return true;
+  } catch (e) {
+    log('Friends’ passes: channel add stopped: ' + e.message);
+    psSay('You’re on ' + nm + '’s speed, but the channel didn’t go in.', 'w');
+    rsPlate(ui, 'Try again', 0, () => psAddChannels(p, home, ui, nm).then(ok => { if (ok) psSay('You’re with ' + nm + '.'); psDone(ps.on); }));
+    rsPlate(ui, 'Go home', 0, () => { homeCheck(); psHome(ui).catch(e => { psSay(e.message, 'w'); psDone(ps.on); }); });
+    return false;
+  } finally { qsc.busy = false; }
+}
+/* joining a pass again: a tracker left there may answer; heard means it comes home with you next time (never fails the join) */
+async function psRejoinLeft(q, home, t0, ui, nm) {
+  const tags = (q.left || []).map(n => state.trackers.get(n)).filter(Boolean); if (!tags.length) return;
+  const names = listNames(tags.map(t => nodeName(getNode(t.num))));
+  psSay('Listening for ' + names + ', left with ' + nm + '.'); rsMoving = true; let missed;
+  try { missed = await rsListen(tags, t0, ui); } catch (e) { missed = tags.map(t => t.num); } finally { rsMoving = false; speedSync.nextTry = 0; syncSpeeds(); }
+  const heard = tags.filter(t => !missed.includes(t.num));
+  for (const t of heard) { home.trackers.push({ num: t.num, at: 'came' }); delete t.loraMaybe; }
+  if (heard.length) { homeSave(home); saveTrackers(); psSetLeft(q.key, (q.left || []).filter(n => !heard.includes(state.trackers.get(n)))); }
+  psSay(heard.length ? listNames(heard.map(t => nodeName(getNode(t.num)))) + ' heard. You’re with ' + nm + ', and ' + (heard.length > 1 ? 'they come' : 'it comes') + ' home with you.'
+    : names + ' wasn’t heard. You’re with ' + nm + '.');
+}
+/* your radio's added channels out, each read back; true when none is left */
+async function psDropChannels(h) {
+  const r = state.radio, num = state.myNum; if (!r || !radioLive()) return false;
+  qsc.busy = true;
+  try {
+    for (const c of r.channels.slice()) {
+      if (!c || c.index < 1 || c.role === MF.CH_ROLE.DISABLED || !h.channels.includes(c.name)) continue;
+      const k = c.index;
+      await setConfirmed(num, x => MF.adminSetChannel({ index: k, role: MF.CH_ROLE.DISABLED, name: '', psk: new Uint8Array(0) }, x),
+        async () => { const b = (await adminGet(num, x => MF.adminGetChannel(k, x))).channel; if (b.role === MF.CH_ROLE.DISABLED) { r.channels[k] = b; return true; } return false; },
+        false, 'removing ' + c.name);
+      for (const n of state.nodes.values()) if (n.chs) delete n.chs[k];
+      h.channels = h.channels.filter(x => x !== c.name); homeSave(h); log('Friends’ passes: ' + c.name + ' out of slot ' + k);
+    }
+    h.channels = []; homeSave(h); changed('nodes'); return true;
+  } catch (e) { log('Friends’ passes: channel removal stopped: ' + e.message); return false; }
+  finally { qsc.busy = false; }
+}
+async function psHome(ui) {
+  const h = state.home && state.home.rec, r = state.radio, on = ps.on;
+  const no = m => { psSay(m + ' Nothing changed.', 'w'); ui.unturn(); psDone(on); };
+  if (!h) return no('There’s no way home saved on this phone.');
+  if (!r || !r.lora || !radioLive()) return no('Connect your radio first.');
+  if (rsMoving || qsc.busy) return no('Another radio change is running.');
+  if (rsHunting()) return no('Finish the search first.');
+  const nm = h.pass.name || 'Friend', leftNum = ps.leftNum, leftName = ps.left, prim = r.channels[0] ? r.channels[0].name || '' : '';
+  const homeL = { region: h.region, preset: h.preset, slot: h.slot }, hashed = MF.loraSlotOf({ ...homeL, usePreset: true }, prim);
+  const entry = n => h.trackers.find(e => e.num === n);
+  for (const e of h.trackers) if (e.at === 'came' && !state.trackers.has(e.num)) e.at = 'home';   /* released while away: nothing to bring */
+  const go = h.trackers.filter(e => e.at === 'came' && e.num !== leftNum);
+  if (MF.homeWhere(h, r.lora) !== 'home') {
+    log('Friends’ passes: going home from ' + nm + (go.length ? ' with ' + go.length + ' tracker' + (go.length > 1 ? 's' : '') : ''));
+    await rsApply({ change: homeL }, ui, { tags: go.map(e => state.trackers.get(e.num)), noUndo: true,
+      tagTo: t => { const o = entry(t.num).old; return o ? { ...o } : { ...homeL, slot: hashed != null ? hashed : homeL.slot }; },   /* an explicit slot is always safe */
+      onFail: (t, why) => { if (why === 'unread') ps.stuck.set(t.num, Date.now()); },
+      onMoved: t => { entry(t.num).at = 'home'; homeSave(h); } });
+  }
+  if (MF.homeWhere(h, state.radio && state.radio.lora) !== 'home') { psDone(on); return; }   /* rsApply said why */
+  if (leftNum != null && entry(leftNum)) { entry(leftNum).at = 'left'; psSetLeft(h.pass.key, [...new Set([...(ps.list.find(q => q.key === h.pass.key) || {}).left || [], leftNum])]); }
+  homeSave(h);
+  const out = await psDropChannels(h);
+  if (out && MF.homeSettled(h)) { homeClear(); log('Friends’ passes: home; record cleared'); }
+  psSay('You’re home.' + (leftName ? ' ' + leftName + ' stays with ' + nm + '.' : '') + (out ? '' : ' ' + nm + '’s channel is still on your radio; it comes out next time you connect.'));
+  ps.on = -1; psDone(on);
 }
 function psInput(cv) {
   const pt = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - ps.ox) / ps.z, y: (e.clientY - r.top - ps.oy) / ps.z, cx: e.clientX, cy: e.clientY }; };
@@ -4177,9 +4321,9 @@ function psInput(cv) {
     if (i !== ps.seat && Math.abs(p.x - 170) < 90 && p.y > 212) {
       ps.d = { i, y: p.y, cx: p.cx, cy: p.cy };
       /* hold the front card, then pull it sideways: the lead snap removes the pass (phone only), with an 8 s Undo */
-      ps.d.tm = setTimeout(() => { if (!ps.d || ps.d.i !== i) return; const on = ps.on === i;
+      ps.d.tm = setTimeout(() => { if (!ps.d || ps.d.i !== i) return; const lft = (ps.list[i].left || []).length, on = ps.on === i || !!lft;
         ps.hold = { i, p: 0, x: p.x, on: true, hard: on }; ps.y.set(0);
-        psSay(on ? 'It’s on. Go home first.' : 'Pull it away to the right until its lead snaps. Nothing on your radio changes.'); }, CH_HOLD_MS);
+        psSay(on ? (ps.on === i ? 'It’s on. Go home first.' : 'A tracker is still on ' + psName(i) + '’s settings. Join to bring it home first.') : 'Pull it away to the right until its lead snaps. Nothing on your radio changes.'); }, CH_HOLD_MS);
     }
   });
   cv.addEventListener('pointermove', e => {
@@ -4199,7 +4343,7 @@ function psInput(cv) {
     else if (!ps.d.tm) ps.y.set(psClamp(-d, -4, 104));
   });
   const up = () => {
-    if (ps.md) { ps.md = null; if (ps.m.x > .6) { ps.m.t = 1; const s = psStuck(); if (s) { ps.left = s.n; psSay(s.n + ' will stay with ' + psName(ps.seat) + '. Nothing has changed yet. Turn the key to go home without ' + s.n + '.'); } } else { ps.m.t = 0; ps.left = null; } return; }
+    if (ps.md) { ps.md = null; if (ps.m.x > .6) { ps.m.t = 1; const s = psStuck(); if (s) { ps.left = s.n; ps.leftNum = s.num; psSay(s.n + ' will stay with ' + psName(ps.seat) + '. Nothing has changed yet. Turn the key to go home without ' + s.n + '.'); } } else { ps.m.t = 0; ps.left = null; ps.leftNum = null; } return; }
     if (ps.kd) { ps.k.t = ps.kd.from; ps.kd = null; return; }
     if (ps.sh) { ps.sh = null; ps.f.t = psClamp(Math.round(ps.f.x), 0, ps.list.length - 1); return; }
     if (ps.hold) { const h = ps.hold; ps.hold = null;
@@ -4218,6 +4362,7 @@ function psInput(cv) {
 /* removing a pass changes only the phone; refused while it is on (the hold shows a steel lead) */
 function psRemove(i) {
   const q = ps.list[i]; if (!q) return;
+  if ((q.left || []).length) { ps.rx.set(0); return psSay('A tracker is still on ' + q.name + '’s settings. Join to bring it home first.', 'w'); }
   const list = ps.list.slice(); list.splice(i, 1);
   if (!passesSave(list)) { ps.rx.set(0); return psSay('The pass couldn’t be removed on this phone.', 'w'); }
   if (ps.on > i) { ps.on--; ps.seat = ps.on; }   /* the seated pass keeps its card */
@@ -4255,29 +4400,14 @@ async function qrAddChannels(list) {
   if (box) { box.textContent = ''; if (err) box.append(el('div', { class: 'rs-note w', style: 'font-size:14px', text: (added.length ? 'Added ' + added.map(a => a.name).join(', ') + ', then stopped: ' : 'Not added: ') + err.message })); }
   if (added.length) { clearTimeout(qsc.undo && qsc.undo.t); qsc.undo = { added, until: Date.now() + 8000, t: setTimeout(() => { qsc.undo = null; renderQrScanUndo(); }, 8000) }; }
   renderQrScanUndo();
-  if (!err && added.length && qsc.match && box && radioLive()) { box.append(el('div', { class: 'rs-note', style: 'font-size:14px', text: 'Added. Their speed is still different from yours.' })); qrMatchOffer(box); if (!qsc.stream) box.append(el('button', { class: 'rs-quiet', text: 'Scan another code', onclick: qrScanAgain })); }
-  else if (sheet.kind === 'qrscan' && !qsc.stream && !err) { const t = $('qsCamTxt'); if (t) t.textContent = 'Starting the camera…'; qrCamStart(); }   /* ready for the next friend */
+  if (sheet.kind === 'qrscan' && !qsc.stream && !err) { const t = $('qsCamTxt'); if (t) t.textContent = 'Starting the camera…'; qrCamStart(); }   /* ready for the next friend */
 }
 function qrScanAgain() {
   if (rsMoving || qsc.busy) return;
-  rsCloseBubble(false); qsc.match = null; qsc.found = null; const box = $('qsRes'); if (box) box.textContent = '';
+  rsCloseBubble(false); qsc.found = null; const box = $('qsRes'); if (box) box.textContent = '';
   if (!qsc.stream) { const t = $('qsCamTxt'); if (t) t.textContent = 'Starting the camera…'; qrCamStart(); }
 }
 function qrDropUndo() { if (qsc.undo) { clearTimeout(qsc.undo.t); qsc.undo = null; renderQrScanUndo(); } }   /* a key turn ends the Add's Undo */
-/* v73: match a scanned code's different speed: the change bubble and the key, the same move-together as the pin slider */
-function qrMatchOffer(host) {
-  const lo = qsc.match; if (!lo || !host) return;
-  const name = presetLabel(lo.presetName), bh = el('div');
-  const pl = el('button', { class: 'rs-plate acc' }, document.createTextNode('Match their speed: ' + name), el('small', { text: 'tap to see what changes' }));
-  pl.onclick = () => {
-    const r = state.radio; if (!r || !r.lora) return;
-    if (r.lora.preset === lo.preset) { pl.disabled = true; pl.firstChild.textContent = 'On ' + name + ' ✓'; return; }
-    const cur = presetLabel(r.lora.presetName);
-    rsOpenBubble(bh, { pill: ['Change speed to ', name], rows: [['Speed', cur, name]], px: 50, change: { preset: lo.preset }, warn: rsLoseLine(cur),
-      onTurn: () => { qrDropUndo(); pl.disabled = true; } });
-  };
-  host.append(pl, bh);
-}
 /* v73: Replace all, through the key. MF Trackers is always kept while a tracker is adopted, and the primary channel (which picks
    the frequency slot) may only change with no tracker adopted: the tag stays on the old slot and would go silent (owner, 2026-12-05). */
 const LASTCH_KEY = 'meshfinder.lastchannels.v1';
@@ -4297,7 +4427,7 @@ function qrReplacePlan(p) {
   return { list, keep, ts, change: spd ? { preset: lo.preset } : null };
 }
 function qrReplaceOffer(p, host, btn) {
-  if (rsMoving || qsc.busy) return;
+  if (rsMoving || qsc.busy || goHomeFirst(host)) return;
   const pl = qrReplacePlan(p), r = state.radio; host.textContent = '';
   if (pl.no) { host.append(el('div', { class: 'w', text: pl.no })); return; }
   const mine = r.channels.filter(c => c && c.role !== MF.CH_ROLE.DISABLED);
@@ -5170,7 +5300,7 @@ function renderRadioAdvanced() {
     const b = el('button', { class: k === reg ? 'cur' : '' }, el('span', { text: REGION_WORDS[k] || k }), el('span', { text: k + (k === reg ? ' (now)' : '') }));
     b.onclick = () => {
       rs.regOpen = false; pick.classList.remove('open'); regRow.setAttribute('aria-expanded', 'false');
-      if (k === reg) return;
+      if (k === reg || goHomeFirst($('rsRegBub'))) return;
       $('rsRegNote').textContent = k + ' (chosen, not applied)';
       rsOpenBubble($('rsRegBub'), { pill: ['Change region to ', k], rows: [['Region', reg, k]], px: 30, change: { region: MF.REGIONS.indexOf(k) },
         warn: 'Radios set to ' + reg + ' won’t hear you after this. Only do this where ' + (REGION_WORDS[k] || k) + ' rules apply.',
@@ -5201,6 +5331,7 @@ function renderRadioAdvanced() {
   const host = el('div'), bubHost = el('div', { id: 'rsSpdBub' });
   box.append(host, bubHost);
   rs.pin = makePinSlider(host, now, k => {
+    if (goHomeFirst(bubHost)) { if (rs.pin) rs.pin.snapBack(); return; }
     const name = presetLabel(SLIDER_PRESETS[k]), cur = presetLabel(pre);
     rsOpenBubble(bubHost, { pill: ['Change speed to ', name], rows: [['Speed', cur, name]], px: rs.pin ? rs.pin.holePct(k) : 50, change: { preset: MF.PRESETS.indexOf(SLIDER_PRESETS[k]) },
       warn: rsLoseLine(cur), onCancel: () => rs.pin && rs.pin.snapBack() });
@@ -5239,7 +5370,7 @@ function rsResetPlate(box) {
   box.append(pl, host);
   if (!r || !r.lora) { pl.disabled = true; return; }
   pl.onclick = () => {
-    if (rsMoving) return;
+    if (rsMoving || goHomeFirst(host)) return;
     host.textContent = '';
     const lora = r.lora, me = state.myNum != null ? state.nodes.get(state.myNum) : null;
     const mine = r.channels.filter(c => c && c.role !== MF.CH_ROLE.DISABLED), hasTrk = !!state.trackChan || trackSlot(r.channels.filter(Boolean)) >= 0;
@@ -5313,7 +5444,7 @@ function rsBackPlate(box) {
   if (!Object.keys(change).length && !chDiff) { pl.disabled = true; pl.append(el('small', { text: 'You’re on them now (saved at ' + t + ')' })); return; }
   pl.append(el('small', { text: 'Saved automatically at ' + t + ', before your last change' }));
   pl.onclick = () => {
-    if (rsMoving) return;
+    if (rsMoving || goHomeFirst(host)) return;
     host.textContent = '';
     const rows = [], cur = { region: lora.region, preset: lora.preset, slot: lora.slot || 0 }, to = Object.assign({}, cur, change);
     if (change.region != null) rows.push(['Region', MF.REGIONS[lora.region] || '?', MF.REGIONS[lw.region] || '?']);
@@ -5761,7 +5892,7 @@ function rsPlate(ui, text, ms, onTap) {
 }
 /* one tag refused its commit after others had moved: your radio follows them long enough to bring them back, then returns,
    and the line says which tag is where (owner, 2026-12-07) */
-async function rsFetchBack(moved, refused, from, to, ui) {
+async function rsFetchBack(moved, refused, from, to, ui, olds) {
   const name = t => nodeName(getNode(t.num)), fromWords = loraWords(from), toWords = loraWords(to);
   log(name(refused) + ' refused after ' + moved.map(name).join(' and ') + ' moved; fetching them back');
   rsBar(ui, 0, 'bad');
@@ -5775,8 +5906,9 @@ async function rsFetchBack(moved, refused, from, to, ui) {
     for (const t of moved) {
       if (missed.includes(t.num)) { stay.push(t); continue; }
       ui.msg.textContent = 'Bringing ' + name(t) + ' back to ' + fromWords + '.';
-      const r = await rsTagHoldCommit(t, from, ui, name(t), toWords);
-      if (r === 'moved') { t.loraMaybe = { to: from, from: to, at: Date.now() }; } else stay.push(t);
+      const o = olds && olds.get(t.num), dest = o ? { region: o.region, preset: o.preset, slot: o.slot || 0 } : from;
+      const r = await rsTagHoldCommit(t, dest, ui, name(t), toWords);
+      if (r === 'moved') { t.loraMaybe = { to: dest, from: to, at: Date.now() }; } else stay.push(t);
     }
     saveTrackers(); changed('nodes');
     rsBar(ui, 1, 'run', 25000);
@@ -5797,7 +5929,8 @@ async function rsApply(cfg, ui, opts = {}) {
   const r = state.radio; if (!r || !r.lora || !radioLive()) { ui.msg.textContent = 'Your radio isn’t connected. Nothing was changed.'; ui.unturn && ui.unturn('Still on the old settings'); return; }
   const from = { region: r.lora.region, preset: r.lora.preset, slot: r.lora.slot || 0 }, to = Object.assign({}, from, cfg.change);
   const toWords = loraWords(to), fromWords = loraWords(from);
-  const tags = opts.radioOnly ? [] : [...state.trackers.values()].filter(t => !t.demo && !t.broken);
+  const tags = opts.radioOnly ? [] : opts.tags ? opts.tags.filter(Boolean) : [...state.trackers.values()].filter(t => !t.demo && !t.broken);
+  const tagTo = opts.tagTo || (() => to);   /* v98: going home, each tag back to its own old settings */
   const watching = opts.look ? opts.look : tags;
   const name = t => nodeName(getNode(t.num)), names = list => list.map(name).join(' and ');
   const b = rs.bub; if (b) b.applied = true;   /* from here touching elsewhere never snaps the control back */
@@ -5813,7 +5946,8 @@ async function rsApply(cfg, ui, opts = {}) {
          out on the new settings, where your radio can't hear it. So the change is held in an edit, read back on the old
          settings, and only then committed. Silence after the commit is the expected sign that it moved.
          Several tags (owner, 2026-12-07): every tag holds and reads back before any commits; one refusal puts them all back. */
-      const held = [], fail = (t, r) => {
+      const held = [], olds = new Map(), fail = (t, r) => {
+        if (opts.onFail) opts.onFail(t, r);
         rsBar(ui, 0, 'bad');
         const ago = (Date.now() - (getNode(t.num).heard || 0)) / 60000;
         ui.msg.textContent = (r === 'unread' ? name(t) + '’s tag didn’t answer.' : name(t) + '’s tag didn’t take the change.') + ' Nothing was changed.'
@@ -5823,12 +5957,13 @@ async function rsApply(cfg, ui, opts = {}) {
       };
       for (const t of tags) {
         ui.msg.textContent = 'Telling ' + name(t) + '’s tag first, on the old settings.'; rsBar(ui, 0, 'run', 60000);
-        const h = await rsTagHold(t, to, name(t), fromWords);
+        const h = await rsTagHold(t, tagTo(t), name(t), fromWords);
         if (h.r !== 'held') {
           for (const x of held) await rsTagPutBack(x.t.num, x.old, name(x.t));
           fail(t, h.r); return;
         }
-        held.push({ t, old: h.old });
+        held.push({ t, old: h.old }); olds.set(t.num, h.old);
+        if (opts.onHeld) opts.onHeld(t, h.old);
       }
       const moved = [];
       for (let i = 0; i < held.length; i++) {
@@ -5838,10 +5973,11 @@ async function rsApply(cfg, ui, opts = {}) {
         if (r !== 'moved') {
           for (const x of held.slice(i + 1)) await rsTagPutBack(x.t.num, x.old, name(x.t));
           if (!moved.length) { fail(t, r); return; }
-          await rsFetchBack(moved, t, from, to, ui); return;
+          await rsFetchBack(moved, t, from, to, ui, olds); return;
         }
         moved.push(t);
-        t.loraMaybe = { to, from, at: Date.now() }; saveTrackers(); changed('nodes');   /* until heard on the new settings */
+        t.loraMaybe = { to: tagTo(t), from, at: Date.now() }; saveTrackers(); changed('nodes');   /* until heard on the new settings */
+        if (opts.onMoved) opts.onMoved(t);
         log(name(t) + ' confirmed ' + toWords + ' and went quiet on ' + fromWords + ': it moved');
       }
       rsBar(ui, 0, 'ok');
@@ -5861,7 +5997,7 @@ async function rsApply(cfg, ui, opts = {}) {
         return true;
       }
       const lost = watching.filter(t => missed.includes(t.num));
-      for (const t of lost) { t.loraMaybe = { to, from, at: Date.now() }; } saveTrackers(); changed('nodes');
+      for (const t of lost) { t.loraMaybe = { to: tagTo(t), from, at: Date.now() }; } saveTrackers(); changed('nodes');
       rsBar(ui, 2, 'bad'); ui.msg.textContent = names(lost) + ' wasn’t heard on the new settings. Your radio is going back.';
       rsBar(ui, 1, 'run', 25000);
       await rsMoveRadio(from, ui); rsBar(ui, 1, 'ok');
@@ -5872,7 +6008,7 @@ async function rsApply(cfg, ui, opts = {}) {
     }
     /* no trackers: Go back for 10 minutes, or until a known node is heard */
     ui.msg.textContent = 'Done. Your radio is on ' + toWords + '.'; ui.hint.textContent = 'On ' + toWords;
-    if (!opts.undo) {
+    if (!opts.undo && !opts.noUndo) {
       const p = rsPlate(ui, 'Go back to ' + fromWords, GOBACK_MS, () => rsApply({ change: from }, ui, { undo: true }));
       p._w = setInterval(() => { if (!p.isConnected) return clearInterval(p._w);
         for (const n of state.nodes.values()) if (n.num !== state.myNum && n.heard > back) { clearInterval(p._w); clearTimeout(p._t); p.remove(); ui.msg.textContent += ' ' + nodeName(n) + ' heard.'; return; } }, 2000);

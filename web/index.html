@@ -322,6 +322,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 .rs-plate:active:not([disabled]){transform:scale(.97)}.rs-plate[disabled]{opacity:.4}
 .rs-plate.acc{border-color:var(--accent);color:var(--accent-ink)}
 .rs-plate small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.ps-trs{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px}.ps-tr{display:flex;align-items:center;gap:6px;font-size:14px;min-height:40px}.ps-tr input{width:20px;height:20px;accent-color:var(--accent)}
 .rs-plate .dr{position:absolute;left:0;bottom:0;height:4px;background:var(--accent);width:100%}
 .rs-qr{display:block;margin:6px auto 4px;border-radius:10px;background:#fff;transition:opacity .2s}.rs-qr.off{opacity:.15}
 .rs-cam{position:relative;aspect-ratio:1;max-width:300px;margin:6px auto 0;border-radius:14px;overflow:hidden;background:#000}
@@ -3681,6 +3682,7 @@ function buildSheet(opts) {
   else if (sheet.kind === 'qrscan') buildQrScanSheet();
   else if (sheet.kind === 'adopt') buildAdoptSheet();
   else if (sheet.kind === 'all') buildAllSheet();
+  else if (sheet.kind === 'passes') buildPassesSheet(opts);
   else buildGroupSheet(opts);
 }
 function leashHint(n) {
@@ -3929,7 +3931,306 @@ function qrPassLine(p, url, say) {   /* true when it made a pass: its line says 
   const saved = passesSave(up.list);
   say(saved ? (up.updated ? 'Updated ' + ps.name + '’s pass. ' : 'Saved as a pass. ') + 'Nothing on your radio changed.' : 'The pass couldn’t be saved on this phone. Nothing changed.', saved ? '' : 'w');
   if (saved) log('Guest pass ' + (up.updated ? 'updated' : 'saved') + ': ' + ps.name + ' (' + MF.PRESETS[ps.preset] + ', slot ' + ps.slot + ')');
+  /* v95: a scan that makes a pass opens Friends' passes with that card in front, once the lines above have been seen */
+  if (saved && !su.pendingScan) setTimeout(() => { if (sheet.kind === 'qrscan' && !sheet.closing) openSheet('passes', { front: up.i }); }, 1600);
   return true;
+}
+/* ---------- v95: Friends' passes (docs/guest-pass.md, The screen). Look and feel only: nothing on the radio changes (v96 moves).
+   Ported from prototypes/rolodex-switch-toys (Quiet box, Cover) without retuning: view 340x330 units, spring k 190 c 19,
+   push to seat past 56, pull home past 60 (gives 0.3 before), key half rate past 60, done at 88, cover frees past 0.6.
+   Colours come from the app's CSS vars, read each frame so a theme change shows at once. No vibration. ---------- */
+class PSpr { constructor(v) { this.x = this.t = v; this.v = 0; } set(v) { this.x = this.t = v; this.v = 0; }
+  step(dt) { if (reduceMotion) { this.x = this.t; this.v = 0; return; } this.v += ((this.t - this.x) * 190 - this.v * 19) * dt; this.x += this.v * dt; } }
+const PS_HY = 292, PS_CH = 64, PS_CW = 150, PS_BX = 84, PS_BY = 262, PS_BR = 54, PS_BT = 180, PS_TAU = Math.PI * 2;
+const ps = { cv: null, g: null, raf: 0, z: 1, ox: 0, oy: 0, list: [], come: new Map(), undo: null };
+const psClamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function psReset(front) {
+  Object.assign(ps, { list: passesLoad(), f: new PSpr(0), sh: null, seat: -1, y: new PSpr(0), out: new PSpr(0), d: null, k: new PSpr(0), kd: null,
+    ask: null, last: 0, pop: new PSpr(0), m: new PSpr(0), md: null, left: null, hold: null, rx: new PSpr(0), sg: null, t0: 0, busyTurn: 0 });
+  const h = state.home && state.home.where === 'pass' ? state.home.rec : null, on = h ? ps.list.findIndex(q => q.key === h.pass.key) : -1;
+  ps.on = on;   /* joined: the home record says the radio is on this pass; seating a card alone changes nothing */
+  if (on >= 0) { ps.seat = on; ps.f.set(Math.min(on + 1, ps.list.length - 1)); }
+  else if (front != null && front >= 0) ps.f.set(Math.min(front, Math.max(0, ps.list.length - 1)));
+}
+const psOn = () => ps.on >= 0;
+const psName = i => i < 0 ? 'home' : (ps.list[i] && ps.list[i].name) || 'Friend';
+/* shapes: 0 circle is home (the speed and slot your radio is on, or home's while a pass is on); 1 and 2 for the next two
+   speeds the wheel holds; past three, -1: the card says its speed name instead */
+function psShapes() {
+  const h = state.home && state.home.rec, l = h ? h : state.radio && state.radio.lora, k = q => q.preset + ':' + (q.slot || 0), out = new Map();
+  if (l) out.set(k(l), 0);
+  for (const q of ps.list) if (!out.has(k(q))) out.set(k(q), out.size < 3 ? out.size : -1);
+  return q => out.get(k(q)) ?? -1;
+}
+function psTrackers() {
+  const now = Date.now();
+  return [...state.trackers.values()].filter(t => !t.demo && !t.broken).map(t => { const n = state.nodes.get(t.num);
+    return { num: t.num, n: n ? shortName(n) : t.name || 'Tracker', old: !n || !n.heard || now - n.heard >= OLD_DOT_MS,
+      come: ps.come.get(t.num) !== false }; });
+}
+/* the who-you'd-lose line: never a tracker that is coming along */
+function psLine(i) {
+  if (i < 0) { const s = psStuck(); return s ? s.n + ' can’t hear you.' : ps.left ? ps.left + ' stays with ' + psName(ps.seat) + '.' : ''; }
+  const tr = psTrackers(), stay = tr.filter(t => !t.come), go = tr.filter(t => t.come);
+  if (stay.length) return 'You’ll stop hearing ' + stay.map(t => t.n).join(' and ') + '.';
+  return go.length ? go.map(t => t.n).join(' and ') + ' will come along.' : 'Only your radio moves.';
+}
+/* going home with a tracker that came and can't answer (old: not heard for 10 minutes) */
+function psStuck() {
+  const h = state.home && state.home.rec; if (!h || ps.ask !== -1) return null;
+  const came = (h.trackers || []).filter(t => t.at === 'came').map(t => t.num);
+  return psTrackers().find(t => came.includes(t.num) && t.old && t.n !== ps.left) || null;
+}
+const psNeed = () => ps.ask === -1 && !ps.kd && (!!psStuck() || !!ps.left);
+function psSay(m, cls) { const e = $('psMsg'); if (e && e.textContent !== m) { e.textContent = m; e.className = 'hint left' + (cls ? ' ' + cls : ''); } }
+
+function buildPassesSheet(opts) {
+  psReset(opts && opts.front);
+  sheet.inner.append(sheetHead('Friends’ passes', 'var(--status)'));
+  const cv = el('canvas', { id: 'psCv', 'aria-label': 'Rolodex of friends’ passes. Push a card up into your radio, then turn the key.' });
+  cv.style.cssText = 'display:block;width:100%;touch-action:none;margin:0 auto';
+  sheet.inner.append(cv, el('p', { class: 'hint left', id: 'psMsg', style: 'min-height:2.6em;margin:4px 0 0' }), el('div', { id: 'psTrs', class: 'ps-trs' }), el('div', { id: 'psUndo' }));
+  ps.cv = cv; ps.g = cv.getContext('2d');
+  psRows(); renderPassesUndo();
+  psSay(psOn() ? 'You’re with ' + psName(ps.seat) + '. Pull the card down hard to go home.' : ps.list.length ? 'Same shape means you can hear them; home is the circle. Push a card up into your radio.' : 'No passes yet. Scan a friend on another speed to make one.');
+  requestAnimationFrame(() => { psFit(); psLoop(); });
+  psInput(cv);
+}
+function psFit() {
+  const cv = ps.cv; if (!cv || !cv.isConnected) return;
+  const w = cv.parentNode.clientWidth, maxH = Math.max(200, window.innerHeight - 330), cssH = Math.min(w * 330 / 340, maxH), dpr = window.devicePixelRatio || 1;
+  cv.style.height = cssH + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(cssH * dpr);
+  ps.z = Math.min(w / 340, cssH / 330); ps.ox = (w - 340 * ps.z) / 2; ps.oy = (cssH - 330 * ps.z) / 2; ps.dpr = dpr;
+}
+window.addEventListener('resize', () => { if (sheet.kind === 'passes') psFit(); });
+/* tracker check boxes: all start checked, locked once a pass is on, hidden with no trackers */
+function psRows() {
+  const box = $('psTrs'); if (!box) return; box.textContent = '';
+  const tr = psTrackers(), h = state.home && state.home.rec; if (!tr.length) return;
+  for (const t of tr) {
+    const came = h && (h.trackers || []).some(x => x.num === t.num), b = el('input', { type: 'checkbox' }), l = el('label', { class: 'ps-tr' }, b);
+    b.checked = psOn() ? !!came : t.come; b.disabled = psOn();
+    l.append(document.createTextNode(psOn() && !came ? t.n + ': can’t hear you until you go home' : t.n + ' comes along'));
+    l.onclick = () => { if (b.disabled) psSay('Go home first. Trackers are picked before you join.'); };
+    b.onchange = () => { ps.come.set(t.num, b.checked); psSay(b.checked ? t.n + ' will come along.' : t.n + ' will stay on your own speed.'); };
+    box.append(l);
+  }
+}
+
+/* ---- drawing (the toy's helpers, on the app's colours) ---- */
+let P = null;
+function psPal() { const s = getComputedStyle(document.documentElement), v = k => s.getPropertyValue(k).trim();
+  P = { ink: v('--ink'), dim: v('--mute'), line: v('--line'), pan: v('--card'), soft: v('--cover'), sp: [v('--accent'), v('--fresh'), v('--warm')], on: '#10191a' }; }
+function pTxt(s, x, y, size = 14, col = P.ink, al = 'center', mw = 200, min = size) {   /* long names shrink, then end in an ellipsis */
+  const g = ps.g; let f = size; g.font = '600 ' + f + 'px system-ui,sans-serif';
+  while (f > min && g.measureText(s).width > mw) { f--; g.font = '600 ' + f + 'px system-ui,sans-serif'; }
+  if (g.measureText(s).width > mw) { while (s.length > 1 && g.measureText(s + '…').width > mw) s = s.slice(0, -1); s += '…'; }
+  g.textAlign = al; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y);
+}
+function pBox(x, y, w, h, r, f, s, lw = 2.5) { const g = ps.g; g.beginPath(); g.roundRect(x, y, w, h, r); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = lw; g.stroke(); } }
+function pCirc(x, y, r, f, s, w = 2.5) { const g = ps.g; g.beginPath(); g.arc(x, y, r, 0, PS_TAU); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = w; g.stroke(); } }
+function pLine(a, b, c, d, s, w = 3, dash) { const g = ps.g; g.setLineDash(dash || []); g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.strokeStyle = s; g.lineWidth = w; g.lineCap = 'round'; g.stroke(); g.setLineDash([]); }
+function pShape(sp, x, y, r) { const g = ps.g; if (sp < 0) return; g.beginPath();
+  if (sp === 0) g.arc(x, y, r, 0, PS_TAU); else if (sp === 1) g.roundRect(x - r * .9, y - r * .9, r * 1.8, r * 1.8, 3);
+  else { g.moveTo(x, y - r * 1.1); g.lineTo(x + r * 1.18, y + r * .82); g.lineTo(x - r * 1.18, y + r * .82); g.closePath(); }
+  g.lineJoin = 'round'; g.fillStyle = P.sp[sp]; g.fill(); g.strokeStyle = P.ink; g.lineWidth = 2.5; g.stroke(); }
+function pHouse(x, y) { const g = ps.g; g.beginPath(); g.moveTo(x - 12, y); g.lineTo(x, y - 11); g.lineTo(x + 12, y); g.lineTo(x + 8, y); g.lineTo(x + 8, y + 10); g.lineTo(x - 8, y + 10); g.lineTo(x - 8, y); g.closePath();
+  g.lineJoin = 'round'; g.fillStyle = P.sp[0]; g.fill(); g.strokeStyle = P.ink; g.lineWidth = 2.5; g.stroke(); }
+function pMini(sp, x, y) { const c = P.sp[Math.max(0, sp)]; pBox(x - 4, y - 11, 8, 5, 2, c, P.ink, 2); pBox(x - 12, y - 7, 24, 15, 3, c, P.ink, 2); }
+function pFace(q, sp, x, y, w, h, k = 1) {
+  const c = sp < 0 ? P.soft : P.sp[sp]; pBox(x - w / 2, y, w, h, 6, c, P.ink); pBox(x - 18, y - 9, 36, 10, 3, c, P.ink);
+  if (k > .45) { const g = ps.g; g.save(); g.beginPath(); g.rect(x - w / 2, y, w, h); g.clip();
+    if (sp < 0) { pTxt(q.name, x, y + h / 2 - 8, 17, P.ink, 'center', w - 16, 12); pTxt(presetLabel(MF.PRESETS[q.preset]), x, y + h / 2 + 12, 12, P.ink, 'center', w - 16, 10); }
+    else { pShape(sp, x - w * .32, y + h / 2, 14 * Math.min(1, k)); pTxt(q.name, x + w * .12, y + h / 2, 17, P.on, 'center', w * .56, 12); }
+    g.restore(); }
+}
+function psRadio(shapeOf) {
+  const youSp = psOn() ? shapeOf(ps.list[ps.on]) : 0, tr = psTrackers().slice(0, 2), h = state.home && state.home.rec;
+  tr.forEach((t, i) => { const s = i ? 1 : -1, x = 170 + s * 118, y = 62, came = !h || (h.trackers || []).some(q => q.num === t.num && q.at === 'came'), ok = !psOn() || came;
+    if (ok) pLine(170 + s * 58, 62, x - s * 24, y, P.ink, 4, t.old ? [2, 9] : null);
+    else { const mx = (170 + s * 58 + x - s * 24) / 2; pLine(170 + s * 58, 62, mx - s * 9, 69, P.line, 4); pLine(mx + s * 9, 55, x - s * 24, y, P.line, 4); }
+    pShape(ok ? Math.max(0, youSp) : 0, x, y, 18); pTxt(t.n, x, y + 31, 14, P.ink, 'center', 96, 11); });
+  pLine(138, 30, 138, 8, P.ink, 7); pBox(112, 26, 116, 84, 12, P.soft, P.ink, 3);
+  if (youSp < 0) pTxt(presetLabel(MF.PRESETS[ps.list[ps.on].preset]), 170, 56, 12, P.ink, 'center', 100, 9); else pShape(youSp, 170, 56, 20);
+  pTxt('You', 170, 92, 14); pBox(106, 106, 128, 12, 5, P.ink);
+}
+function psWheel(shapeOf) {
+  const f = ps.f.x, n = ps.list.length;
+  for (const x of [40, 300]) { pCirc(x, 276, 27, P.soft, P.ink, 3); for (let k = -3; k < 4; k++) { const a = k * .42 + ((f * 1.2) % .42); if (Math.abs(a) < 1.35) pLine(x - 12, 276 + Math.sin(a) * 22, x + 12, 276 + Math.sin(a) * 22, P.ink, 3); } }
+  pLine(67, PS_HY, 273, PS_HY, P.ink, 7);
+  const front = psFront();
+  for (let i = n - 1; i >= 0; i--) { if (i === ps.seat) continue; const d = i - f, w = PS_CW - Math.max(0, d) * 9; if (d > 3.4 || d < -1.3) continue; const sp = shapeOf(ps.list[i]);
+    if (d >= 0) { const y = PS_HY - PS_CH - d * 15 - (d < .5 && i === front ? ps.y.x : 0), x = 170 + (i === front ? ps.rx.x : 0);
+      if (i === front && ps.hold && ps.hold.on) psLead(x - w / 2, y + PS_CH / 2);
+      const g = ps.g; if (i === front && ps.rx.x > 0) { g.save(); g.globalAlpha = psClamp(1 - (ps.rx.x - 150) / 150, 0, 1); }
+      pFace(ps.list[i], sp, x, y, w, PS_CH); if (i === front && ps.rx.x > 0) ps.g.restore(); }
+    else { const c = Math.cos(Math.min(1, -d) * Math.PI); if (c >= 0) pFace(ps.list[i], sp, 170, PS_HY - PS_CH * c, w, Math.max(3, PS_CH * c), c); else pBox(170 - w / 2, PS_HY, w, Math.max(2, -PS_CH * c * .4), 5, P.soft, P.ink); } }
+  for (const x of [135, 205]) { const g = ps.g; g.beginPath(); g.arc(x, PS_HY, 9, -Math.PI * .9, Math.PI * .4); g.strokeStyle = P.ink; g.lineWidth = 4; g.stroke(); }
+  pBox(84, 308, 172, 19, 6, P.soft, P.ink, 3);
+}
+/* the lead that holds a card on the wheel while you pull it off (the channel lead snap, drawn on the canvas) */
+function psLead(ex, ey) {
+  const h = ps.hold, p = h.p, hard = h.hard, w = hard ? 9 : LEAD.THICK_MIN + LEAD.THICK_ADD * (1 - p ** LEAD.THICK_POW), col = hard ? P.dim : P.ink;
+  pCirc(14, ey, 7, P.dim); pCirc(14, ey, 2.5, P.pan);
+  if (h.snap) { const a = h.snap, cut = 14 + (ex - 14) * LEAD.WHITE_AT, g = ps.g; g.save(); g.globalAlpha = Math.max(0, 1 - a); pLine(14, ey, 14 + (cut - 14) * (1 - a), ey, col, 1.6); pLine(cut + (ex - cut) * a, ey, ex, ey, col, 1.6); g.restore(); return; }
+  pLine(14, ey, ex, ey, col, Math.max(1.5, Math.min(w, 18)));
+  if (!hard && p >= LEAD.WHITE_FROM) { const g = ps.g; g.save(); g.globalAlpha = p < LEAD.BREAK ? LEAD.WHITE_HOLD * (p - LEAD.WHITE_FROM) / (LEAD.BREAK - LEAD.WHITE_FROM) : LEAD.WHITE_ARMED; const bx = 14 + (ex - 14) * LEAD.WHITE_AT; pLine(bx - 12, ey, bx + 12, ey, '#fff', Math.max(1, w * .8)); g.restore(); }
+}
+function psBubble(shapeOf) {
+  const o = psClamp(ps.pop.x, 0, 1); if (o < .02) return; const g = ps.g, i = ps.last, L = !!psStuck() && !ps.left, hunt = rsHunting();
+  g.save(); g.globalAlpha = o * .6; g.fillStyle = P.pan; g.fillRect(-400, PS_BT - 6, 1200, 400); g.restore();
+  g.save(); g.globalAlpha = Math.min(1, o * 2); const z = .6 + .4 * ps.pop.x; g.translate(170, 174); g.scale(z, z); g.translate(-170, -174);
+  g.beginPath(); g.roundRect(8, PS_BT, 324, 146, 14); g.fillStyle = P.pan; g.fill(); g.strokeStyle = P.ink; g.lineWidth = 3; g.stroke();
+  g.beginPath(); g.moveTo(156, PS_BT + 2); g.lineTo(170, PS_BT - 10); g.lineTo(184, PS_BT + 2); g.fill(); g.beginPath(); g.moveTo(156, PS_BT); g.lineTo(170, PS_BT - 11); g.lineTo(184, PS_BT); g.lineJoin = 'round'; g.stroke();
+  pCirc(PS_BX, PS_BY, PS_BR, P.soft, P.ink, 3); g.beginPath(); g.arc(PS_BX, PS_BY, PS_BR - 8, -Math.PI / 2, 0); g.strokeStyle = P.line; g.lineWidth = 6; g.stroke();
+  g.save(); g.translate(PS_BX, PS_BY); g.rotate(ps.k.x * Math.PI / 180); if (L || hunt) g.globalAlpha *= .45; pBox(-14, -45, 28, 90, 14, P.sp[1], P.ink, 3); pCirc(0, -27, 7, P.pan, P.ink, 2.5); g.restore();
+  if (L || hunt) pBox(PS_BX - 58, PS_BY - 7, 64, 14, 5, P.ink);
+  /* the Quiet box sign: one picture, a title, one line */
+  if (ps.ask !== null && !ps.busyTurn) ps.sg = [i, hunt ? 'Locked: finish the search first.' : psLine(i), i >= 0 ? shapeOf(ps.list[i]) : 0];
+  const [j, s, sp] = ps.sg || [i, '', 0];
+  pTxt('off', PS_BX, PS_BT + 15, 14, ps.k.x < 45 ? P.ink : P.dim); pTxt('on', PS_BX + PS_BR + 15, PS_BY, 14, ps.k.x >= 45 ? P.ink : P.dim);
+  g.save(); g.translate(200, PS_BT + 50); g.scale(1.4, 1.4); if (j < 0) pHouse(0, 0); else pMini(sp, 0, 0); g.restore();
+  pTxt(j < 0 ? 'Go home?' : 'Join ' + psName(j) + '?', 226, PS_BT + 50, 18, P.ink, 'left', 98, 13);
+  psWrap(s, 140, 15).slice(0, 3).forEach((l, n) => pTxt(l, 184, PS_BT + 88 + n * 19, 15, P.ink, 'left', 140, 15));
+  if (psNeed() || ps.m.x > .01) psCover();
+  g.restore();
+}
+function psWrap(s, w, size) { const g = ps.g; g.font = '600 ' + size + 'px system-ui,sans-serif'; const o = []; let l = '';
+  for (const x of (s || '').split(' ')) { const t = l ? l + ' ' + x : x; if (l && g.measureText(t).width > w) { o.push(l); l = x; } else l = t; } if (l) o.push(l); return o; }
+function psCover() {
+  const g = ps.g, BX = PS_BX, BY = PS_BY;
+  if (reduceMotion) { if (ps.m.t > .5) return; }   /* reduce motion: the cover is simply on or off */
+  const c = Math.cos(psClamp(ps.m.x, 0, 1.1) * Math.PI * .8), h = c >= 0 ? Math.max(5, 120 * c) : Math.max(5, -c * 42), y = c >= 0 ? BY - 60 : BY - 60 - h;
+  g.save(); g.beginPath(); g.roundRect(BX - 57, y, 114, h, 10); g.clip(); g.globalAlpha = .72; g.fillStyle = P.soft; g.fillRect(BX - 57, y, 114, h); g.globalAlpha = 1;
+  g.strokeStyle = P.ink; g.lineWidth = 7; for (let k = -1; k < 10; k++) { g.beginPath(); g.moveTo(BX - 57 + k * 18, y + 12); g.lineTo(BX - 50 + k * 18, y); g.stroke(); } g.restore();
+  pBox(BX - 57, y, 114, h, 10, null, P.ink, 3);
+  if (c > .3) { pBox(BX - 32, y + h - 30, 64, 24, 7, P.pan, P.ink); pTxt('Lift ^', BX, y + h - 18, 14); }
+  for (const x of [BX - 40, BX + 40]) pBox(x - 9, BY - 64, 18, 8, 3, P.ink);
+}
+function psDraw() {
+  const g = ps.g, cv = ps.cv; psPal(); const shapeOf = psShapes();
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+  g.setTransform(ps.dpr * ps.z, 0, 0, ps.dpr * ps.z, ps.dpr * ps.ox, ps.dpr * ps.oy);
+  if (ps.seat >= 0) pFace(ps.list[ps.seat], shapeOf(ps.list[ps.seat]), 170, 122 + ps.out.x, 118, 50);
+  psRadio(shapeOf);
+  if (ps.seat < 0) { g.setLineDash([4, 5]); pBox(116, 124, 108, 46, 6, null, P.line, 2); g.setLineDash([]); }
+  if (ps.list.length) psWheel(shapeOf); else { pBox(84, 308, 172, 19, 6, P.soft, P.ink, 3); pTxt('No passes yet', 170, 250, 15, P.dim); }
+  psBubble(shapeOf);
+}
+function psLoop() {
+  cancelAnimationFrame(ps.raf);
+  let last = performance.now();
+  const f = t => {
+    if (sheet.kind !== 'passes' || sheet.clip.hidden || !ps.cv || !ps.cv.isConnected) { ps.raf = 0; return; }
+    const dt = Math.min(1 / 30, (t - last) / 1000); last = t;
+    for (const s of [ps.f, ps.y, ps.out, ps.k, ps.pop, ps.m, ps.rx]) s.step(dt);
+    if (!psNeed() && !ps.md) { ps.m.set(0); }
+    if (ps.hold && ps.hold.snap != null && !reduceMotion) ps.hold.snap = Math.min(1, ps.hold.snap + dt / .45);
+    psDraw(); ps.raf = requestAnimationFrame(f);
+  };
+  ps.raf = requestAnimationFrame(f);
+}
+
+/* ---- touch: in view units ---- */
+const psFront = () => psClamp(Math.round(ps.f.t), 0, Math.max(0, ps.list.length - 1));
+const psOnKnob = p => Math.abs(p.x - 170) > 94 && p.y > 240;
+function psOpen(i) {
+  ps.ask = ps.last = i; ps.pop.t = 1; ps.k.set(i < 0 ? 90 : 0);
+  psSay(rsHunting() ? 'Locked: finish the search first.' : 'Nothing has changed yet. Turn the key, or touch outside the bubble to ' + (i < 0 ? 'stay.' : 'put the card back.'));
+}
+function psEject() { ps.f.t = ps.seat; ps.seat = -1; ps.y.set(100); ps.y.t = 0; }
+function psCancel() {
+  const i = ps.ask; ps.ask = null; ps.pop.t = 0; ps.left = null; ps.m.t = 0;
+  if (i >= 0) { psEject(); psSay('The card went back to the wheel. Nothing changed.'); } else psSay('Still with ' + psName(ps.seat) + '. Nothing changed.');
+}
+/* v95: the key turns all the way and comes back. The moves are v96. */
+function psTurn() {
+  const i = ps.ask; ps.k.t = i < 0 ? 0 : 90; ps.busyTurn = 1;
+  psSay((i < 0 ? 'Going home' : 'Joining ' + psName(i)) + ' comes in the next build. Nothing on your radio changed.', 'w');
+  log('Friends’ passes: key turned for ' + (i < 0 ? 'Go home' : 'Join ' + psName(i)) + ' (v95: no radio change)');
+  setTimeout(() => { if (ps.ask === i) { ps.busyTurn = 0; ps.k.t = i < 0 ? 90 : 0; } }, 900);
+}
+function psInput(cv) {
+  const pt = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - ps.ox) / ps.z, y: (e.clientY - r.top - ps.oy) / ps.z, cx: e.clientX, cy: e.clientY }; };
+  cv.addEventListener('pointerdown', e => {
+    if (ps.raf === 0) return; const p = pt(e); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    if (ps.ask !== null) {
+      if (ps.busyTurn) return;
+      if (psNeed() && Math.abs(p.x - PS_BX) < 66 && (ps.m.x > .5 ? p.y > 158 && p.y < 208 : p.y > 196)) { ps.md = { y: p.y, o: ps.m.x }; return; }
+      if (Math.hypot(p.x - PS_BX, p.y - PS_BY) < PS_BR + 10) {
+        if (rsHunting()) return psSay('Locked: finish the search first.');
+        const s = psStuck(); if (s && !ps.left) return psSay(s.n + ' can’t hear you. Walk closer, or lift the cover to leave ' + s.n + ' with ' + psName(ps.seat) + '.');
+        ps.kd = { a: Math.atan2(p.y - PS_BY, p.x - PS_BX), raw: 0, from: ps.ask < 0 ? 90 : 0 }; return;
+      }
+      if (p.y < PS_BT || p.y > 326 || p.x < 8 || p.x > 332) psCancel();
+      return;
+    }
+    if (!ps.list.length) return;
+    if (psOnKnob(p)) { ps.sh = { y: p.y, f: ps.f.x }; return; }
+    if (psOn() && Math.abs(p.x - 170) < 70 && p.y > 104 && p.y < 184) { ps.d = { out: true, y: p.y }; return; }
+    const i = psFront();
+    if (i !== ps.seat && Math.abs(p.x - 170) < 90 && p.y > 212) {
+      ps.d = { i, y: p.y, cx: p.cx, cy: p.cy };
+      /* hold the front card, then pull it sideways: the lead snap removes the pass (phone only), with an 8 s Undo */
+      ps.d.tm = setTimeout(() => { if (!ps.d || ps.d.i !== i) return; const on = ps.on === i;
+        ps.hold = { i, p: 0, x: p.x, on: true, hard: on }; ps.y.set(0);
+        psSay(on ? 'It’s on. Go home first.' : 'Pull it away to the right until its lead snaps. Nothing on your radio changes.'); }, CH_HOLD_MS);
+    }
+  });
+  cv.addEventListener('pointermove', e => {
+    const p = pt(e);
+    if (ps.md) { ps.m.set(psClamp(ps.md.o + (ps.md.y - p.y) / 90, 0, 1)); return; }
+    if (ps.kd) { const K = ps.kd, a = Math.atan2(p.y - PS_BY, p.x - PS_BX); let d = (a - K.a) * 180 / Math.PI; d = ((d + 540) % 360) - 180; K.a = a; K.raw += d;
+      const s = K.from ? -1 : 1; let v = psClamp(K.raw * s, 0, 120); v = Math.min(90, v <= 60 ? v : 60 + (v - 60) / 2); ps.k.set(K.from + s * v);
+      if (v >= 88) { ps.kd = null; psTurn(); } return; }
+    if (ps.sh) { ps.f.set(psClamp(ps.sh.f + (p.y - ps.sh.y) / 42, -.25, ps.list.length - .75)); return; }
+    if (ps.hold) { const u = Math.max(0, p.x - ps.hold.x) / 120;
+      const q = ps.hold.hard ? Math.min(.08, u * .12) : u <= LEAD.RESIST_FROM ? u : Math.min(1, LEAD.RESIST_FROM + (1 - LEAD.RESIST_FROM) * (1 - Math.exp(-LEAD.RESIST_K * Math.min(1, (u - LEAD.RESIST_FROM) / LEAD.RESIST_SPAN))) / (1 - Math.exp(-LEAD.RESIST_K)));
+      ps.hold.p = q; ps.rx.set(q * 120); return; }
+    if (!ps.d) return;
+    if (!ps.d.out && ps.d.tm && Math.hypot(p.cx - ps.d.cx, p.cy - ps.d.cy) > CH_SLOP) { clearTimeout(ps.d.tm); ps.d.tm = 0; }
+    const d = p.y - ps.d.y;
+    if (ps.d.out) { if (d > 60) { ps.d = null; ps.out.t = 0; psOpen(-1); } else ps.out.set(psClamp(d * .3, -3, 20)); }
+    else if (!ps.d.tm) ps.y.set(psClamp(-d, -4, 104));
+  });
+  const up = () => {
+    if (ps.md) { ps.md = null; if (ps.m.x > .6) { ps.m.t = 1; const s = psStuck(); if (s) { ps.left = s.n; psSay(s.n + ' will stay with ' + psName(ps.seat) + '. Nothing has changed yet. Turn the key to go home without ' + s.n + '.'); } } else { ps.m.t = 0; ps.left = null; } return; }
+    if (ps.kd) { ps.k.t = ps.kd.from; ps.kd = null; return; }
+    if (ps.sh) { ps.sh = null; ps.f.t = psClamp(Math.round(ps.f.x), 0, ps.list.length - 1); return; }
+    if (ps.hold) { const h = ps.hold; ps.hold = null;
+      if (!h.hard && h.p >= LEAD.BREAK) { ps.hold = { ...h, snap: reduceMotion ? 1 : 0 }; ps.rx.t = 340; setTimeout(() => { ps.hold = null; psRemove(h.i); }, reduceMotion ? 150 : 600); }
+      else { ps.rx.t = 0; psSay('The card stays on the wheel.'); }
+      return; }
+    const D = ps.d; ps.d = null; ps.out.t = 0; if (D && D.tm) clearTimeout(D.tm);
+    if (D && !D.out && ps.y.x > 56) {
+      if (ps.seat >= 0) psSay('The slot is full. Pull ' + psName(ps.seat) + ' out first.');
+      else { ps.seat = D.i; ps.y.set(0); psOpen(D.i); }
+    }
+    ps.y.t = 0;
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+}
+/* removing a pass changes only the phone; refused while it is on (the hold shows a steel lead) */
+function psRemove(i) {
+  const q = ps.list[i]; if (!q) return;
+  const list = ps.list.slice(); list.splice(i, 1);
+  if (!passesSave(list)) { ps.rx.set(0); return psSay('The pass couldn’t be removed on this phone.', 'w'); }
+  if (ps.on > i) { ps.on--; ps.seat = ps.on; }   /* the seated pass keeps its card */
+  ps.list = list; ps.rx.set(0); ps.f.set(psClamp(i, 0, Math.max(0, list.length - 1)));
+  log('Friends’ passes: removed ' + q.name);
+  clearTimeout(ps.undo && ps.undo.t);
+  ps.undo = { q, i, until: Date.now() + 8000, t: setTimeout(() => { ps.undo = null; renderPassesUndo(); }, 8000) };
+  psSay(q.name + '’s pass is gone. Nothing on your radio changed.'); renderPassesUndo();
+}
+function renderPassesUndo() {
+  const box = $('psUndo'); if (!box) return; box.textContent = '';
+  const u = ps.undo; if (!u) return;
+  const left = Math.max(0, u.until - Date.now()), b = el('button', { class: 'rs-plate', text: 'Removed ' + u.q.name + '’s pass. Undo' }), dr = el('i', { class: 'dr' });
+  b.append(dr); b.onclick = () => { clearTimeout(u.t); ps.undo = null; const list = passesLoad(); list.splice(Math.min(u.i, list.length), 0, u.q);
+    if (passesSave(list)) { if (ps.on >= u.i) { ps.on++; ps.seat = ps.on; } ps.list = list; ps.f.set(Math.min(u.i, list.length - 1)); psSay(u.q.name + '’s pass is back.'); log('Friends’ passes: Undo, ' + u.q.name + ' back'); } renderPassesUndo(); };
+  box.append(b);
+  if (reduceMotion) dr.style.width = (left / 80) + '%';
+  else play(dr, [{ width: (left / 80) + '%' }, { width: '0%' }], { duration: left, easing: 'linear', fill: 'forwards' });
 }
 async function qrAddChannels(list) {
   const r = state.radio, num = state.myNum, box = $('qsRes'), added = [];
@@ -4559,6 +4860,11 @@ function refreshRadioSheet(first) {
   const show = el('button', { class: 'rs-plate acc', onclick: () => openSheet('qrshow', {}, show) }), scan = el('button', { class: 'rs-plate', onclick: () => openSheet('qrscan', {}, scan) });
   show.innerHTML = qrIcon + 'Show my QR<small>bring friends in</small>'; scan.innerHTML = scanIcon + 'Scan a friend’s QR<small>join their group</small>';
   box.append(el('div', { class: 'rs-sec', text: 'Share' }), el('div', { class: 'rs-share' }, show, scan));
+  /* v95: Friends' passes, under Share; only when a pass exists; "With Sam" while one is on */
+  const passN = passesLoad().length;
+  if (passN) { const on = state.home && state.home.where === 'pass' ? state.home.rec.pass.name || 'Friend' : null, pp = el('button', { class: 'rs-plate', id: 'rsPasses' });
+    pp.append(document.createTextNode(on ? 'With ' + on : 'Friends’ passes'), el('small', { text: on ? 'Friends’ passes · go home from here' : passN + (passN === 1 ? ' friend' : ' friends') + ' on another speed' }));
+    pp.onclick = () => openSheet('passes', {}, pp); box.append(pp); }
 
   /* NAME: safe; Save, then an 8 s Undo */
   const ln = el('input', { type: 'text', id: 'rsLn', 'aria-label': 'Long name', autocomplete: 'off', enterkeyhint: 'next' });

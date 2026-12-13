@@ -75,9 +75,9 @@ From `TODO.md`: Light-theme orange (owner, 2026-12-07). Reference: `prototypes/o
 
 From `TODO.md` (studio round 2026-12-12, owner pick 1B): light-theme inactive tab names measured 3.95-4.04:1 (target 4.5). Instead of a tab-only ink, darken `--mute` everywhere.
 
-- **`--mute` darkens in the light themes** to the candidate hexes: Earth `#62615c`, Stone `#5e5e5e`, Slate `#545e68` (4.60-4.62:1 on the tab). Dark themes and Navy keep their own `--mute`.
-- **One gray, one meaning:** no new tab-only token and no new gray. `--mute` is the one secondary text color (tab names, hint lines, section labels, distances, small print all use it), so darkening it lifts contrast everywhere it appears.
-- **Owner: keep only a few colors and tones** of them. Every screen shifts a little — look at each after the change.
+- **`--mute` darkens in the light themes:** Earth `#6b6a65` -> `#62615c`, Stone `#686868` -> `#5e5e5e`, Slate `#5d6873` -> `#545e68` (4.60-4.62:1 on the tab). The dark themes and Navy keep their own `--mute`.
+- **One gray, one meaning:** no new tab-only token and no new gray (`--stale` stays as it is). `--mute` is the secondary text color, used about 60 times, so darkening it lifts contrast everywhere it appears.
+- **Few colors (owner):** keep the palette to a few colors and tones of them. Every screen shifts a little: look at each after the change.
 - **Check:** inactive tab names reach 4.5:1; every light theme at 360x640, 390x844, 412x915; dark themes and Navy look the same as before.
 
 ## Studio picks

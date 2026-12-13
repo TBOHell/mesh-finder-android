@@ -41,7 +41,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
 
 - [ ] Studio round 2026-12-09 small builds (`prototypes/studio-round-2026-12-09/meta.md` lists each spec): four passed in v85 (`f650a83`, 2026-12-09). Left: Check's plain line (signal undefined). Map palette waits for M7.
 
-- [ ] Studio round 2026-12-12 (board 2) small builds (`prototypes/studio-round-2026-12-12/meta.md` lists each spec; specs written 2026-12-12): tab gray — darken `--mute` (`docs/small-specs.md`); stretch band past full (`docs/notebook-depth.md`); arc fade by spread (`docs/milestone-4.md`); Check asks the tag once (`docs/milestone-6.md`). Deferred to board 3: the tactile handle, the arc fade's other home, the PIN hint.
+- [ ] Studio round 2026-12-12: tab gray, stretch band, arc fade, Check asks once (specs: `prototypes/studio-round-2026-12-12/meta.md`).
 
 ## Milestones
 

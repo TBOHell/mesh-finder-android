@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Blocks a commit that loses an owner rule or grows TODO.md past its cap.
+# Catches the slips a 2026-12-12 review found in a DeepSeek Pro session: a rewritten
+# line dropped "(... owner, 2026-12-09)", and TODO.md went to 2035 words.
+#   1. Owner tags: every "owner, YYYY-MM-DD" on a removed line must come back
+#      somewhere in the staged diff (moving an item to docs/done-log.md is fine).
+#   2. TODO.md over 2000 words staged (Design Brain check.sh TODO_MAX): a warning
+#      only; it would have blocked 22 of the last 60 commits (owner to decide).
+# On per clone: git config core.hooksPath scripts/hooks
+# A deliberate drop: git commit --no-verify, and say so in the message.
+set -uo pipefail
+TODO_MAX=2000
+fail=0
+diff=$(git diff --cached -U0 --no-color -- '*.md')
+tags() { grep "^$1" | grep -v "^$1$1$1" | grep -oE 'owner, [0-9]{4}-[0-9]{2}-[0-9]{2}' | sort; }
+lost=$(comm -23 <(printf '%s\n' "$diff" | tags -) <(printf '%s\n' "$diff" | tags +))
+if [ -n "$lost" ]; then
+  echo "pre-commit: removed lines carry owner rules that the diff does not put back:" >&2
+  while read -r t; do
+    printf '%s\n' "$diff" | grep '^-' | grep -v '^---' | grep -F "$t" | cut -c1-200 | sed 's/^/  /' >&2
+  done <<< "$(printf '%s\n' "$lost" | uniq)"
+  echo "  Keep each owner clause when rewriting a line. Dropping one on purpose: --no-verify." >&2
+  fail=1
+fi
+if git diff --cached --name-only | grep -qx TODO.md; then
+  w=$(git show :TODO.md | wc -w)
+  if [ "$w" -gt "$TODO_MAX" ]; then
+    echo "pre-commit: TODO.md is $w words, over $TODO_MAX. Move ticked items to docs/done-log.md or shorten status notes (warning)." >&2
+  fi
+fi
+exit $fail

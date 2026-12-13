@@ -93,7 +93,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
     - v81 speed move passed on radios (`docs/done-log.md`).
     - v82: a scan makes or updates a pass (`meshfinder.passes.v1`), tried on the phone. Match stays until joining is built.
     - v83: home record (`meshfinder.home.v1`, homeFrom, homeWhere, homeSettled) and the connect-time check, tried on the phone; writes nothing to the radio.
-    - [ ] Friends' passes plate and sheet (Rolodex, key, cover); acceptance tests. Two builds (owner OK, 2026-12-12): v95 look and feel, no radio writes; the moves build next (after the Release fix build).
+    - [ ] Friends' passes plate and sheet (Rolodex, key, cover); acceptance tests. v95 look and feel; v98 the moves (`8391daa`). Left: the acceptance tests in `docs/guest-pass.md` with 7498 and Doggie.
   - [ ] Studio picks (owner, 2026-12-07): five small radio changes. Spec: `docs/small-specs.md` (Studio picks). v87 three, v88 Adopt; untried. PIN hint: decided on board 3 (see Studio board 3 above).
   - [ ] Run the M6 acceptance tests (in the spec).
 - [ ] M5: the last stretch (combined guess and near mode). Spec: `docs/milestone-5.md` (defined 2026-12-01). Build 5th: after M4. Do not start until the owner has done the nRF Connect test; if it is not done, stop and ask.

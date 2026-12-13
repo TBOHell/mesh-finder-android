@@ -4262,16 +4262,18 @@ async function psJoin(i, ui) {
   }
   psDone(i);
 }
-/* the pass's channels go in after your radio is on its settings, one at a time, each read back and remembered for the way home */
+/* the pass's channels go in after your radio is on its settings, one at a time, each remembered for the way home before it is written, then read back */
 async function psAddChannels(p, home, ui, nm) {
   const num = state.myNum; qsc.busy = true;
   try {
     for (const c of psFresh(p)) {
       const r = state.radio, k = freeSlot(r.channels.filter(Boolean)); if (k < 0) throw new Error('no free slot left');
+      /* the name goes in the record before the write: a write that lands while the read-back is lost still comes out on the way home */
+      if (!home.channels.includes(c.name)) { home.channels.push(c.name); if (!homeSave(home)) throw new Error('the way home couldn’t be saved'); }
       await setConfirmed(num, x => MF.adminSetChannel({ index: k, role: MF.CH_ROLE.SECONDARY, raw: { settings: c.raw.settings } }, x),
         async () => { const b = (await adminGet(num, x => MF.adminGetChannel(k, x))).channel; if (b.role === MF.CH_ROLE.SECONDARY && b.name === c.name) { r.channels[k] = b; return true; } return false; },
         false, 'adding ' + c.name);
-      home.channels.push(c.name); homeSave(home); log('Friends’ passes: ' + nm + '’s channel ' + c.name + ' in (slot ' + k + ')');
+      log('Friends’ passes: ' + nm + '’s channel ' + c.name + ' in (slot ' + k + ')');
     }
     return true;
   } catch (e) {

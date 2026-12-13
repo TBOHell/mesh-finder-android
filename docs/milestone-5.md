@@ -72,7 +72,8 @@ Settings: **Gate: By distance (default) | Fixed (drag the edges, as today)**. Th
 
 ## Acceptance tests (Pixel 8a, T1000-E as the dog)
 
-- [ ] Bench first: does the T1000-E advertise Bluetooth while nothing is connected? If not, M5 runs GPS-only (gate by distance, band, damping) and near mode waits; tell the owner.
+- [x] Bench first: does the T1000-E advertise Bluetooth while nothing is connected? If not, M5 runs GPS-only (gate by distance, band, damping) and near mode waits; tell the owner. Yes (owner, 2026-12-12).
+- [ ] Deferred (owner, 2026-12-12): the nRF Connect signal test at 5, 20, 50, 80, 125 m. Build on the starting values above; afterwards, tune the Bluetooth signal model from the test and ask before changing the display's tuned numbers.
 - [ ] Walk in from 400 m: band fades in at 250-200 m; no blink at the edge (walk back and forth across 200 m).
 - [ ] Near mode starts on its own when the tag is heard; ends after about 10 s out of range.
 - [ ] Band tightens while walking and during a slow turn; the bead appears and stays steady with the tag sitting still.

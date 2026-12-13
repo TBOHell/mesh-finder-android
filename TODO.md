@@ -16,7 +16,7 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
 
 - Second-radio test batch (near the end, in one go): moved unchanged to `docs/roadmap.md` on 2026-12-05.
 
-- [ ] Bench-test the T1000-E: fixed interval under 15 s with smart position off; GPS wander over 5 min; battery drop after 1 h at the fastest rate; buzzer sounds when a message arrives; Bluetooth signal with nRF Connect at 5, 20, 50, 80, 125 m.
+- [ ] Bench-test the T1000-E: fixed interval under 15 s with smart position off; GPS wander over 5 min; battery drop after 1 h at the fastest rate; buzzer sounds when a message arrives; Bluetooth signal with nRF Connect at 5, 20, 50, 80, 125 m. (nRF part deferred until M5 is built, owner 2026-12-12; the T1000-E does advertise with nothing connected.)
 - [ ] Sketch a collar mount that covers or shields the T1000-E's button.
 
 ## Small stuff
@@ -96,5 +96,13 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
     - [ ] Friends' passes plate and sheet (Rolodex, key, cover); acceptance tests.
   - [ ] Studio picks (owner, 2026-12-07): five small radio changes. Spec: `docs/small-specs.md` (Studio picks). v87 three, v88 Adopt; untried. PIN hint: decided on board 3 (see Studio board 3 above).
   - [ ] Run the M6 acceptance tests (in the spec).
+- [ ] M5: the last stretch (combined guess and near mode). Spec: `docs/milestone-5.md` (defined 2026-12-01). Build 5th: after M4. Do not start until the owner has done the nRF Connect test; if it is not done, stop and ask.
+  - Owner, 2026-12-12: the nRF Connect test is waived for now: build on the spec's starting numbers, test later (the gate above no longer stops M5). Build order kept: after M6 and M4. The workshop builds it.
+  - [x] Bench: does the T1000-E advertise Bluetooth while nothing is connected? (decides near mode; GPS-only otherwise) Yes (owner, 2026-12-12): near mode goes ahead.
+  - [ ] Combined guess (particle filter: GPS + Bluetooth + your steps and heading), offline, tunable numbers.
+  - [ ] Gate by distance as the default (full ring within 10 m with hold; buzz rests when wide); Fixed stays as a setting.
+  - [ ] Outer band from 200 m with damping; bead with hold times; GPS dot and ripple; full ring hides the bezel dot and swells the band on fixes; radar dot always.
+  - [ ] Near mode on/off automatically by Bluetooth.
+  - [ ] Run the M5 acceptance tests (in the spec), then the deferred nRF Connect test to tune the starting numbers.
 
-Later milestones (M5, M7, M8) and the MeshTracker X1 tests: `docs/roadmap.md`. Parked ideas: `docs/parked.md`.
+Later milestones (M7, M8) and the MeshTracker X1 tests: `docs/roadmap.md`. Parked ideas: `docs/parked.md`.

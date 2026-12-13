@@ -11,13 +11,13 @@
    PICTURE: one round instrument, bezel ring with colored beads, radar inside.
    COLOUR and TYPE: warm stone ground, signal orange, system sans.
    LAYOUT: instrument first, readout under it, node list last. */
-:root{--bg:#f4f2ec;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#cfcabd;--accent:#d2691e;--accent-ink:#b25000;--north:#c0392b;--fresh:#2e8b57;--warm:#b97c0c;--stale:#8a8880;--bezel:#ddd8ca;--radar:#eeebe2;--topo:#b9a888;--paper:#fffdf7;--tab:#e4dece;--edge:#d6cfbd;--cover:#cdc5b1;--status:var(--stale)}
+:root{--bg:#f4f2ec;--card:#fff;--ink:#1d1d1b;--mute:#62615c;--line:#cfcabd;--accent:#d2691e;--accent-ink:#b25000;--north:#c0392b;--fresh:#2e8b57;--warm:#b97c0c;--stale:#8a8880;--bezel:#ddd8ca;--radar:#eeebe2;--topo:#b9a888;--paper:#fffdf7;--tab:#e4dece;--edge:#d6cfbd;--cover:#cdc5b1;--status:var(--stale)}
 @media (prefers-color-scheme:dark){:root{--bg:#121311;--card:#1d1e1b;--ink:#ecebe6;--mute:#9a988f;--line:#3a3b35;--accent:#ff8c3a;--accent-ink:var(--accent);--north:#ff5a4a;--fresh:#4cc38a;--warm:#f0b429;--stale:#77766f;--bezel:#2d2e2a;--radar:#171815;--topo:#5a5444;--paper:#22231f;--tab:#191a17;--edge:#2c2d28;--cover:#34352f}}
 /* Themes (owner, 2026-12-05): one picker, each recolours the whole app. Earth = the palettes above (default).
    Stone and Slate keep Earth's lightness with the hue taken out / turned cool; topo = the M7 index-line colour.
    Navy is always dark, ground #00263A from the logo. Signal colours (accent, north, fresh, warm) never change. */
-:root[data-theme=stone]{--bg:#f0f0f0;--card:#ffffff;--ink:#1c1c1c;--mute:#686868;--line:#c7c6c5;--stale:#858585;--bezel:#d4d4d3;--radar:#e8e8e8;--paper:#fbfbfb;--tab:#dad9d8;--edge:#cbcac9;--cover:#c4c3c1;--topo:#a5a5a4}
-:root[data-theme=slate]{--bg:#ebf0f5;--card:#ffffff;--ink:#191c1f;--mute:#5d6873;--line:#b9c6d3;--stale:#778593;--bezel:#c7d3e0;--radar:#e1e8ef;--paper:#f7fbff;--tab:#ccd9e6;--edge:#bacad9;--cover:#b2c3d4;--topo:#92a8bf}
+:root[data-theme=stone]{--bg:#f0f0f0;--card:#ffffff;--ink:#1c1c1c;--mute:#5e5e5e;--line:#c7c6c5;--stale:#858585;--bezel:#d4d4d3;--radar:#e8e8e8;--paper:#fbfbfb;--tab:#dad9d8;--edge:#cbcac9;--cover:#c4c3c1;--topo:#a5a5a4}
+:root[data-theme=slate]{--bg:#ebf0f5;--card:#ffffff;--ink:#191c1f;--mute:#545e68;--line:#b9c6d3;--stale:#778593;--bezel:#c7d3e0;--radar:#e1e8ef;--paper:#f7fbff;--tab:#ccd9e6;--edge:#bacad9;--cover:#b2c3d4;--topo:#92a8bf}
 @media (prefers-color-scheme:dark){
 :root[data-theme=stone]{--bg:#121212;--card:#1d1d1c;--ink:#e9e9e9;--mute:#959594;--line:#383838;--stale:#737373;--bezel:#2c2c2c;--radar:#171716;--paper:#212121;--tab:#191918;--edge:#2b2b2a;--cover:#333332;--topo:#555555}
 :root[data-theme=slate]{--bg:#101214;--card:#191c20;--ink:#e5e9ed;--mute:#8794a2;--line:#31383f;--stale:#667380;--bezel:#272c31;--radar:#13161a;--paper:#1d2125;--tab:#15181c;--edge:#252a30;--cover:#2d3339;--topo:#4b5764}}
@@ -187,10 +187,11 @@ main>.nb{transition:transform .26s cubic-bezier(.2,.8,.2,1)}
 .sheet.held .grab{width:58px;background:var(--accent)}
 /* M4 0c step 4: All nodes has two stops (half under the radar, full at the top); one value t hands the radar over to a mini radar in the header */
 .sheet.tall{max-height:none;transition:height .26s cubic-bezier(.2,.8,.2,1)}
+.sheet.tall .stretch{transition:transform .26s cubic-bezier(.2,.8,.2,1)}
 .mini canvas{display:block;width:56px;height:56px}
 .mini{flex:none;display:block;overflow:hidden;width:0;height:56px;margin-right:-10px;opacity:0;transform:scale(.4);transform-origin:left center;transition:width .26s cubic-bezier(.2,.8,.2,1),margin .26s cubic-bezier(.2,.8,.2,1),opacity .26s,transform .26s cubic-bezier(.2,.8,.2,1)}
-html.alldrag .sheet.tall,html.alldrag .mini,html.alldrag #inst,html.alldrag .sheetscrim{transition:none!important}
-/* reduce motion (html.rm) */html.rm .sheet.tall,html.rm .mini,html.rm .grab{transition:none}
+html.alldrag .sheet.tall,html.alldrag .sheet.tall .stretch,html.alldrag .mini,html.alldrag #inst,html.alldrag .sheetscrim{transition:none!important}
+/* reduce motion (html.rm) */html.rm .sheet.tall,html.rm .sheet.tall .stretch,html.rm .mini,html.rm .grab{transition:none}
 .sh-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .sh-head h3{flex:1;margin:0;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sh-head i{width:16px;height:16px;border-radius:50%;flex:none}
@@ -3089,7 +3090,10 @@ function drawScene(dt) {
     const d = MF.distance(center, tgt), brg = MF.bearing(center, tgt), tk = myTracker(tgt);
     const fixT = tgt.exactT || tgt.heard || 0, age = fixT ? Math.max(0, (now - fixT) / 1000) : 0;
     const drift = Math.min(age * (tk ? ARC_SPEED_MINE : ARC_SPEED_OTHER), 0.98 * d), spread = d > 0 ? Math.min(85, Math.asin(Math.min(1, drift / d)) / D2R) : 0;
-    const goalHalf = spread > 1 ? spread : 0, goalOp = clamp((250 - d) / 50, 0, 1), A = inst.arc || (inst.arc = { dir: brg, half: 0, op: 0 });
+    /* studio round 2026-12-12, pick 3A: for friends (no Bluetooth), an arc too wide to say anything fades by its spread:
+       full at 45 deg, gone at 60 deg each side, eased (ease3); the bead and distance stay. Your trackers: open (board 3). */
+    const wide = tk ? 1 : 1 - ease3(clamp((spread - ARC_FADE_FROM) / (ARC_FADE_TO - ARC_FADE_FROM), 0, 1));
+    const goalHalf = spread > 1 ? spread : 0, goalOp = clamp((250 - d) / 50, 0, 1) * wide, A = inst.arc || (inst.arc = { dir: brg, half: 0, op: 0 });
     if (!Number.isFinite(A.dir + A.half + A.op)) { A.dir = brg; A.half = goalHalf; A.op = 0; }   /* a bad frame must not stick (NaN never damps away) */
     if (reduceMotion) { A.dir = brg; A.half = goalHalf; A.op = goalOp; }
     else {
@@ -3563,9 +3567,10 @@ function allSet(h) {
   sheet.scrim.style.opacity = (0.5 * t).toFixed(3); sheet.scrim.style.pointerEvents = t > 0.5 ? 'auto' : 'none';
   const m = allUI.mini && allUI.mini.parentNode; if (m) Object.assign(m.style, { width: (56 * t).toFixed(1) + 'px', marginRight: (-10 * (1 - t)).toFixed(1) + 'px', opacity: t.toFixed(3), transform: `scale(${(0.4 + 0.6 * t).toFixed(3)})` });
 }
+function allStretch(px) { for (const e of [allUI.q, allUI.list]) if (e) e.style.transform = px > 0 ? `translateY(${px.toFixed(1)}px)` : ''; }
 function allGo(stop) { if (!allTall()) return; ALL.stop = ALL.short ? 'full' : stop; allSet(stop === 'full' ? ALL.full : ALL.half); }
 function allClear() {
-  sheet.el.classList.remove('tall'); sheet.el.style.height = ''; ALL.t = 0;
+  sheet.el.classList.remove('tall'); sheet.el.style.height = ''; ALL.t = 0; allStretch(0);
   Object.assign(inst.el.style, { transform: '', filter: '' }); sheet.scrim.style.opacity = ''; sheet.scrim.style.pointerEvents = '';
 }
 function openSheet(kind, opts, originEl) {
@@ -3618,9 +3623,10 @@ gesture(sheet.el, { accept: e => (e.target.closest('.grab') || e.target.closest(
     move(c, dx, dy) {
       const d = sheet.drag; if (!d) return; d.dy = dy;
       if (d.tall) {   /* follows the finger; rubber band past full (x0.2) and below half (x0.6) */
-        let h = d.h0 - dy;
-        if (h > ALL.full) h = ALL.full + (h - ALL.full) * 0.2; else if (h < ALL.half) h = ALL.half - (ALL.half - h) * 0.6;
-        allSet(h); return;
+        let h = d.h0 - dy, over = 0;
+        /* studio round 2026-12-12, pick 2C: past full the sheet stays put and the contents stretch (a gap opens under the header) */
+        if (h > ALL.full) { over = (h - ALL.full) * 0.2; h = ALL.full; } else if (h < ALL.half) h = ALL.half - (ALL.half - h) * 0.6;
+        allSet(h); allStretch(over); return;
       }
       d.dy = Math.max(0, dy); sheet.el.style.transform = `translateY(${d.dy}px)`;
     },
@@ -3629,6 +3635,7 @@ const sheetDragEnd = () => {
   const d = sheet.drag; sheet.drag = null; if (!d) return;
   sheet.el.classList.remove('held'); document.documentElement.classList.remove('alldrag');
   if (d.tall) {
+    allStretch(0);   /* the stretch springs back (CSS transition; none with reduce motion) */
     const h = sheet.el.getBoundingClientRect().height, v = d.v || 0;
     if (d.grab && Math.abs(d.dy) < 6 && Math.abs(v) < 0.3) return allGo(d.from === 'half' ? 'full' : 'half');   /* tapping the handle toggles the stops (on a short screen both are full) */
     if (v > 0.5) return d.from === 'full' && !ALL.short ? allGo('half') : closeSheet();   /* flick down */
@@ -5011,7 +5018,28 @@ async function rsCheck() {
   try {
     const lora = (await adminGet(me, k => MF.adminGetConfig(MF.CFG.LORA, k))).lora, chs = await readChannels(me), meta = (await adminGet(me, k => MF.adminGetMetadata(k))).metadata;
     const r = state.radio; if (r) { r.lora = lora; r.channels = chs; r.meta = meta; }   /* the app's own copy is refreshed; the radio is not touched */
-    rs.check = { at: Date.now(), rows: rsCheckRows(lora, chs, meta) };
+    rs.check = { at: Date.now(), ask: new Map() };
+    /* studio round 2026-12-12, pick 4B: Check asks each tag heard in the last 10 min once (a position request, the same
+       read-only question as Ping; 30 s wait). A tag pinged in the last 3 min is not asked again (the firmware limit). */
+    const now = Date.now();
+    for (const t of state.trackers.values()) {
+      if (t.demo) continue;
+      const h = getNode(t.num).heard, p = pingState(t.num);
+      rs.check.ask.set(t.num, !h || h < now - CHECK_ASK_HEARD_MS ? 'old' : p ? 'pinged' : 'wait');
+    }
+    rs.check.rows = rsCheckRows(lora, chs, meta, rs.check.ask);
+    const asking = [...rs.check.ask].filter(([, v]) => v === 'wait').map(([num]) => num);
+    if (asking.length) {
+      renderRadioCheck();
+      for (const num of asking) pings.set(num, { phase: 'wait', t0: Date.now(), until: Date.now() + PING_WAIT_MS });
+      refreshPings();
+      await Promise.all(asking.map(num => sendRequest(num, MF.PORT.POSITION, new Uint8Array(0), PING_WAIT_MS).then(() => 'ok', e => e.message).then(r => {
+        rs.check.ask.set(num, r); log('Check asked ' + nodeName(getNode(num)) + ': ' + (r === 'ok' ? 'answered' : r));
+        pings.set(num, { phase: 'cool', t0: Date.now(), until: Date.now() + PING_COOL_MS });   /* counts as a ping: the firmware limit */
+      })));
+      refreshPings();
+      rs.check.rows = rsCheckRows(lora, chs, meta, rs.check.ask);
+    }
     log('Check my radio: ' + (rs.check.rows.filter(x => x[2]).map(x => x[0]).join(', ') || 'all fine'));
   } catch (e) {
     log('Check my radio stopped: ' + e.message);
@@ -5020,7 +5048,19 @@ async function rsCheck() {
   rs.checking = false; renderRadioCheck(); renderRadioChannels(); renderRadioInfo();
   if (sheet.kind === 'radio') sheetReveal($('rsCheck'));
 }
-function rsCheckRows(lora, chs, meta) {
+const CHECK_ASK_HEARD_MS = 10 * 60000;   /* Check asks a tag only if it was heard this recently */
+/* one tag's words on the MF Trackers row; ask: 'wait' | 'ok' | 'old' | 'pinged' | an error message. Returns [text, warn] */
+function checkTagWords(num, ask, now) {
+  const n = getNode(num), name = nodeName(n), h = n.heard, heard = name + (h ? ' heard ' + MF.fmtAge((now - h) / 1000) : ' not heard yet');
+  if (ask === 'wait') return [heard + ', asking it now (up to 30 s)', false];
+  if (ask === 'ok') return [heard + ' and answered just now', false];
+  if (ask === 'old') return [heard + (h ? ', not asked (too long ago)' : ''), false];
+  if (ask === 'pinged') return [heard + ', not asked (pinged in the last 3 min)', false];
+  if (ask === 'No answer') return [heard + ', but didn’t answer in 30 s. Its answers aren’t reaching you', true];
+  if (/^Radio error/.test(ask || '')) return [heard + ', but its answer never came back: r' + ask.slice(1).replace(' (', ', ').replace(/\)$/, ''), true];
+  return [heard + (ask ? '. Couldn’t ask it (' + ask + ')' : ''), false];
+}
+function rsCheckRows(lora, chs, meta, ask) {
   const now = Date.now(), hour = now - 3600e3, day = now - 86400e3, rows = [], W = 'warm';
   const reg = lora.regionName, pre = lora.presetName;
   rows.push(['Region', !reg || reg === 'UNSET' ? 'Not set: this radio won’t send anything until it is' : (REGION_WORDS[reg] || reg) + ' (' + reg + ')', !reg || reg === 'UNSET' ? W : '']);
@@ -5040,13 +5080,13 @@ function rsCheckRows(lora, chs, meta) {
   const used = chs.filter(c => c && c.role !== MF.CH_ROLE.DISABLED), ts = trackSlot(used), adopted = [...state.trackers.values()].filter(t => !t.demo);
   if (adopted.length) {
     const tn = listNames(adopted.map(t => nodeName(getNode(t.num))));
-    const heard = adopted.map(t => { const h = getNode(t.num).heard; return nodeName(getNode(t.num)) + (h ? ' heard ' + MF.fmtAge((now - h) / 1000) : ' not heard yet'); }).join('; ');
+    const words = adopted.map(t => checkTagWords(t.num, ask && ask.get(t.num), now)), heard = words.map(w => w[0]).join('; '), lost = words.some(w => w[1]);
     /* v87 (studio picks): Check still writes nothing; the row offers "Put it back" with the key saved on the phone.
        No free slot: said, no button. */
     if (ts < 0) rows.push([TRACK_CH, 'Missing. Your radio can’t hear ' + tn + ' without it' + (state.trackChan && used.length >= 8 ? '. All 8 channel slots are full, so it can’t go back until one is removed' : ''), W,
       state.trackChan && used.length < 8 ? 'putback' : '']);
     else if (state.trackChan && !keyEq(chs[ts].psk, unb64(state.trackChan.key))) rows.push([TRACK_CH, 'In slot ' + ts + ' with a different key than ' + tn + '’s. ' + heard, W]);
-    else rows.push([TRACK_CH, 'In slot ' + ts + '. ' + heard, '']);
+    else rows.push([TRACK_CH, 'In slot ' + ts + '. ' + heard, lost ? W : '']);
   } else rows.push([TRACK_CH, ts >= 0 ? 'In slot ' + ts + ', no tracker adopted' : 'Not needed: no tracker adopted', '']);
   rows.push(['Channels', used.length + ' of 8 used' + (used.length >= 8 ? ': a friend’s QR can’t add one' : ''), used.length >= 8 ? W : '']);
   const fw = meta && meta.firmware ? (/^\d+\.\d+\.\d+/.exec(meta.firmware) || [meta.firmware])[0] : '';
@@ -5083,7 +5123,7 @@ async function rsPutBack() {
   try {
     const slot = await trackChanPutBack(r, num);
     changed('nodes');
-    rs.check = { at: c.at, rows: rsCheckRows(r.lora, r.channels, r.meta), done: TRACK_CH + ' was put back in slot ' + slot + ' and read back.' };
+    rs.check = { at: c.at, rows: rsCheckRows(r.lora, r.channels, r.meta, c.ask), done: TRACK_CH + ' was put back in slot ' + slot + ' and read back.' };
   } catch (e) {
     log('Put it back: ' + e.message);
     c.putting = false; c.putMsg = 'Not put back: ' + e.message + '. Nothing was changed.';
@@ -5616,7 +5656,7 @@ function buildAllSheet() {
   head.prepend(el('span', { class: 'mini', 'aria-hidden': 'true' }, allUI.mini = el('canvas', { width: '56', height: '56' })));
   sheet.inner.append(head);
   allUI.q = searchField(() => drawAllList(true));   /* typing filters the list and both radars (inActive) */
-  allUI.list = el('div'); allUI.sig = '';
+  allUI.list = el('div', { class: 'stretch' }); allUI.sig = ''; allUI.q.classList.add('stretch');
   allUI.q.onfocus = () => allGo('full');   /* searching needs room: go to the full stop */
   sheet.inner.append(allUI.q, allUI.list);   /* no hint line: the ripples on the radar say it shows everyone */
   drawAllList(true);
@@ -5694,6 +5734,7 @@ function styleTabs() {
 const OLD_NODE_MS = 60 * 60000, OLD_DOT_MS = 10 * 60000;   /* design rule 2.8: old in two steps (10 min faded dot, 1 h gone) */
 const EDGE_PINS = false;   /* M4 part 0: edge pins with chevrons parked; true brings them back */
 const AUTO_CEIL_M = 3 * 1609.344;   /* auto range never goes past 3 mi */
+const ARC_FADE_FROM = 45, ARC_FADE_TO = 60;   /* studio round 2026-12-12 (3A): friends' arc fades out between these spreads, degrees each side */
 const ARC_SPEED_MINE = 3, ARC_SPEED_OTHER = 1.5;   /* M4 band: m/s a node may have moved since its fix (dog / walking). Tuned: ask the owner. */
 const ARC_BUMP = 4, ARC_W = 8, ARC_LINE = 3, ARC_FILL = 0.75;   /* M4 capsule (owner, 2026-12-05): stands ARC_BUMP px past the rim (bezel shrinks 2 x ARC_BUMP), fill ARC_W px, outline ARC_LINE px; fill 75% (M5 near mode: 100%) */
 const TAPE_BAND = true;   /* M4 map view option A: the band on the heading tape; false = dial only (option B, parked) */

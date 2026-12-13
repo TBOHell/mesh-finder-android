@@ -4030,9 +4030,10 @@ function psRows() {
   for (const t of tr) {
     const came = h && (h.trackers || []).some(x => x.num === t.num && x.at === 'came'), b = el('input', { type: 'checkbox' }), l = el('label', { class: 'ps-tr' }, b), lw = psLeftWith(t.num);
     b.checked = lw ? false : psOn() ? !!came : t.come; b.disabled = psOn() || !!lw;
-    l.append(document.createTextNode(lw ? t.n + ': left with ' + (lw.name || 'a friend') : psOn() && !came ? t.n + ': can’t hear you until you go home' : t.n + ' comes along'));
+    const tx = document.createTextNode(''), say = () => { tx.textContent = lw ? t.n + ': left with ' + (lw.name || 'a friend') : psOn() && !came ? t.n + ': can’t hear you until you go home' : b.checked ? t.n + ' comes along' : t.n + ' stays home'; };
+    say(); l.append(tx);
     l.onclick = () => { if (b.disabled) psSay(lw ? t.n + ' is on ' + (lw.name || 'a friend') + '’s settings. Join ' + (lw.name || 'them') + ' to bring it home.' : 'Go home first. Trackers are picked before you join.'); };
-    b.onchange = () => { ps.come.set(t.num, b.checked); psSay(b.checked ? t.n + ' will come along.' : t.n + ' will stay on your own speed.'); };
+    b.onchange = () => { ps.come.set(t.num, b.checked); say(); psSay(b.checked ? t.n + ' will come along.' : t.n + ' will stay on your own speed.'); };
     box.append(l);
   }
 }

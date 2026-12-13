@@ -63,6 +63,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .stack{display:flex;flex-direction:column;gap:8px}
 .stack button{flex:none}
 .hint.left{text-align:left}
+.pinline{border-left:3px solid var(--blue,var(--mute));padding-left:9px;margin:4px 0 10px}.pinline b{color:var(--ink)}
 .gform{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
 .gform[hidden]{display:none}
 .gform input{flex:1 1 160px;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
@@ -185,6 +186,13 @@ main>.nb{transition:transform .26s cubic-bezier(.2,.8,.2,1)}
 /* reduce motion (html.rm) */html.rm main>.nb,html.rm .nb .pin{transition:none}
 .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 6px;touch-action:none;transition:width .15s,background-color .15s}
 .sheet.held .grab{width:58px;background:var(--accent)}
+/* studio board 3, pick 2B: All nodes' handle is three grip ridges in a recess; held, the recess presses in and the ridges turn orange; past full they squeeze (--q) */
+.grab.ridges{width:56px;height:auto;box-sizing:border-box;padding:5px 8px;margin:1px auto 0;border-radius:8px;background:var(--bg);box-shadow:inset 0 1px 2px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:calc(3px - 2px * var(--q,0));transform:scaleX(calc(1 + .08 * var(--q,0)));transition:background-color .12s,box-shadow .12s,gap .26s cubic-bezier(.2,.8,.2,1),transform .26s cubic-bezier(.2,.8,.2,1)}
+.grab:not(.ridges) i{display:none}.grab.ridges i{display:block;height:2px;border-radius:1px;background:var(--mute);transition:background-color .12s}
+.sheet.held .grab.ridges{width:56px;background:var(--line);box-shadow:inset 0 2px 4px rgba(0,0,0,.3)}
+.sheet.held .grab.ridges i{background:var(--accent)}
+html.alldrag .grab.ridges{transition:background-color .12s,box-shadow .12s}html.alldrag .grab.ridges i{transition:background-color .12s}
+html.rm .grab.ridges,html.rm .grab.ridges i{transition:none!important}
 /* M4 0c step 4: All nodes has two stops (half under the radar, full at the top); one value t hands the radar over to a mini radar in the header */
 .sheet.tall{max-height:none;transition:height .26s cubic-bezier(.2,.8,.2,1)}
 .sheet.tall .stretch{transition:transform .26s cubic-bezier(.2,.8,.2,1)}
@@ -479,6 +487,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
     </div>
     <ul id="rcList" class="rc-list" aria-label="Radios nearby" hidden></ul>
     <div class="stats" id="rcStats"></div>
+    <p id="rcPin" class="hint left pinline" hidden><b>Android will ask for a PIN.</b> Radio with a screen: type the number it shows. No screen: 123456.</p>   <!-- studio board 3, pick 3A: only until a radio has ever connected -->
     <div class="stack">
       <button id="btnConnect" class="primary">Connect radio</button>
       <button id="btnDemo" type="button" class="linkbtn">Try Demo instead</button>
@@ -560,7 +569,7 @@ details{margin-top:12px;color:var(--mute);font-size:13px}
 <div id="sheetScrim" class="sheetscrim"></div>
 <div id="sheetClip" class="sheetclip" hidden>
   <section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-    <div id="sheetSc" class="sheet-sc"><div class="grab" aria-hidden="true"></div>
+    <div id="sheetSc" class="sheet-sc"><div class="grab" aria-hidden="true"><i></i><i></i><i></i></div>
     <div id="sheetIn" class="sheet-in"></div></div>
   </section>
 </div>
@@ -3578,6 +3587,7 @@ function openSheet(kind, opts, originEl) {
   if (!sheet.clip.hidden) closeSheet(true);
   const wasShown = kind === 'all' && !allOpen() ? new Set([...state.nodes.keys()].filter(inActive)) : null;
   sheet.kind = kind; sheet.num = opts.num ?? null; sheet.gid = opts.gid ?? null; sheet.origin = originEl || null;
+  sheet.el.querySelector('.grab').classList.toggle('ridges', kind === 'all'); sheet.el.style.setProperty('--q', '0');   /* board 3: grip ridges on All nodes only */
   sheet.lastFocus = document.activeElement;
   buildSheet(opts);
   placeSheet();
@@ -3626,7 +3636,7 @@ gesture(sheet.el, { accept: e => (e.target.closest('.grab') || e.target.closest(
         let h = d.h0 - dy, over = 0;
         /* studio round 2026-12-12, pick 2C: past full the sheet stays put and the contents stretch (a gap opens under the header) */
         if (h > ALL.full) { over = (h - ALL.full) * 0.2; h = ALL.full; } else if (h < ALL.half) h = ALL.half - (ALL.half - h) * 0.6;
-        allSet(h); allStretch(over); return;
+        allSet(h); allStretch(over); sheet.el.style.setProperty('--q', over > 0 ? Math.min(1, over / 0.2 / 60).toFixed(3) : '0'); return;   /* board 3: the ridges squeeze with the finger past full */
       }
       d.dy = Math.max(0, dy); sheet.el.style.transform = `translateY(${d.dy}px)`;
     },
@@ -3635,7 +3645,7 @@ const sheetDragEnd = () => {
   const d = sheet.drag; sheet.drag = null; if (!d) return;
   sheet.el.classList.remove('held'); document.documentElement.classList.remove('alldrag');
   if (d.tall) {
-    allStretch(0);   /* the stretch springs back (CSS transition; none with reduce motion) */
+    allStretch(0); sheet.el.style.setProperty('--q', '0');   /* the stretch and the ridges spring back (CSS transition; none with reduce motion) */
     const h = sheet.el.getBoundingClientRect().height, v = d.v || 0;
     if (d.grab && Math.abs(d.dy) < 6 && Math.abs(v) < 0.3) return allGo(d.from === 'half' ? 'full' : 'half');   /* tapping the handle toggles the stops (on a short screen both are full) */
     if (v > 0.5) return d.from === 'full' && !ALL.short ? allGo('half') : closeSheet();   /* flick down */
@@ -5951,6 +5961,8 @@ function updateButtons() {
   $('btnConnect').className = look.on || radio ? '' : 'primary';
   $('btnDemo').textContent = state.mode === 'demo' ? 'Stop demo' : 'Try Demo instead';
   $('btnDemo').hidden = radio || look.on;
+  let known = true; try { known = !!localStorage.getItem(LAST_RADIO_KEY); } catch (e) {}
+  $('rcPin').hidden = known || radio;   /* board 3: Android's PIN box comes before setup can open; a radio Android knows never asks again */
   refreshRadio();
 }
 $('btnConnect').onclick = () => { look.on ? stopLooking() : state.mode === 'radio' ? disconnectRadio() : connectRadio(); };   /* stays in the menu */

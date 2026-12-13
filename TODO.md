@@ -41,9 +41,9 @@ Shared by the claude.ai chat (design studio) and Claude Code (workshop). Tick it
 
 - [ ] Studio round 2026-12-09 small builds (`prototypes/studio-round-2026-12-09/meta.md` lists each spec): four passed in v85 (`f650a83`, 2026-12-09). Left: Check's plain line (signal undefined). Map palette waits for M7.
 
-- [ ] Studio round 2026-12-12: tab gray, stretch band, arc fade, Check asks once (specs: `prototypes/studio-round-2026-12-12/meta.md`). All four written in v93 (`9acc54f`, no phone; 103/103, headless Demo at 3 sizes). Left: install, then look at each light theme, pull All nodes past full, watch a friend's arc fade, run Check on a tag heard in the last 10 min (and the Neo's error 34).
+- [ ] Studio round 2026-12-12: tab gray, stretch band, arc fade, Check asks once (specs: `prototypes/studio-round-2026-12-12/meta.md`). All four written in v93 (`9acc54f`; installed 2026-12-12 with v94). Left: then look at each light theme, pull All nodes past full, watch a friend's arc fade, run Check on a tag heard in the last 10 min (and the Neo's error 34).
 
-- [ ] Studio board 3 (owner, 2026-12-12): grip ridges on the All nodes handle, and the PIN line above Connect radio. Spec: `docs/small-specs.md` (Studio round 3). Not built. Pick 1C (near mode's gate smoothed) waits for M5.
+- [ ] Studio board 3 (owner, 2026-12-12): grip ridges on the All nodes handle, and the PIN line above Connect radio. Spec: `docs/small-specs.md` (Studio round 3). Built v94: ridges seen held on the Pixel (light); PIN line headless only (this phone already knows a radio). The spec's `--blue` rule does not exist in the app; it falls back to `--mute` until the studio names a blue. Left: feel the squeeze past full, every theme and size, the PIN line on a fresh install. Pick 1C (near mode's gate smoothed) waits for M5.
 
 ## Milestones
 
